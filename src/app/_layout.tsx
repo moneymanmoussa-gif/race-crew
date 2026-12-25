@@ -5,6 +5,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { Offline } from '@/components/offline';
+
+import { LIVE } from '@/lib/backend';
 import { StoreProvider, useStore } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
@@ -19,25 +22,32 @@ export default function RootLayout() {
 
 function Root() {
   const scheme = useColorScheme();
-  const { ready, state } = useStore();
+  const { ready, state, uid, unreachable } = useStore();
   const [fonts, fontError] = useFonts({ BarlowCondensed_700Bold });
   const show = ready && (fonts || !!fontError);
   useEffect(() => {
     if (show) SplashScreen.hideAsync();
   }, [show]);
   if (!show) return null;
+  // Signed in, but we have never managed to load this person's profile
+  if (LIVE && uid && !state.onboarded && unreachable) return <Offline />;
 
   return (
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+      {/* Every screen sits behind a guard: when a guard closes, the app lands on whatever is still open. */}
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!state.onboarded}>
+        <Stack.Protected guard={!uid}>
+          <Stack.Screen name="sign-in" />
+        </Stack.Protected>
+        <Stack.Protected guard={!!uid && !state.onboarded}>
           <Stack.Screen name="welcome" />
         </Stack.Protected>
-        <Stack.Protected guard={state.onboarded}>
+        <Stack.Protected guard={!!uid && state.onboarded}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="race/[id]" options={sheet} />
           <Stack.Screen name="person/[id]" options={sheet} />
           <Stack.Screen name="add-race" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="rules" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>
       <StatusBar style="auto" />

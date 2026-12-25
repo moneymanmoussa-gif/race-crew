@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
 import {
-  Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
+  Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
   type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -168,6 +168,15 @@ export function CityField({ label, value, onChange }: { label: string; value: st
   );
 }
 
+export function IconButton({ ios, web, label, onPress }: { ios: string; web: string; label: string; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={4} onPress={() => { tap(); onPress(); }} style={[s.iconButton, { backgroundColor: c.soft }]}>
+      <Icon ios={ios} web={web} size={16} />
+    </Pressable>
+  );
+}
+
 export function Bib({ race, name, foot }: { race: string; name: string; foot: string }) {
   return (
     <View style={s.bib}>
@@ -183,15 +192,21 @@ export function Bib({ race, name, foot }: { race: string; name: string; foot: st
 }
 
 /** A scrolling tab screen. iOS adds the status bar and tab bar insets by itself. */
-export function Screen({ children, header, sheet }: { children: ReactNode; header?: ReactNode; sheet?: boolean }) {
+export function Screen({ children, header, sheet, onRefresh }: { children: ReactNode; header?: ReactNode; sheet?: boolean; onRefresh?: () => Promise<void> }) {
   const c = useColors();
   const inset = useSafeAreaInsets();
   const native = Platform.OS === 'ios';
+  const [pulling, setPulling] = useState(false);
+  const pull = async () => {
+    setPulling(true);
+    await onRefresh?.();
+    setPulling(false);
+  };
   return (
     <View style={[s.flex, { backgroundColor: c.bg }]}>
       <ScrollView
         contentInsetAdjustmentBehavior={header ? 'never' : 'automatic'} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive"
-        automaticallyAdjustKeyboardInsets
+        automaticallyAdjustKeyboardInsets refreshControl={onRefresh ? <RefreshControl refreshing={pulling} onRefresh={pull} tintColor={header ? FIXED.white : c.dim} /> : undefined}
         contentContainerStyle={{ paddingBottom: (sheet ? 24 : native && !header ? 24 : TAB_BAR + 24) + (header || sheet ? inset.bottom : 0) }}>
         {header && <View style={[s.header, { paddingTop: inset.top + 16 }]}>{header}</View>}
         <View style={[s.content, { paddingTop: sheet ? 24 : 16 }]}>{children}</View>
@@ -207,6 +222,7 @@ export const s = StyleSheet.create({
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   pair: { flexDirection: 'row', gap: 10 },
   button: { minHeight: 48, borderRadius: 14, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   chipBar: { flexGrow: 0, marginHorizontal: -16 },
   chips: { gap: 6, paddingHorizontal: 16, paddingBottom: 4 },
   chip: { height: 44, borderRadius: 22, paddingHorizontal: 15, justifyContent: 'center', borderWidth: 1.5 },

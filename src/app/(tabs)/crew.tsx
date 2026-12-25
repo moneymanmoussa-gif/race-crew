@@ -1,20 +1,31 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Platform, Share, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Share, View } from 'react-native';
 
 import { SampleNote } from '@/components/race-bits';
-import { Avatar, Button, Chips, Field, FIXED, Row, s, Screen, success, T, useColors } from '@/components/ui';
-import { dateRange, format, isPast, toGo } from '@/lib/dates';
-import { committed, findPerson, me, ME, myCommitted, progress, weekKey } from '@/lib/select';
-import { SAMPLE_POSTS } from '@/lib/sample';
+import { useSafety } from '@/components/safety';
+import { Avatar, Button, Chips, Field, FIXED, IconButton, Row, s, Screen, success, T, useColors } from '@/components/ui';
+import { ask } from '@/lib/ask';
+import { LIVE } from '@/lib/backend';
+import { dateRange, isPast, timeAgo, toGo } from '@/lib/dates';
+import { committed, findPerson, ME, myCommitted, progress } from '@/lib/select';
+import { cheerKey } from '@/lib/snapshot';
 import { useStore } from '@/lib/store';
 import { STAGES } from '@/lib/types';
 
 export default function CrewScreen() {
-  const { state, cheer, post, deletePost } = useStore();
+  const { state, cheer, post, deletePost, refresh } = useStore();
+  const { postMenu } = useSafety();
   const c = useColors();
   const [pick, setPick] = useState('');
   const [text, setText] = useState('');
+  // While this screen is open, look for new posts and check-ins every 20 seconds.
+  useFocusEffect(useCallback(() => {
+    if (!LIVE) return;
+    refresh();
+    const t = setInterval(refresh, 20000);
+    return () => clearInterval(t);
+  }, [refresh]));
   const mine = myCommitted(state);
   const race = mine.find((r) => r.id === pick) ?? mine.find((r) => !isPast(r)) ?? mine[0];
   if (!race) return <NoRace title="Crew" />;
@@ -22,21 +33,19 @@ export default function CrewScreen() {
   const crew = committed(state, race.id).map((m) => ({ ...m, week: progress(state, m.person, race) }));
   const done = crew.reduce((n, m) => n + m.week[0], 0);
   const planned = crew.reduce((n, m) => n + m.week[1], 0);
-  const posts = [
-    ...state.posts.filter((p) => p.race === race.id).map((p) => ({ id: p.id, who: me(state), when: format(new Date(p.at)), text: p.text })),
-    ...SAMPLE_POSTS.filter((p) => p.race === race.id).flatMap((p) => { const who = findPerson(state, p.who); return who ? [{ id: p.id, who, when: p.ago, text: p.text }] : []; }),
-  ];
+  const posts = state.posts.filter((p) => p.race === race.id).flatMap((p) => { const who = findPerson(state, p.who); return who ? [{ ...p, who }] : []; });
   const send = () => {
-    if (text.trim()) post(race.id, text.trim());
+    const body = text.trim();
+    if (!body) return;
     setText('');
+    // Put the words back if the post was turned down, so they can be fixed.
+    post(race.id, body).then((ok) => { if (!ok) setText((now) => now || body); });
   };
-  const remove = (id: string) => {
-    if (Platform.OS === 'web') return deletePost(id);
-    Alert.alert('Delete this post?', undefined, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: () => deletePost(id) }]);
-  };
+  const remove = (id: string) => ask('Delete this post?', undefined, [{ text: 'Delete', danger: true, onPress: () => { deletePost(id); } }]);
 
   return (
     <Screen
+      onRefresh={LIVE ? refresh : undefined}
       header={
         <>
           <View>
@@ -52,8 +61,7 @@ export default function CrewScreen() {
       {mine.length > 1 && <Chips items={mine.map((r) => [r.id, r.label] as const)} value={race.id} onChange={setPick} />}
       <View>
         {crew.map(({ person, stage, week: [x, y] }, i) => {
-          const key = `${person.id}|${weekKey(race.id)}`;
-          const sent = !!state.cheers[key];
+          const sent = !!state.cheers[cheerKey(person.id, race.id)];
           return (
             <View key={person.id} style={[s.row, { borderTopWidth: i ? 1 : 0, borderTopColor: c.rule }]}>
               <Avatar person={person} />
@@ -67,12 +75,13 @@ export default function CrewScreen() {
               {person.id === ME ? (
                 <Button title="Check in" onPress={() => router.navigate('/train')} />
               ) : (
-                <Button quiet disabled={sent} title={sent ? 'Sent' : x / y < 0.5 ? 'Nudge' : 'Cheer'} onPress={() => { cheer(key); success(); }} />
+                <Button quiet disabled={sent} title={sent ? 'Sent' : x / y < 0.5 ? 'Nudge' : 'Cheer'} onPress={() => { cheer(person.id, race.id); success(); }} />
               )}
             </View>
           );
         })}
       </View>
+      {state.cheered > 0 && <T kind="bold" color={c.red}>{state.cheered === 1 ? 'Someone' : `${state.cheered} people`} cheered you on this week.</T>}
       <Button
         quiet title="Invite a friend"
         onPress={() => { Share.share({ message: `I’m in for ${race.name}, ${dateRange(race)}. Train and race it with me?` }).catch(() => {}); }}
@@ -85,8 +94,12 @@ export default function CrewScreen() {
         </View>
         {posts.map((p, i) => (
           <Row
-            key={p.id} first={!i} title={`${p.who.name} · ${p.when}`} sub={p.text} left={<Avatar person={p.who} />}
-            right={p.who.id === ME ? <Button quiet title="Delete" onPress={() => remove(p.id)} /> : null}
+            key={p.id} first={!i} title={`${p.who.name} · ${timeAgo(p.at)}`} sub={p.text} left={<Avatar person={p.who} />}
+            right={
+              p.who.id === ME
+                ? <IconButton ios="trash" web="delete" label="Delete this post" onPress={() => remove(p.id)} />
+                : LIVE ? <IconButton ios="ellipsis" web="more_horiz" label={`Report or block ${p.who.name}`} onPress={() => postMenu({ id: p.id, who: p.who.id }, p.who.name)} /> : null
+            }
           />
         ))}
         {!posts.length && <T kind="small">No posts yet. Say hello to the crew.</T>}

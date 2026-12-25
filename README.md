@@ -4,7 +4,8 @@ An iPhone app for groups who commit to races together. Built with Expo (React Na
 
 - `src/app` holds the screens, `src/components` the shared pieces, `src/lib` the race data, training plans and logic.
 - `*.web.tsx` files are browser stand-ins, used only to preview screens on a computer.
-- Everything is saved on the phone for now. There are no accounts or server yet.
+- `supabase` holds the server: the database, its rules, and the Apple unlink function.
+- Without a `.env` file the app runs as a demo with made-up people. See `docs/accounts-setup.md` to turn on accounts.
 
 ## Commands
 

@@ -1,6 +1,6 @@
 import { CITIES } from './cities';
 import { isPast } from './dates';
-import { allPeople, allRaces, committed, crewOf, findRace, firstName, ME } from './select';
+import { allPeople, allRaces, crewOf, findRace, firstName, headcount, ME } from './select';
 import { TYPES, type Filter, type Person, type RaceType, type State } from './types';
 
 export type Focus = { race?: string; person?: string };
@@ -44,7 +44,7 @@ export function pinsFor(s: State, filter: Filter, focus: Focus): Pin[] {
     const mine = !!s.mine[r.id];
     const on = races ? races.includes(r.id) : shows(r.id);
     if ((!focused && !on) || (isPast(r) && !mine)) continue;
-    const count = committed(s, r.id).length;
+    const count = headcount(s, r.id);
     const chars = Math.max(r.label.length * 8.6, TYPES[r.type].name.length * 7 + 14);
     pins.push({
       key: r.id, kind: 'race', at: at(r.lat, r.lon), title: r.label, type: r.type, target: r.id, count, mine,

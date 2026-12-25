@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
+import { LIVE } from '@/lib/backend';
 import { format, parse } from '@/lib/dates';
-import { committed, gearFor, gearKey, nameList } from '@/lib/select';
-import { SHOW_SAMPLE_PEOPLE } from '@/lib/sample';
+import { committed, gearFor, gearKey, headcount, nameList } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES, type Race } from '@/lib/types';
-import { Button, Check, Field, FIXED, Icon, Row, s, T, useColors } from './ui';
+import { Button, Check, Field, FIXED, IconButton, Row, s, T, useColors } from './ui';
 
 export function DateTile({ race, mine }: { race: Race; mine: boolean }) {
   const c = useColors();
@@ -25,7 +25,8 @@ export function RaceRow({ race, first }: { race: Race; first?: boolean }) {
   const { state } = useStore();
   const c = useColors();
   const mine = state.mine[race.id];
-  const crew = nameList(committed(state, race.id));
+  const n = headcount(state, race.id);
+  const crew = nameList(committed(state, race.id)) || (n ? `${n} committed` : '');
   return (
     <Row
       first={first} title={race.name} sub={race.city + (crew ? ` · ${crew}` : '')} left={<DateTile race={race} mine={!!mine} />}
@@ -57,15 +58,8 @@ export function GearList({ race }: { race: Race }) {
 }
 
 export function SampleNote() {
-  if (!SHOW_SAMPLE_PEOPLE) return null;
-  return <T kind="small">Test version. Everyone except you is a made-up sample.</T>;
+  if (LIVE) return null;
+  return <T kind="small">Demo. Everyone except you is a made-up sample.</T>;
 }
 
-export function Close() {
-  const c = useColors();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={6} onPress={() => router.back()} style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.soft, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon ios="xmark" web="close" size={16} />
-    </Pressable>
-  );
-}
+export const Close = () => <IconButton ios="xmark" web="close" label="Close" onPress={() => router.back()} />;

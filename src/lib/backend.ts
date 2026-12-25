@@ -1,0 +1,44 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClient } from '@supabase/supabase-js';
+import { AppState, Platform } from 'react-native';
+
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
+const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+
+/** Null until the two settings in .env are filled in. The app then runs as a demo with made-up people. */
+export const db =
+  url && key
+    ? createClient(url, key, {
+        auth: { storage: AsyncStorage, storageKey: 'race-crew-auth', autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+      })
+    : null;
+export const LIVE = !!db;
+
+if (db && Platform.OS !== 'web')
+  AppState.addEventListener('change', (s) => {
+    if (s === 'active') db.auth.startAutoRefresh();
+    else db.auth.stopAutoRefresh();
+  });
+
+/** Call one of the functions in supabase/migrations/0001_accounts.sql. */
+export async function rpc<R = null>(name: string, args: Record<string, unknown> = {}): Promise<R> {
+  if (!db) throw new Error('No server is set up');
+  const { data, error } = await db.rpc(name, args);
+  if (error) throw new Error(error.message);
+  return data as R;
+}
+
+const MESSAGES: [string, string][] = [
+  ['blocked_words', 'That has a word we don’t allow here. Please change it and try again.'],
+  ['slow_down', 'That’s a lot in a short time. Wait a few minutes and try again.'],
+  ['not_on_race', 'Join this race first.'],
+  ['race_gone', 'This race is no longer listed.'],
+  ['gone', 'That has already been removed.'],
+  ['bad_date', 'Pick a race date that is still to come, within the next four years.'],
+  ['not_signed_in', 'Please sign in again.'],
+];
+export const explain = (e: unknown) => {
+  const m = e instanceof Error ? e.message : String(e);
+  if (/network|fetch|timed? ?out/i.test(m)) return 'You seem to be offline. That was not saved.';
+  return MESSAGES.find(([k]) => m.includes(k))?.[1] ?? 'Something went wrong and that was not saved. Please try again.';
+};

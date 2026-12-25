@@ -3,7 +3,9 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { Close, DateTile } from '@/components/race-bits';
-import { Avatar, Row, s, Screen, T } from '@/components/ui';
+import { useSafety } from '@/components/safety';
+import { Avatar, Button, Row, s, Screen, T } from '@/components/ui';
+import { LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
 import { allPeople, byDate, findPerson, findRace, ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
@@ -11,12 +13,14 @@ import { STAGES } from '@/lib/types';
 
 export default function PersonSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state, setFocus } = useStore();
+  const { state, setFocus, refresh } = useStore();
+  const { reportIt, block } = useSafety();
   const person = findPerson(state, id);
   useEffect(() => {
     setFocus({ person: id });
+    refresh();
     return () => setFocus({});
-  }, [id, setFocus]);
+  }, [id, setFocus, refresh]);
   if (!person) return <Screen sheet><T>We could not find that person.</T></Screen>;
 
   const races = person.races
@@ -51,6 +55,12 @@ export default function PersonSheet() {
           {neighbours.map((p, i) => (
             <Row key={p.id} first={!i} title={p.id === ME ? `${p.name} (you)` : p.name} left={<Avatar person={p} />} onPress={() => router.replace({ pathname: '/person/[id]', params: { id: p.id } })} />
           ))}
+        </View>
+      )}
+      {LIVE && person.id !== ME && (
+        <View style={s.pair}>
+          <Button style={s.flex} quiet title="Report" onPress={() => reportIt('person', person.id)} />
+          <Button style={s.flex} quiet title="Block" onPress={() => block(person.id, person.name, () => router.back())} />
         </View>
       )}
     </Screen>

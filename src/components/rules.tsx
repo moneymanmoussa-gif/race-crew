@@ -1,0 +1,49 @@
+import { Linking, View } from 'react-native';
+
+import { Button, IconButton, s, Screen, T } from './ui';
+
+const PRIVACY = process.env.EXPO_PUBLIC_PRIVACY_URL;
+
+const RULES = [
+  ['Be kind.', 'No hate, threats, bullying or harassment.'],
+  ['Keep it clean.', 'No sexual content, and nothing that shows or shares anyone without their consent.'],
+  ['Be yourself.', 'No pretending to be someone else, no spam and no selling.'],
+  ['Look after each other.', 'Do not push anyone to train through an injury.'],
+];
+const SEEN = [
+  ['Your crew', 'People on the same race see your first name, home city, how committed you are and how many sessions you did this week.'],
+  ['Everyone else', 'They see you only if you choose “Everyone” in the You tab. Otherwise you are just a number in the race’s total.'],
+  ['Only you', 'Your gear lists, bib numbers and finish times.'],
+  ['Your location', 'We never read it. You pick a city yourself.'],
+];
+
+/** Shown in a window before sign-in, and as its own screen afterwards. */
+export function Rules({ onClose }: { onClose: () => void }) {
+  return (
+    <Screen sheet>
+      <View style={s.between}>
+        <T kind="title" style={s.flex}>Rules and privacy</T>
+        <IconButton ios="xmark" web="close" label="Close" onPress={onClose} />
+      </View>
+      <Section title="Community rules" rows={RULES} />
+      <T>We do not tolerate abuse. Break these rules and your posts can be removed and your account closed. To report something, tap a person or the dots beside a post. We review reports within 24 hours.</T>
+      <Section title="Who sees what" rows={SEEN} />
+      <T>You can delete your account and everything in it at any time from the You tab.</T>
+      {!!PRIVACY && <Button quiet title="Read the full privacy policy" onPress={() => { Linking.openURL(PRIVACY).catch(() => {}); }} />}
+    </Screen>
+  );
+}
+
+function Section({ title, rows }: { title: string; rows: string[][] }) {
+  return (
+    <View style={{ gap: 10 }}>
+      <T kind="heading">{title}</T>
+      {rows.map(([a, b]) => (
+        <View key={a}>
+          <T kind="bold">{a}</T>
+          <T>{b}</T>
+        </View>
+      ))}
+    </View>
+  );
+}

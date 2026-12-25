@@ -3,25 +3,31 @@ import { useEffect } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { Close, GearList } from '@/components/race-bits';
+import { useSafety } from '@/components/safety';
 import { Avatar, Button, Field, FIXED, Row, s, Screen, success, T, tap, useColors } from '@/components/ui';
+import { LIVE } from '@/lib/backend';
 import { dateRange, daysTo, isPast, toGo } from '@/lib/dates';
-import { crewOf, findRace, ME } from '@/lib/select';
+import { committed, crewOf, findRace, headcount, ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES, TYPES, type Stage } from '@/lib/types';
 
 export default function RaceSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state, setFocus, setStage, setEntry, leave } = useStore();
+  const { state, setFocus, setStage, setEntry, leave, refresh } = useStore();
+  const { reportIt } = useSafety();
   const c = useColors();
   const race = findRace(state, id);
   useEffect(() => {
     setFocus({ race: id });
+    refresh();
     return () => setFocus({});
-  }, [id, setFocus]);
+  }, [id, setFocus, refresh]);
   if (!race) return <Screen sheet><T>This race is no longer on the map.</T></Screen>;
 
   const mine = state.mine[race.id];
   const crew = crewOf(state, race.id);
+  // People who only show themselves to others on the race
+  const unseen = mine ? 0 : headcount(state, race.id) - committed(state, race.id).length;
   const n = daysTo(race);
   const past = isPast(race);
   const join = (stage: Stage) => { setStage(race.id, stage); success(); };
@@ -79,23 +85,25 @@ export default function RaceSheet() {
       )}
 
       <View>
-        <T kind="sub">{crew.length ? `${crew.length} ${crew.length === 1 ? 'person' : 'people'} on this race` : 'Nobody yet. Be the first.'}</T>
+        <T kind="sub">{crew.length + unseen ? `${crew.length + unseen} ${crew.length + unseen === 1 ? 'person' : 'people'} on this race` : 'Nobody yet. Be the first.'}</T>
         {crew.map((m, i) => (
           <Row
             key={m.person.id} first={!i} title={m.person.id === ME ? `${m.person.name} (you)` : m.person.name} sub={`${STAGES[m.stage]} · from ${m.person.home}`} left={<Avatar person={m.person} />}
             onPress={() => router.replace({ pathname: '/person/[id]', params: { id: m.person.id } })}
           />
         ))}
+        {unseen > 0 && <T kind="small" style={{ paddingTop: 8 }}>{crew.length ? `${unseen} more you can see` : 'You can see who they are'} once you’re on this race too.</T>}
       </View>
       <View>
         <T kind="sub">Gear for this race</T>
         <GearList race={race} />
       </View>
       <T kind="small">
-        {race.mine ? 'You added this race.' : 'Date from public listings. Confirm it before you book.'} The {TYPES[race.type].name} plan runs {TYPES[race.type].weeks} weeks.
+        {race.mine ? 'You added this race.' : race.id.startsWith('added-') ? 'Someone on Race Crew added this race. Check it’s real before you book.' : 'Date from public listings. Confirm it before you book.'} The {TYPES[race.type].name} plan runs {TYPES[race.type].weeks} weeks.
       </T>
       {!!race.site && <Button quiet title={`Open ${race.site}`} onPress={() => { Linking.openURL(`https://${race.site}`).catch(() => {}); }} />}
-      {mine && <Button quiet title="Leave this race" onPress={() => { if (race.mine) router.back(); leave(race.id); }} />}
+      {mine && <Button quiet title="Leave this race" onPress={() => { if (race.id.startsWith('added-')) router.back(); leave(race.id); }} />}
+      {LIVE && race.id.startsWith('added-') && !race.mine && <Button quiet title="Report this race" onPress={() => reportIt('race', race.id)} />}
     </Screen>
   );
 }

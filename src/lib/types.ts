@@ -25,18 +25,20 @@ export type Person = {
   name: string;
   home: string;
   races: { race: string; stage: Stage }[];
-  /** Sessions done and planned this week */
-  week: [number, number];
+  level: Level;
+  /** Sessions done this week, by race */
+  done: Record<string, number>;
 };
 
-export type SamplePost = { id: string; race: string; who: string; ago: string; text: string };
-export type Post = { id: string; race: string; text: string; at: string };
+export type Post = { id: string; race: string; who: string; text: string; at: string };
 
 export type State = {
   onboarded: boolean;
   name: string;
   home: string;
   level: Level;
+  /** Everyone can see me on the map, or only people on my races */
+  open: boolean;
   mine: Record<string, { stage: Stage; bib: string; time: string }>;
   /** Ticked session numbers, keyed by race id and the Monday of that week */
   done: Record<string, number[]>;
@@ -45,6 +47,13 @@ export type State = {
   posts: Post[];
   cheers: Record<string, boolean>;
   added: Race[];
+  /** Cheers I got this week */
+  cheered: number;
+  /** Everyone else I may see */
+  people: Person[];
+  /** How many have committed to each race, including people I cannot see. Empty in the demo. */
+  counts: Record<string, number>;
+  blocked: { id: string; name: string }[];
 };
 
 export const EMPTY: State = {
@@ -52,6 +61,7 @@ export const EMPTY: State = {
   name: '',
   home: 'Denver',
   level: 0,
+  open: false,
   mine: {},
   done: {},
   gear: {},
@@ -59,6 +69,10 @@ export const EMPTY: State = {
   posts: [],
   cheers: {},
   added: [],
+  cheered: 0,
+  people: [],
+  counts: {},
+  blocked: [],
 };
 
 export const STAGES = ['Interested', 'Committed', 'Registered', 'Finished'] as const;

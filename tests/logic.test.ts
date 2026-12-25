@@ -8,13 +8,14 @@ import { GEAR } from '../src/lib/gear';
 import { arc, declutter, linesFor, pinsFor, project, USA } from '../src/lib/map-model';
 import { planWeek } from '../src/lib/plan';
 import { RACES } from '../src/lib/races';
-import { SAMPLE_PEOPLE, SAMPLE_POSTS } from '../src/lib/sample';
+import { demoState } from '../src/lib/sample';
 import { committed, crewOf, doneThisWeek, nextRace, progress, upcoming, weekKey } from '../src/lib/select';
 import { EMPTY, TYPES, type Race, type RaceType, type State } from '../src/lib/types';
 
 const NOW = new Date(2026, 11, 25, 15, 30);
 const race = (o: Partial<Race> = {}): Race => ({ ...RACES[0], start: '2027-01-10', end: '', ...o });
-const me: State = { ...EMPTY, onboarded: true, name: 'Alex', mine: { 'hx-phx': { stage: 1, bib: '', time: '' } } };
+const DEMO = demoState();
+const me: State = { ...DEMO, onboarded: true, name: 'Alex', mine: { 'hx-phx': { stage: 1, bib: '', time: '' } } };
 
 test('race data is complete', () => {
   assert.equal(new Set(RACES.map((r) => r.id)).size, RACES.length);
@@ -24,11 +25,11 @@ test('race data is complete', () => {
     assert.ok(GEAR[r.type].length && TYPES[r.type], r.id);
     assert.ok(Math.abs(r.lat) < 80 && Math.abs(r.lon) <= 180, r.id);
   }
-  for (const p of SAMPLE_PEOPLE) {
+  for (const p of DEMO.people) {
     assert.ok(CITIES[p.home], p.id);
     for (const x of p.races) assert.ok(RACES.some((r) => r.id === x.race), `${p.id} ${x.race}`);
   }
-  for (const f of SAMPLE_POSTS) assert.ok(committed(EMPTY, f.race).some((m) => m.person.id === f.who), f.id);
+  for (const f of DEMO.posts) assert.ok(committed(DEMO, f.race).some((m) => m.person.id === f.who), f.id);
 });
 
 test('countdown', () => {

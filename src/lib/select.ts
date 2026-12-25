@@ -2,7 +2,6 @@ import { isPast, monday } from './dates';
 import { GEAR } from './gear';
 import { planWeek } from './plan';
 import { RACES } from './races';
-import { SAMPLE_PEOPLE } from './sample';
 import { TYPES, type Filter, type Person, type Race, type Stage, type State } from './types';
 
 export const ME = 'me';
@@ -20,9 +19,10 @@ export const me = (s: State): Person => ({
   name: s.name || 'You',
   home: s.home,
   races: Object.entries(s.mine).map(([race, m]) => ({ race, stage: m.stage })),
-  week: [0, 0],
+  level: s.level,
+  done: {},
 });
-export const allPeople = (s: State) => [me(s), ...SAMPLE_PEOPLE];
+export const allPeople = (s: State) => [me(s), ...s.people];
 export const findPerson = (s: State, id?: string) => allPeople(s).find((p) => p.id === id);
 export const firstName = (p: Person) => (p.id === ME ? 'You' : p.name.split(' ')[0]);
 
@@ -33,6 +33,9 @@ export const crewOf = (s: State, race: string): Member[] =>
     .flatMap((person) => person.races.filter((x) => x.race === race).map((x) => ({ person, stage: x.stage })))
     .sort((a, b) => Number(b.person.id === ME) - Number(a.person.id === ME) || b.stage - a.stage);
 export const committed = (s: State, race: string) => crewOf(s, race).filter((m) => m.stage > 0);
+
+/** How many have committed, including people whose names I cannot see. */
+export const headcount = (s: State, race: string) => Math.max(s.counts[race] ?? 0, committed(s, race).length);
 
 export const nameList = (m: Member[]) => {
   const n = m.map((x) => firstName(x.person));
@@ -52,8 +55,11 @@ export const doneThisWeek = (s: State, race: Race, now?: Date) => {
   const n = planWeek(race, s.level, now).sessions.length;
   return (s.done[weekKey(race.id, now)] ?? []).filter((i) => i < n);
 };
-export const progress = (s: State, p: Person, race: Race, now?: Date): [number, number] =>
-  p.id === ME ? [doneThisWeek(s, race, now).length, planWeek(race, s.level, now).sessions.length] : p.week;
+export const progress = (s: State, p: Person, race: Race, now?: Date): [number, number] => {
+  if (p.id === ME) return [doneThisWeek(s, race, now).length, planWeek(race, s.level, now).sessions.length];
+  const planned = planWeek(race, p.level, now).sessions.length;
+  return [Math.min(p.done[race.id] ?? 0, planned), planned];
+};
 
 export const gearFor = (s: State, race: Race) => [...GEAR[race.type], ...(s.extraGear[race.id] ?? [])];
 export const gearKey = (race: string, item: string) => `${race}|${item}`;

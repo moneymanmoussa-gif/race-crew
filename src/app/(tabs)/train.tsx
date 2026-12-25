@@ -10,7 +10,7 @@ import { useStore } from '@/lib/store';
 import { NoRace } from './crew';
 
 export default function TrainScreen() {
-  const { state, patch, toggleSession } = useStore();
+  const { state, saveProfile, toggleSession } = useStore();
   const c = useColors();
   const [pick, setPick] = useState('');
   const mine = myCommitted(state);
@@ -46,7 +46,7 @@ export default function TrainScreen() {
         </>
       }>
       {chooser}
-      <Chips items={[['0', 'Beginner'], ['1', 'Intermediate']] as const} value={state.level ? '1' : '0'} onChange={(v) => patch({ level: v === '1' ? 1 : 0 })} />
+      <Chips items={[['0', 'Beginner'], ['1', 'Intermediate']] as const} value={state.level ? '1' : '0'} onChange={(v) => { saveProfile({ level: v === '1' ? 1 : 0 }); }} />
       <View>
         <View style={s.between}>
           <T kind="heading">This week</T>

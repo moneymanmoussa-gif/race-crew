@@ -38,3 +38,12 @@ export function monday(now?: Date) {
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return iso(d);
 }
+
+export function timeAgo(at: string, now = new Date()) {
+  const m = Math.floor((+now - +new Date(at)) / 6e4);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  if (m < 24 * 60) return `${Math.floor(m / 60)} h ago`;
+  if (m < 7 * 24 * 60) return `${Math.floor(m / 1440)} d ago`;
+  return format(new Date(at));
+}
