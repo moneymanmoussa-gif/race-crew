@@ -1,0 +1,53 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import type { Pin, Shape } from '@/lib/map-model';
+import { TYPES } from '@/lib/types';
+import { CONDENSED, FIXED, Icon } from './ui';
+
+/** A race bib or a name tag, drawn on the map. */
+export function PinView({ pin, shape }: { pin: Pin; shape: Shape }) {
+  const fill = pin.mine ? FIXED.red : pin.kind === 'race' ? FIXED.blue : FIXED.ink;
+  const fade = pin.faded ? { opacity: 0.35 } : null;
+  if (pin.kind === 'race') {
+    const t = TYPES[pin.type!];
+    if (shape === 'dot')
+      return (
+        <View style={[p.dot, fade, { backgroundColor: pin.mine ? FIXED.red : FIXED.white }]}>
+          <Icon ios={t.ios} web={t.web} size={13} color={pin.mine ? FIXED.white : FIXED.ink} />
+        </View>
+      );
+    return (
+      <View style={[p.stemBox, fade]}>
+        <View style={[p.bib, { width: pin.width }]}>
+          <View style={[p.top, { backgroundColor: fill }]}>
+            <View style={p.hole} />
+            <Text style={p.type} allowFontScaling={false}>{t.name}</Text>
+            <View style={p.hole} />
+          </View>
+          <Text style={p.label} allowFontScaling={false} numberOfLines={1}>{pin.title}</Text>
+        </View>
+        <View style={p.stem} />
+      </View>
+    );
+  }
+  if (shape === 'dot') return <View style={[p.small, fade, { backgroundColor: fill }]} />;
+  return (
+    <View style={[p.tag, fade, { backgroundColor: fill }]}>
+      <Text style={p.name} allowFontScaling={false}>{pin.title}</Text>
+    </View>
+  );
+}
+
+const p = StyleSheet.create({
+  stemBox: { alignItems: 'center' },
+  bib: { backgroundColor: FIXED.white, borderRadius: 5, borderWidth: 1.5, borderColor: FIXED.ink, overflow: 'hidden', alignItems: 'center' },
+  top: { alignSelf: 'stretch', height: 17, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
+  hole: { width: 4, height: 4, borderRadius: 2, backgroundColor: FIXED.white },
+  type: { color: FIXED.white, fontSize: 12, fontWeight: '700', lineHeight: 16 },
+  label: { fontFamily: CONDENSED, fontSize: 19, lineHeight: 23, color: FIXED.ink },
+  stem: { width: 2, height: 7, backgroundColor: FIXED.ink },
+  dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: FIXED.ink, alignItems: 'center', justifyContent: 'center' },
+  tag: { height: 24, borderRadius: 12, paddingHorizontal: 9, justifyContent: 'center', borderWidth: 1.5, borderColor: FIXED.white },
+  name: { color: FIXED.white, fontSize: 13, fontWeight: '700', lineHeight: 17 },
+  small: { width: 13, height: 13, borderRadius: 7, borderWidth: 1.5, borderColor: FIXED.white },
+});

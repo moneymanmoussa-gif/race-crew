@@ -1,0 +1,101 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
+import { Linking, Pressable, View } from 'react-native';
+
+import { Close, GearList } from '@/components/race-bits';
+import { Avatar, Button, Field, FIXED, Row, s, Screen, success, T, tap, useColors } from '@/components/ui';
+import { dateRange, daysTo, isPast, toGo } from '@/lib/dates';
+import { crewOf, findRace, ME } from '@/lib/select';
+import { useStore } from '@/lib/store';
+import { STAGES, TYPES, type Stage } from '@/lib/types';
+
+export default function RaceSheet() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { state, setFocus, setStage, setEntry, leave } = useStore();
+  const c = useColors();
+  const race = findRace(state, id);
+  useEffect(() => {
+    setFocus({ race: id });
+    return () => setFocus({});
+  }, [id, setFocus]);
+  if (!race) return <Screen sheet><T>This race is no longer on the map.</T></Screen>;
+
+  const mine = state.mine[race.id];
+  const crew = crewOf(state, race.id);
+  const n = daysTo(race);
+  const past = isPast(race);
+  const join = (stage: Stage) => { setStage(race.id, stage); success(); };
+  // Close the sheet first so the tab underneath is what you land on.
+  const goTo = (tab: '/train' | '/crew') => { if (!mine?.stage) setStage(race.id, 1); router.dismissTo(tab); };
+
+  return (
+    <Screen sheet>
+      <View style={[s.between, { alignItems: 'flex-start' }]}>
+        <View style={s.flex}>
+          <T kind="heading">{race.name}</T>
+          <T color={c.dim}>{dateRange(race)} · {race.city}</T>
+        </View>
+        <Close />
+      </View>
+      <View style={s.between}>
+        <View>
+          <T kind="huge" color={mine ? c.red : c.ink}>{n > 1 ? n : toGo(race)}</T>
+          {n > 1 && <T kind="small">days to go</T>}
+        </View>
+        <T style={[s.flex, { textAlign: 'right' }]}>{race.dist}</T>
+      </View>
+
+      {mine ? (
+        <>
+          <View style={{ flexDirection: 'row', gap: 4 }}>
+            {STAGES.map((label, i) => {
+              const on = i <= mine.stage;
+              const locked = i === 3 && !past;
+              return (
+                <Pressable
+                  key={label} disabled={locked} accessibilityRole="button" accessibilityState={{ selected: i === mine.stage, disabled: locked }}
+                  accessibilityHint={locked ? 'Opens after race day' : undefined} onPress={() => { tap(); join(i as Stage); }}
+                  style={{ flex: 1, minHeight: 46, gap: 8 }}>
+                  <View style={{ height: 6, borderRadius: 3, backgroundColor: on ? FIXED.red : c.rule }} />
+                  <T kind="small" color={on ? c.ink : c.dim} style={{ fontSize: 13, fontWeight: '600' }}>{label}</T>
+                </Pressable>
+              );
+            })}
+          </View>
+          {mine.stage === 1 && !past && <T kind="small">Tap Registered once you have paid for your entry.</T>}
+          {mine.stage === 0 && <T kind="small">Tap Committed to join the crew and start the plan.</T>}
+          {mine.stage >= 2 && <Field label="Your bib or entry number" value={mine.bib} onChangeText={(bib) => setEntry(race.id, { bib })} maxLength={8} autoCorrect={false} placeholder="Shows on your bib" />}
+          {mine.stage === 3 && <Field label="Your finish time" value={mine.time} onChangeText={(time) => setEntry(race.id, { time })} maxLength={10} placeholder="1:24:30" />}
+          <View style={s.pair}>
+            <Button style={s.flex} title="Training plan" onPress={() => goTo('/train')} />
+            <Button style={s.flex} quiet title="Crew" onPress={() => goTo('/crew')} />
+          </View>
+        </>
+      ) : (
+        <View style={s.pair}>
+          <Button style={s.flex} title="I’m in" onPress={() => join(1)} />
+          <Button style={s.flex} quiet title="Interested" onPress={() => join(0)} />
+        </View>
+      )}
+
+      <View>
+        <T kind="sub">{crew.length ? `${crew.length} ${crew.length === 1 ? 'person' : 'people'} on this race` : 'Nobody yet. Be the first.'}</T>
+        {crew.map((m, i) => (
+          <Row
+            key={m.person.id} first={!i} title={m.person.id === ME ? `${m.person.name} (you)` : m.person.name} sub={`${STAGES[m.stage]} · from ${m.person.home}`} left={<Avatar person={m.person} />}
+            onPress={() => router.replace({ pathname: '/person/[id]', params: { id: m.person.id } })}
+          />
+        ))}
+      </View>
+      <View>
+        <T kind="sub">Gear for this race</T>
+        <GearList race={race} />
+      </View>
+      <T kind="small">
+        {race.mine ? 'You added this race.' : 'Date from public listings. Confirm it before you book.'} The {TYPES[race.type].name} plan runs {TYPES[race.type].weeks} weeks.
+      </T>
+      {!!race.site && <Button quiet title={`Open ${race.site}`} onPress={() => { Linking.openURL(`https://${race.site}`).catch(() => {}); }} />}
+      {mine && <Button quiet title="Leave this race" onPress={() => { if (race.mine) router.back(); leave(race.id); }} />}
+    </Screen>
+  );
+}

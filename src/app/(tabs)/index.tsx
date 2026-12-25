@@ -1,0 +1,92 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { RaceMap } from '@/components/race-map';
+import { Chips, Icon, Row, s, T, TAB_BAR, tap, useColors } from '@/components/ui';
+import { daysTo, format, parse } from '@/lib/dates';
+import type { Pin } from '@/lib/map-model';
+import { allPeople, committed, ME, nameList, nextRace, upcoming } from '@/lib/select';
+import { useStore } from '@/lib/store';
+import { FILTERS, TYPES } from '@/lib/types';
+
+const openRace = (id: string) => router.navigate({ pathname: '/race/[id]', params: { id } });
+const openPerson = (id: string) => router.navigate({ pathname: '/person/[id]', params: { id } });
+
+export default function MapScreen() {
+  const { state, filter, setFilter } = useStore();
+  const c = useColors();
+  const inset = useSafeAreaInsets();
+  const [q, setQ] = useState('');
+  const next = nextRace(state);
+
+  const find = q.trim().toLowerCase();
+  const hits = find
+    ? [
+        ...upcoming(state)
+          .filter((r) => `${r.name} ${r.city} ${TYPES[r.type].name}`.toLowerCase().includes(find))
+          .map((r) => ({ key: r.id, title: r.name, sub: `${format(parse(r.start))} · ${r.city}`, go: () => openRace(r.id) })),
+        ...allPeople(state)
+          .filter((p) => `${p.name} ${p.home}`.toLowerCase().includes(find))
+          .map((p) => ({ key: p.id, title: p.name, sub: p.home, go: () => openPerson(p.id) })),
+      ].slice(0, 5)
+    : [];
+
+  const onPin = (pin: Pin) => {
+    tap();
+    if (pin.kind === 'race') openRace(pin.target);
+    else openPerson(pin.target);
+  };
+
+  return (
+    <View style={s.flex}>
+      <RaceMap onPin={onPin} />
+      <View style={[m.top, { paddingTop: inset.top + 8 }]} pointerEvents="box-none">
+        <View style={[m.search, s.shadow, { backgroundColor: c.bg }]}>
+          <Icon ios="magnifyingglass" web="search" color={c.dim} />
+          <TextInput
+            value={q} onChangeText={setQ} placeholder="Find a race, city or person" placeholderTextColor={c.dim} accessibilityLabel="Find a race, city or person"
+            autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" style={[m.input, { color: c.ink }]}
+          />
+        </View>
+        {!!find && (
+          <View style={[m.hits, s.shadow, { backgroundColor: c.bg }]}>
+            {hits.map((h, i) => (
+              <Row key={h.key} first={!i} title={h.title} sub={h.sub} onPress={() => { Keyboard.dismiss(); setQ(''); h.go(); }} />
+            ))}
+            {!hits.length && <T kind="small" style={{ paddingVertical: 14 }}>Nothing found. You can add a race in the Races tab.</T>}
+          </View>
+        )}
+        {!find && <Chips raised items={FILTERS} value={filter} onChange={setFilter} />}
+      </View>
+      <Pressable
+        accessibilityRole="button" onPress={() => { tap(); if (next) openRace(next.id); else router.navigate('/races'); }}
+        style={[m.next, s.shadow, { backgroundColor: c.bg, bottom: inset.bottom + TAB_BAR + 12 }]}>
+        {next ? (
+          <>
+            <T kind="huge" color={c.red}>{Math.max(0, daysTo(next))}</T>
+            <View style={s.flex}>
+              <T kind="bold">{daysTo(next) === 1 ? 'day' : 'days'} to {next.name}</T>
+              <T kind="small">With {nameList(committed(state, next.id).filter((x) => x.person.id !== ME)) || 'nobody else yet'}</T>
+            </View>
+          </>
+        ) : (
+          <View style={s.flex}>
+            <T kind="heading">Pick your race</T>
+            <T kind="small">Tap a bib on the map and say you’re in.</T>
+          </View>
+        )}
+        <Icon ios="chevron.right" web="chevron_right" size={16} color={c.dim} />
+      </Pressable>
+    </View>
+  );
+}
+
+const m = StyleSheet.create({
+  top: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 16, gap: 8 },
+  search: { height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 15 },
+  input: { flex: 1, height: 48, fontSize: 16, minWidth: 0 },
+  hits: { borderRadius: 18, paddingHorizontal: 15 },
+  next: { position: 'absolute', left: 16, right: 16, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14 },
+});
