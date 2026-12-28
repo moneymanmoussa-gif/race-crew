@@ -504,3 +504,38 @@ test('the app understands what the server sends', async () => {
   await db.query('insert into auth.users values ($1)', [fresh]);
   assert.equal(applySnapshot(EMPTY, await snap(fresh), fresh).onboarded, false, 'a new sign-in still has to make a profile');
 });
+
+test('how a workout went: friends see it, the crew only sees the tick', async () => {
+  const [a, b, c] = [await person('Ana'), await person('Bo'), await person('Cy')];
+  for (const p of [a, b, c]) await join(p, 'ma-ber');
+  await db.query('insert into app.friends (from_user, to_user, state) values ($1, $2, 1)', [a, b]);
+  const w = (x: object = {}, uid = a) => go(uid, 'log_workout', { p_race: 'ma-ber', p_week: WEEK, p_session: 0, p_meters: 8047, p_secs: 2650, p_feel: 2, p_note: '  Legs woke up  ', ...x });
+  const KEY = `ma-ber|${WEEK}|0`, LOG = { meters: 8047, secs: 2650, feel: 2, note: 'Legs woke up' };
+  const find = (s: any, id: string) => s.people.find((p: any) => p.id === id);
+  await assert.rejects(w(), /gone/, 'tick it off first');
+  await go(a, 'set_checkin', { p_race: 'ma-ber', p_week: WEEK, p_session: 0, p_done: true });
+  assert.equal((await snap(a)).checkins[0].log, null, 'a tick alone says nothing more');
+  await w();
+  await assert.rejects(w({}, b), /gone/, 'nobody can write on someone else’s session');
+  assert.deepEqual(applySnapshot(EMPTY, await snap(a), a).logs, { [KEY]: LOG });
+  const sb = await snap(b);
+  assert.deepEqual(find(sb, a).logs, { [KEY]: LOG });
+  assert.deepEqual(sb.feed.find((f: any) => f.item === `done|${KEY}`).log, LOG);
+  const sc = await snap(c);
+  assert.deepEqual([find(sc, a).done, find(sc, a).logs], [{ 'ma-ber': [0] }, {}]);
+  assert.ok(!/Legs woke|8047|2650/.test(JSON.stringify(sc)), 'nothing about it reaches a crewmate');
+  await assert.rejects(w({ p_note: 'cunt of a run' }), /blocked_words/);
+  for (const bad of [{ p_meters: 10 }, { p_secs: 5 }, { p_feel: 5 }, { p_note: 'x'.repeat(141) }]) await assert.rejects(w(bad), /check/);
+  await assert.rejects(go(null, 'log_workout', { p_race: 'ma-ber', p_week: WEEK, p_session: 0, p_meters: 1, p_secs: 1, p_feel: 1, p_note: '' }), /permission denied/);
+  await go(b, 'report', { p_kind: 'person', p_target: a, p_reason: 'Rude note' });
+  assert.match((await db.query<any>('select evidence from app.reports where target = $1', [a])).rows[0].evidence, /Legs woke up/);
+  await w({ p_meters: null, p_secs: null, p_feel: null, p_note: ' ' });
+  assert.equal((await snap(a)).checkins[0].log, null, 'saving nothing clears it');
+  await w(); await go(a, 'set_checkin', { p_race: 'ma-ber', p_week: WEEK, p_session: 0, p_done: false }); await go(a, 'set_checkin', { p_race: 'ma-ber', p_week: WEEK, p_session: 0, p_done: true });
+  assert.equal((await snap(a)).checkins[0].log, null, 'unticking throws it away');
+  // An old week can still be filled in by its owner, and friends see eight weeks of them
+  const back = (n: number) => { const d = new Date(`${WEEK}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - n * 7); return d.toISOString().slice(0, 10); };
+  for (const n of [7, 8]) { await db.query('insert into app.checkins (user_id, race_id, week, session) values ($1, $2, $3, 0)', [a, 'ma-ber', back(n)]); await w({ p_week: back(n) }); }
+  assert.deepEqual(Object.keys(find(await snap(b), a).logs), [`ma-ber|${back(7)}|0`]);
+  assert.equal(Object.keys(applySnapshot(EMPTY, await snap(a), a).logs).length, 2);
+});

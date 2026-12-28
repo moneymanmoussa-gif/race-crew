@@ -2,7 +2,7 @@ import { iso, isPast, monday, parse } from './dates';
 import { GEAR } from './gear';
 import { planWeek } from './plan';
 import { RACES } from './races';
-import { TYPES, type Filter, type Person, type Race, type RaceType, type Stage, type State } from './types';
+import { TYPES, type Filter, type Person, type Race, type RaceType, type Stage, type State, type Workout } from './types';
 
 export const ME = 'me';
 export const byDate = (a: Race, b: Race) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
@@ -28,6 +28,7 @@ export const me = (s: State): Person => ({
   medals: s.medals.filter((m) => m.shown),
   history: {},
   rests: s.rests,
+  logs: s.logs,
   nudges: false,
 });
 export const friendsOf = (s: State) => s.people.filter((p) => p.friend);
@@ -119,6 +120,20 @@ export function streak(weeks: WeekStat[]) {
     else if (!w.rest && !w.current) break;
   }
   return n;
+}
+
+export type Done = { key: string; race: Race; week: string; i: number; title: string; log: Workout | null };
+/** Sessions someone did, newest week first. Mine are all there, and a friend's are the ones they said more about. */
+export function workouts(s: State, p: Person): Done[] {
+  const keys = p.id === ME ? Object.entries(s.done).flatMap(([k, list]) => list.map((i) => `${k}|${i}`)) : Object.keys(p.logs);
+  return keys
+    .flatMap((key) => {
+      const [id, week, n] = key.split('|');
+      const race = findRace(s, id), i = Number(n);
+      const session = race && planWeek(race, levelOn(p, id), parse(week)).sessions[i];
+      return session ? [{ key, race, week, i, title: session.title, log: p.logs[key] ?? null }] : [];
+    })
+    .sort((a, b) => (a.week === b.week ? b.i - a.i : a.week < b.week ? 1 : -1));
 }
 
 const DAY = 864e5;

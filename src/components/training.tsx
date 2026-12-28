@@ -4,23 +4,55 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ask } from '@/lib/ask';
 import { format, monday, parse, timeAgo } from '@/lib/dates';
 import { planWeek } from '@/lib/plan';
-import { findPerson, findRace, firstName, isResting, lastWeeks, levelOn, ME, nudgeState, progress, streak, type WeekStat } from '@/lib/select';
+import { findPerson, findRace, firstName, isResting, lastWeeks, levelOn, ME, nudgeState, progress, streak, weekKey, type WeekStat } from '@/lib/select';
 import { listNames, NUDGES } from '@/lib/social';
 import { useStore } from '@/lib/store';
-import type { Level, Nudge, Person, Race } from '@/lib/types';
+import type { Level, Nudge, Person, Race, Workout } from '@/lib/types';
+import { brief, kindOf } from '@/lib/workout';
 import type { Session } from '@/lib/plan';
 import { Avatar, Button, Check, FIXED, IconButton, Row, s, success, T, tap, useColors } from './ui';
 
 export const openSession = (race: Race, level: Level, week: string, i: number) =>
   router.push({ pathname: '/session', params: { race: race.id, level: String(level), week, i: String(i) } });
 
+export const openWorkout = (race: string, week: string, i: number) => router.push({ pathname: '/workout', params: { race, week, i: String(i) } });
+export const openWorkouts = (person: string) => router.push({ pathname: '/workouts', params: { person } });
+
+/** Tick a session on or off. Asks first when that would throw away what was logged. */
+export function useToggle(race: Race | undefined) {
+  const { state, toggleSession } = useStore();
+  return (i: number) => {
+    if (!race) return;
+    const key = weekKey(race.id);
+    if (!(state.done[key] ?? []).includes(i)) { toggleSession(race.id, i); success(); }
+    else if (state.logs[`${key}|${i}`]) ask('Undo this session?', 'What you logged for it goes too.', [{ text: 'Undo it', danger: true, onPress: () => { toggleSession(race.id, i); } }]);
+    else toggleSession(race.id, i);
+  };
+}
+
+/** What I logged for a session, or a way to add it. */
+export function HowItWent({ title, log, onPress }: { title: string; log?: Workout; onPress: () => void }) {
+  const { state } = useStore();
+  const c = useColors();
+  if (kindOf(title) === 'race') return null;
+  const line = log && brief(log, kindOf(title), state.units);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={log ? `Change how ${title} went` : `Add how ${title} went`} onPress={() => { tap(); onPress(); }} style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
+      {!!line && <T kind="bold" color={c.blue}>{line}</T>}
+      {!!log?.note && <T>“{log.note}”</T>}
+      {!log && <T kind="bold" color={c.blue}>Add how it went</T>}
+    </Pressable>
+  );
+}
+
 /** One session of my week: tap to tick it off, or open how to do it. */
-export function SessionRow({ session, on, others, first, onToggle, onInfo }: {
-  session: Session; on: boolean; others: Person[]; first?: boolean; onToggle: () => void; onInfo: () => void;
+export function SessionRow({ session, on, log, others, first, onToggle, onInfo, onLog }: {
+  onLog: () => void; log?: Workout; session: Session; on: boolean; others: Person[]; first?: boolean; onToggle: () => void; onInfo: () => void;
 }) {
   const c = useColors();
   return (
-    <View style={[s.row, { borderTopColor: c.rule, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth }]}>
+    <View style={{ borderTopColor: c.rule, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth }}>
+    <View style={s.row}>
       <Pressable
         accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { tap(); onToggle(); }}
         style={({ pressed }) => [s.flex, { flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.6 }]}>
@@ -33,6 +65,8 @@ export function SessionRow({ session, on, others, first, onToggle, onInfo }: {
         {!!others.length && <View style={{ flexDirection: 'row' }}>{others.slice(0, 3).map((p, n) => <View key={p.id} style={{ marginLeft: n ? -8 : 0 }}><Avatar person={p} size={26} /></View>)}</View>}
       </Pressable>
       <IconButton ios="info" web="info" label={`How to do ${session.title}`} onPress={onInfo} />
+    </View>
+    {on && <View style={{ paddingLeft: 40, marginTop: -8, paddingBottom: 6 }}><HowItWent title={session.title} log={log} onPress={onLog} /></View>}
     </View>
   );
 }
@@ -107,6 +141,10 @@ export function PlanProgress({ person, race }: { person: Person; race: Race }) {
   const weeks = lastWeeks(state, person, race);
   const done = person.done[race.id] ?? [];
   const line = streakLine(weeks, person.name);
+  const went = (title: string, i: number) => {
+    const log = person.logs[`${weekKey(race.id)}|${i}`];
+    return log ? [brief(log, kindOf(title), state.units), log.note ? `“${log.note}”` : ''].filter(Boolean) : [];
+  };
   return (
     <View style={[s.card, { backgroundColor: c.bg, borderWidth: 1.5, borderColor: c.rule, gap: 12 }]}>
       <View style={s.between}>
@@ -121,7 +159,7 @@ export function PlanProgress({ person, race }: { person: Person; race: Race }) {
       <View>
         {week.sessions.map((session, i) => (
           <Row
-            key={session.day + session.title} first={!i} title={session.title} sub={`${session.day} · ${session.detail}`}
+            key={session.day + session.title} first={!i} title={session.title} sub={[`${session.day} · ${session.detail}`, ...went(session.title, i)].join('\n')}
             left={<View accessible accessibilityLabel={done.includes(i) ? 'Done' : 'Not done yet'}><Check on={done.includes(i)} /></View>}
             onPress={() => openSession(race, level, monday(), i)}
           />

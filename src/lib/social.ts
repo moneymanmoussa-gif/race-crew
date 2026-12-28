@@ -3,6 +3,7 @@ import { GEAR } from './gear';
 import { article, clock, RANKS } from './medals';
 import { planWeek } from './plan';
 import { findPerson, findRace, firstName, levelOn, ME } from './select';
+import { felt, headline } from './workout';
 import { LEVELS, TYPES, type Act, type Level, type Nudged, type Race, type RaceType, type State } from './types';
 
 /** "Maya", "Maya and Theo", "Maya, Theo and 2 more" */
@@ -14,7 +15,7 @@ export const slotName = (type: RaceType, slot: string) => GEAR[type].find((g) =>
 const VERBS = ['', 'committed to', 'registered for', 'finished'];
 
 /** Put an item from the friends feed into words. Null when it is about something no longer in the app. */
-export function describe(s: State, act: Act): { title: string; sub: string } | null {
+export function describe(s: State, act: Act): { title: string; sub: string; note?: string } | null {
   const person = findPerson(s, act.who);
   if (!person) return null;
   const who = firstName(person);
@@ -33,7 +34,13 @@ export function describe(s: State, act: Act): { title: string; sub: string } | n
   if (!race) return null;
   if (kind === 'race') return { title: `${who} ${VERBS[Number(b)]} ${race.name}`, sub: `${dateRange(race)} · ${when}` };
   const session = planWeek(race, levelOn(person, race.id), parse(b)).sessions[Number(rest[0])];
-  return session ? { title: `${who} checked off ${session.title}`, sub: `${race.name} · ${when}` } : null;
+  if (!session) return null;
+  const line = act.log && headline(who, session.title, act.log, s.units);
+  return {
+    title: line || `${who} checked off ${session.title}`,
+    sub: [line && !line.includes(session.title) && session.title, act.log && felt(act.log), race.name, when].filter(Boolean).join(' · ').replace(/^felt/, 'Felt').replace(/^a struggle/, 'A struggle'),
+    note: act.log?.note ?? undefined,
+  };
 }
 
 /** What a nudge can say. The server only stores the number, so keep the order and add new ones at the end. */

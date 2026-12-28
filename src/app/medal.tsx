@@ -96,7 +96,7 @@ export default function MedalForm() {
         </View>
       ) : <T kind="small">Courses differ too much to compare times here. 3 finishes make silver, and 10 checked finishes make gold.</T>}
       {same && canCheck(old) && <Button title={old.note ? 'Send my result again' : 'Get my result checked'} onPress={() => router.replace({ pathname: '/check', params: { id: old.id } })} />}
-      <Row first title="Show on my profile" sub="Friends, your crews and anyone who can see your profile" left={<Check on={shown} />} checked={shown} onPress={() => setShown(!shown)} />
+      <Row first title="Show on my profile" sub="Your friends and your race crews see it" left={<Check on={shown} />} checked={shown} onPress={() => setShown(!shown)} />
       <Button quiet={same && canCheck(old)} title={old ? 'Save' : 'Hang it up'} disabled={!ok} onPress={() => { save(); }} />
       {old && <Button quiet title="Remove this medal" onPress={remove} />}
     </Screen>

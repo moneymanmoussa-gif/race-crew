@@ -2,7 +2,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { Close } from '@/components/race-bits';
-import { Avatar, Button, Row, s, Screen, success, T } from '@/components/ui';
+import { HowItWent, openWorkout, useToggle } from '@/components/training';
+import { Avatar, Button, Row, s, Screen, T } from '@/components/ui';
 import { format, isPast, monday, parse } from '@/lib/dates';
 import { GUIDES } from '@/lib/guide';
 import { planWeek, sessionDate } from '@/lib/plan';
@@ -13,8 +14,9 @@ import type { Level } from '@/lib/types';
 /** What a session is for and how to do it. */
 export default function SessionScreen() {
   const { race: id, level: l, week, i: n } = useLocalSearchParams<{ race: string; level: string; week: string; i: string }>();
-  const { state, toggleSession } = useStore();
+  const { state } = useStore();
   const race = findRace(state, id);
+  const toggle = useToggle(race);
   const level = (Number(l) ? 1 : 0) as Level, i = Number(n);
   const session = race && planWeek(race, level, parse(week)).sessions[i];
   if (!race || !session) return <Screen sheet><View style={s.between}><T kind="title">Session</T><Close /></View><T>This session is no longer in the plan.</T></Screen>;
@@ -23,6 +25,8 @@ export default function SessionScreen() {
   // Only this week of my own plan can be ticked off.
   const open = !!mine?.stage && mine.level === level && week === monday() && !isPast(race);
   const on = open && doneThisWeek(state, race).includes(i);
+  // How it went can still be added later.
+  const did = mine?.level === level && (state.done[`${race.id}|${week}`] ?? []).includes(i);
   const others = week === monday() ? alsoDid(state, race, session) : [];
   return (
     <Screen sheet>
@@ -34,7 +38,8 @@ export default function SessionScreen() {
         <Close />
       </View>
       <T kind="heading">{session.detail}</T>
-      {open && <Button quiet={on} title={on ? 'Done. Tap to undo' : 'I did it'} onPress={() => { toggleSession(race.id, i); if (!on) success(); }} />}
+      {open && <Button quiet={on} title={on ? 'Done. Tap to undo' : 'I did it'} onPress={() => toggle(i)} />}
+      {did && <HowItWent title={session.title} log={state.logs[`${race.id}|${week}|${i}`]} onPress={() => openWorkout(race.id, week, i)} />}
       {guide && (
         <>
           <View style={{ gap: 4 }}>

@@ -11,8 +11,8 @@ const RULES = [
   ['Look after each other.', 'Do not push anyone to train through an injury.'],
 ];
 const SEEN = [
-  ['Your friends', 'People you said yes to see you on their map: first name, home city and all your races. They also see your check-ins from the last eight weeks, your week goal, weeks you take off, the gear you say you use, and the medals and finish times you choose to show.'],
-  ['Your crew', 'People on the same race see your first name, home city, how committed you are, which sessions you did this week and your week goal, the gear you use for that kind of race, and the medals and finish times you choose to show.'],
+  ['Your friends', 'People you said yes to see you on their map: first name, home city and all your races. They also see your workouts from the last eight weeks, with the distance, time, feeling and note if you add them, your week goal, weeks you take off, the gear you say you use, and the medals and finish times you choose to show.'],
+  ['Your crew', 'People on the same race see your first name, home city, how committed you are, which sessions you did this week but not how they went, your week goal, the gear you use for that kind of race, and the medals and finish times you choose to show.'],
   ['Everyone else', 'You are just a number in the race’s total. They can’t see you on the map or look you up.'],
   ['Result checks', 'For a gold or elite medal, the people who run Race Crew see the result link, full name, bib number and age on race day you send. Your full name and birth date are erased once it’s decided. Everyone else only sees a verified tick.'],
   ['Only you', 'Your packing list, bib numbers (unless you send one for a result check), medals you keep to yourself, and whose times you compare with.'],

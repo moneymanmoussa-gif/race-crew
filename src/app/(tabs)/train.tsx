@@ -4,18 +4,19 @@ import { View } from 'react-native';
 
 import { openPerson, WeekRow } from '@/components/friend-bits';
 import { NoRace } from '@/components/no-race';
-import { GoalBar, GoalPicker, NudgeButton, NudgeCard, openSession, SessionRow, streakLine, WeekBars } from '@/components/training';
-import { Button, Chips, FIXED, s, Screen, success, T, useColors } from '@/components/ui';
+import { GoalBar, GoalPicker, NudgeButton, NudgeCard, openSession, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
+import { Button, Chips, FIXED, s, Screen, T, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { format, iso, isPast, midnight, monday, parse, toGo } from '@/lib/dates';
 import { planWeek, sessionDate } from '@/lib/plan';
 import { HOURS } from '@/lib/reminders';
-import { alsoDid, committed, doneThisWeek, lastWeeks, me, myCommitted, myNudges, progress } from '@/lib/select';
+import { alsoDid, committed, doneThisWeek, lastWeeks, me, ME, myCommitted, myNudges, progress, weekKey, workouts } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { LEVELS } from '@/lib/types';
+import { totalsLine } from '@/lib/workout';
 
 export default function TrainScreen() {
-  const { state, setLevel, toggleSession, setRest, setRemind, refresh } = useStore();
+  const { state, setLevel, setRest, setRemind, refresh } = useStore();
   // Show what friends have checked off since the last look.
   useFocusEffect(useCallback(() => { if (LIVE) refresh(); }, [refresh]));
   const { race: asked } = useLocalSearchParams<{ race?: string }>();
@@ -28,6 +29,7 @@ export default function TrainScreen() {
   }, [asked]);
   const mine = myCommitted(state);
   const race = mine.find((r) => r.id === pick) ?? mine.find((r) => !isPast(r)) ?? mine[0];
+  const toggle = useToggle(race);
   if (!race) return <NoRace title="Train" />;
   const chooser = mine.length > 1 && <Chips items={mine.map((r) => [r.id, r.label] as const)} value={race.id} onChange={setPick} />;
   if (isPast(race))
@@ -52,9 +54,10 @@ export default function TrainScreen() {
   // Today's session, or else the next one this week that is still open
   const now = dates.findIndex((d, i) => d === today && !done.includes(i));
   const next = dates.findIndex((d, i) => d > today && !done.includes(i));
-  const didToday = dates.some((d, i) => d === today && done.includes(i));
+  const did = dates.findIndex((d, i) => d === today && done.includes(i));
+  const logOf = (i: number) => state.logs[`${weekKey(race.id)}|${i}`];
+  const total = totalsLine(workouts(state, self).filter((w) => w.week === start && w.race.id === race.id), state.units);
   const friends = committed(state, race.id).filter((m) => m.person.friend);
-  const toggle = (i: number) => { const on = done.includes(i); toggleSession(race.id, i); if (!on) success(); };
 
   return (
     <Screen
@@ -95,9 +98,12 @@ export default function TrainScreen() {
           </View>
         </View>
       ) : (
-        <View>
-          <T kind="heading">{didToday ? 'Done for today' : x >= goal ? 'Week goal done' : 'Nothing planned today'}</T>
+        <View style={{ gap: 10 }}>
+          <View>
+          <T kind="heading">{did >= 0 ? 'Done for today' : x >= goal ? 'Week goal done' : 'Nothing planned today'}</T>
           <T>{next >= 0 ? `Next up: ${week.sessions[next].title} on ${format(parse(dates[next]), { weekday: 'long' })}.` : done.length < week.sessions.length ? 'You can still catch up on a session below.' : 'That’s the whole week. Rest well.'}</T>
+          </View>
+          {did >= 0 && !logOf(did) && week.left > 1 && <Button title="Add how it went" onPress={() => openWorkout(race.id, start, did)} />}
         </View>
       )}
 
@@ -107,11 +113,12 @@ export default function TrainScreen() {
           <T kind="bold" color={x >= goal ? c.red : c.dim}>{x >= goal ? `Goal hit, ${x} done` : `${x} of ${goal} done`}</T>
         </View>
         <GoalBar done={x} goal={goal} />
+        {!!total && <T kind="bold">{total}</T>}
         {!!streakLine(weeks) && <T kind="small">{streakLine(weeks)}</T>}
         <View>
           {week.sessions.map((q, i) => (
             <SessionRow
-              key={q.day + q.title} first={!i} session={q} on={done.includes(i)} others={alsoDid(state, race, q)}
+              key={q.day + q.title} first={!i} session={q} on={done.includes(i)} log={logOf(i)} others={alsoDid(state, race, q)} onLog={() => openWorkout(race.id, start, i)}
               onToggle={() => toggle(i)} onInfo={() => openSession(race, level, start, i)}
             />
           ))}
@@ -127,10 +134,11 @@ export default function TrainScreen() {
         <Button quiet={!!friends.length} title="Send this plan to friends" onPress={() => router.push({ pathname: '/send-plan', params: { race: race.id } })} />
       </View>
 
-      {weeks.length > 1 && (
+      {(weeks.length > 1 || x > 0) && (
         <View style={{ gap: 10 }}>
-          <T kind="heading">Your last weeks</T>
-          <WeekBars weeks={weeks} mine />
+          <T kind="heading">{weeks.length > 1 ? 'Your last weeks' : 'Your workouts'}</T>
+          {weeks.length > 1 && <WeekBars weeks={weeks} mine />}
+          <Button quiet title="See all my workouts" onPress={() => openWorkouts(ME)} />
         </View>
       )}
 

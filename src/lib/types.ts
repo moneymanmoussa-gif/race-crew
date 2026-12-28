@@ -36,11 +36,17 @@ export type Person = {
   history: Record<string, Record<string, number>>;
   /** Friends only: Mondays of weeks they took off */
   rests: string[];
+  /** Friends only: how their sessions went over the last eight weeks, by race|week|session */
+  logs: Record<string, Workout>;
   /** Is this a friend who takes nudges? */
   nudges: boolean;
 };
 /** `goal` is how many sessions a week they aim for. Empty means all of them. */
 export type Entry = { race: string; stage: Stage; level: Level; goal: number | null };
+
+/** How a session went. Everything is optional. `feel` picks the words from FEELS. */
+export type Workout = { meters: number | null; secs: number | null; feel: number | null; note: string | null };
+export type Units = 'mi' | 'km';
 
 /** A friend asking me to train. `note` picks the words from NUDGES. */
 export type Nudge = { from: string; race: string; note: number; at: string };
@@ -73,7 +79,7 @@ export type Medal = {
 export type Division = '' | 'm' | 'w';
 
 /** Something a friend did. `item` is race|id|stage, done|race|week|session, gear|type|slot|item or medal|type|rank|name. */
-export type Act = { who: string; item: string; at: string; fives: string[] };
+export type Act = { who: string; item: string; at: string; fives: string[]; log?: Workout | null };
 /** A training plan a friend sent me */
 export type SentPlan = { from: string; race: string; level: Level };
 
@@ -89,6 +95,8 @@ export type State = {
   mine: Record<string, { stage: Stage; level: Level; goal: number | null; bib: string }>;
   /** Ticked session numbers, keyed by race id and the Monday of that week */
   done: Record<string, number[]>;
+  /** How my sessions went, by race|week|session */
+  logs: Record<string, Workout>;
   gear: Record<string, boolean>;
   extraGear: Record<string, string[]>;
   posts: Post[];
@@ -124,6 +132,8 @@ export type State = {
   nudged: Nudged[];
   /** The hour this phone reminds me on training days. Never leaves the phone. */
   remind: number | null;
+  /** Miles or km. Kept on the phone. */
+  units: Units;
 };
 
 /** Someone's result to compare with the official one. Reviewers only. */
@@ -142,6 +152,7 @@ export const EMPTY: State = {
   nudgeable: true,
   mine: {},
   done: {},
+  logs: {},
   gear: {},
   extraGear: {},
   posts: [],
@@ -166,6 +177,7 @@ export const EMPTY: State = {
   nudges: [],
   nudged: [],
   remind: null,
+  units: 'mi',
 };
 
 export const LEVELS = ['Beginner', 'Intermediate'] as const;

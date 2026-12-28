@@ -85,7 +85,7 @@ export function ActRow({ act, first }: { act: Act; first?: boolean }) {
   const on = act.fives.includes(ME);
   return (
     <Row
-      first={first} title={text.title} sub={[text.sub, fivesLine(state, act)].filter(Boolean).join('\n')} left={<Avatar person={person} />}
+      first={first} title={text.title} sub={[text.note && `“${text.note}”`, text.sub, fivesLine(state, act)].filter(Boolean).join('\n')} left={<Avatar person={person} />}
       right={mine ? null : (
         <IconButton
           ios="hand.raised.fill" web="front_hand" on={on} label={`High five ${firstName(person)}`}

@@ -1,5 +1,5 @@
 import { ME, weekKey } from './select';
-import type { Act, Division, Entry, Level, Medal, Nudge, Nudged, Person, Race, RaceType, SentPlan, State } from './types';
+import type { Act, Division, Entry, Level, Medal, Nudge, Nudged, Person, Race, RaceType, SentPlan, State, Workout } from './types';
 
 /** What the server's snapshot function returns. */
 export type Snapshot = {
@@ -7,7 +7,7 @@ export type Snapshot = {
   to_check: number;
   private: { entries?: Record<string, { bib?: string }>; gear?: Record<string, boolean>; extraGear?: Record<string, string[]>; division?: Division } | null;
   entries: Entry[];
-  checkins: { race: string; week: string; session: number }[];
+  checkins: { race: string; week: string; session: number; log: Workout | null }[];
   rests: string[];
   nudges: Nudge[];
   nudged: Nudged[];
@@ -33,8 +33,11 @@ export const cheerKey = (person: string, race: string, now?: Date) => `${person}
 export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): State {
   const mine: State['mine'] = {};
   for (const e of x.entries) mine[e.race] = { stage: e.stage, level: e.level, goal: e.goal, bib: x.private?.entries?.[e.race]?.bib ?? '' };
-  const done: State['done'] = {};
-  for (const c of x.checkins) (done[`${c.race}|${c.week}`] ??= []).push(c.session);
+  const done: State['done'] = {}, logs: State['logs'] = {};
+  for (const c of x.checkins) {
+    (done[`${c.race}|${c.week}`] ??= []).push(c.session);
+    if (c.log) logs[`${c.race}|${c.week}|${c.session}`] = c.log;
+  }
   return {
     onboarded: !!x.me,
     name: x.me?.name ?? s.name,
@@ -43,6 +46,7 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     nudgeable: x.me?.nudges ?? s.nudgeable,
     mine,
     done,
+    logs,
     gear: x.private?.gear ?? {},
     extraGear: x.private?.extraGear ?? {},
     cheers: Object.fromEntries(x.cheers.map((c) => [cheerKey(c.to, c.race, now), true])),
@@ -67,6 +71,7 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     nudges: x.nudges,
     nudged: x.nudged,
     remind: s.remind,
+    units: s.units,
   };
 }
 

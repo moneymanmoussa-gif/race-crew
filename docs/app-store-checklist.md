@@ -18,6 +18,7 @@
 - [x] A map of you and your friends only. Everyone else is just a number on a race
 - [x] Friends, training plans sent between friends, high fives, gear picks, and medals with a race log
 - [x] Week goals, streaks, weeks off, nudges between friends, a guide for every session, and the whole plan week by week
+- [x] Workout logging: distance, time, how it felt and a note on each session, shared with friends
 - [x] Training reminders planned on the phone itself (not yet tried on a real iPhone)
 - [x] Gold and elite medals only after a reviewer matches the official result
 - [x] The live database, linked to the iPhone builds

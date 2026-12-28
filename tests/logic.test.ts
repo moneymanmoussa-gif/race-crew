@@ -7,12 +7,13 @@ import { daysTo, isPast, monday, toGo } from '../src/lib/dates';
 import { GEAR, TIPS } from '../src/lib/gear';
 import { arc, declutter, linesFor, pinsFor, project, USA } from '../src/lib/map-model';
 import { GUIDES } from '../src/lib/guide';
+import { brief, distance, FEELS, headline, isEmpty, kindOf, pace, readDistance, span, tooQuick, totalsLine, typed } from '../src/lib/workout';
 import { planWeek, sessionDate, wholePlan } from '../src/lib/plan';
 import { RACES } from '../src/lib/races';
 import { demoState } from '../src/lib/sample';
 import { article, best, canCheck, clock, hangs, isResultLink, profileRank, readDate, typeDate, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
 import { remindersFor } from '../src/lib/reminders';
-import { allPeople, alsoDid, committed, crewOf, doneThisWeek, friendsOf, headcount, hitGoal, lastWeeks, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
+import { workouts, allPeople, alsoDid, committed, crewOf, doneThisWeek, friendsOf, headcount, hitGoal, lastWeeks, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
 import { describe, fivesLine, listNames, NUDGES, nudgeWorked, planMessage } from '../src/lib/social';
 import { EMPTY, TYPES, type Race, type RaceType, type State } from '../src/lib/types';
 
@@ -136,7 +137,7 @@ test('friends come first, count in the week, and show who did a session', () => 
 test('the feed reads well', () => {
   const lines = me.feed.map((f) => describe(me, f)!);
   assert.ok(lines.every(Boolean));
-  assert.equal(lines[0].title, 'Theo checked off Stations');
+  assert.equal(lines[0].title, 'Theo did Stations for 45 min');
   assert.equal(lines[2].title, 'Maya committed to Zion Half Marathon');
   assert.equal(lines[3].title, 'Sofia uses Saucony Endorphin Pro 5');
   assert.equal(describe(me, { who: ME, item: 'gear|hyrox|shoes|A | B', at: new Date().toISOString(), fives: [] })!.title, 'You use A | B');
@@ -282,4 +283,37 @@ test('reminders skip what is done, weeks off and goals already hit', () => {
   const phx = RACES.find((x) => x.id === 'hx-phx')!, [y, m, d] = phx.start.split('-').map(Number);
   const eve = remindersFor(on, new Date(y, m - 1, d - 1, 20));
   assert.deepEqual([eve[0].title, eve.length], ['Race day', 1]);
+});
+
+test('workouts: kinds, distances, pace and words', () => {
+  const kinds = Object.fromEntries(Object.keys(GUIDES).map((t) => [t, kindOf(t)]));
+  const of = (k: string) => Object.keys(kinds).filter((t) => kinds[t] === k).sort();
+  assert.deepEqual(of('ride'), ['Bike intervals', 'Long ride']); assert.deepEqual(of('swim'), ['Swim', 'Swim and strength']); assert.deepEqual(of('race'), ['Race day']);
+  assert.deepEqual(of('gym'), ['Carry circuit', 'Grip and pull', 'Stations', 'Strength']);
+  for (const [t, kind, units] of [['26.2', 'run', 'mi'], ['5', 'run', 'mi'], ['42.2', 'run', 'km'], ['112', 'ride', 'mi'], ['1200', 'swim', 'mi'], ['1500', 'swim', 'km'], ['0.25', 'run', 'mi']] as const)
+    assert.equal(typed(readDistance(t, kind, units), kind, units), t, `${t} comes back as typed`);
+  assert.equal(readDistance('5,2', 'run', 'km'), 5200); assert.equal(readDistance('1,200', 'swim', 'km'), 1200); assert.equal(readDistance(' ', 'run', 'mi'), null);
+  for (const bad of ['abc', '-3', '1.2.3', '.', '0', '9999']) assert.ok(Number.isNaN(readDistance(bad, 'run', 'mi')), bad);
+  assert.equal(distance(8047, 'run', 'mi'), '5 miles'); assert.equal(distance(1609, 'run', 'mi'), '1 mile'); assert.equal(distance(10000, 'run', 'km'), '10 km'); assert.equal(distance(1097, 'swim', 'mi'), '1,200 yards');
+  assert.deepEqual([60, 2650, 3600, 5000].map(span), ['1 min', '44 min', '1 h', '1 h 23 min']);
+  const w = { meters: 8047, secs: 2640, feel: 2, note: null }, ride = { ...w, meters: 32187, secs: 3600 };
+  assert.equal(pace(w, 'run', 'mi'), '8:48 a mile'); assert.equal(pace(w, 'run', 'km'), '5:28 a km'); assert.equal(pace(ride, 'ride', 'mi'), '20.0 mph'); assert.equal(pace(w, 'swim', 'mi'), '');
+  assert.equal(brief(w, 'run', 'mi'), '5 miles · 44 min · 8:48 a mile · felt strong');
+  assert.equal(headline('Maya', 'Easy run', w, 'mi'), 'Maya ran 5 miles in 44 min'); assert.equal(headline('You', 'Long ride', ride, 'mi'), 'You rode 20 miles in 1 h');
+  assert.equal(headline('Maya', 'Strength', { ...w, meters: null }, 'mi'), 'Maya did Strength for 44 min'); assert.equal(headline('Maya', 'Run', { ...w, meters: null }, 'mi'), 'Maya ran for 44 min');
+  assert.equal(headline('Maya', 'Swim and strength', { ...w, meters: 1097 }, 'mi'), 'Maya swam 1,200 yards'); assert.equal(headline('Maya', 'Run', { ...w, meters: null, secs: null }, 'mi'), null);
+  assert.equal(totalsLine([{ title: 'Run', log: w }, { title: 'Long run', log: w }, { title: 'Long ride', log: ride }, { title: 'Swim', log: null }], 'mi'), '10 miles run · 20 miles ridden · 2 h 28 min');
+  assert.ok(tooQuick('run', 8047, 600) && !tooQuick('run', 8047, 1500) && !tooQuick('run', 8047, null)); assert.ok(isEmpty({ meters: null, secs: null, feel: null, note: null }) && !isEmpty(w));
+  assert.deepEqual(FEELS.map(([k]) => k), ['1', '2', '3', '4'], 'the server takes 1 to 4');
+});
+
+test('workouts show in the feed and in the log', () => {
+  const act = DEMO.feed.find((f) => f.who === 'maya' && f.item.startsWith('done|'))!;
+  const said = describe(me, act)!;
+  assert.match(said.title, /^Maya ran 4 miles in 37 min$/); assert.match(said.sub, /^Race-pace runs · felt strong · HYROX Phoenix · /); assert.equal(said.note, 'First time every rep felt even.');
+  assert.match(describe({ ...me, units: 'km' }, act)!.title, /6\.44 km/); assert.match(describe(me, { ...act, log: null })!.title, /checked off Race-pace runs/);
+  assert.match(describe(me, DEMO.feed.find((f) => f.who === 'theo' && f.item.startsWith('done|'))!)!.sub, /^Felt hard · HYROX Phoenix/);
+  for (const p of friendsOf(me)) for (const x of workouts(me, p)) { const k = kindOf(x.title); assert.ok(!tooQuick(k, x.log!.meters, x.log!.secs), p.id + x.title); assert.ok(!(k === 'gym' && x.log!.meters), `${p.id}: ${x.title} has no distance`); }
+  const s: State = { ...me, done: { [weekKey('hx-phx')]: [0, 3], 'hx-phx|2026-12-07': [1] }, logs: { [`${weekKey('hx-phx')}|3`]: { meters: 6437, secs: 2160, feel: 1, note: null } } };
+  assert.deepEqual(workouts(s, self(s)).map((x) => [x.title, !!x.log]), [['Easy run', true], ['Strength', false], ['Race-pace runs', false]]);
 });

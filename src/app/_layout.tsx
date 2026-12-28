@@ -57,6 +57,8 @@ function Root() {
           <Stack.Screen name="plan" options={{ presentation: 'modal' }} />
           <Stack.Screen name="whole-plan" options={{ presentation: 'modal' }} />
           <Stack.Screen name="session" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="workout" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="workouts" options={{ presentation: 'modal' }} />
           <Stack.Screen name="rules" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>

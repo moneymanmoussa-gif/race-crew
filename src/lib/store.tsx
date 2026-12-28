@@ -13,9 +13,10 @@ import { allowReminders, clearReminders } from './remind';
 import { demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, type Snapshot } from './snapshot';
-import { EMPTY, type Claim, type Division, type Filter, type Level, type Medal, type Race, type RaceType, type Rank, type Stage, type State } from './types';
+import { EMPTY, type Claim, type Division, type Filter, type Level, type Medal, type Race, type RaceType, type Rank, type Stage, type State, type Units, type Workout } from './types';
+import { isEmpty } from './workout';
 
-const CACHE = 'race-crew/v4/';
+const CACHE = 'race-crew/v5/';
 const DEMO_USER = 'demo';
 const blank = () => (LIVE ? EMPTY : demoState());
 
@@ -184,14 +185,27 @@ function useStoreValue() {
           () => rpc('leave_race', { p_race: race }), true,
         ),
       toggleSession: (race: string, i: number) => {
-        const k = weekKey(race);
+        const k = weekKey(race), { [`${k}|${i}`]: _, ...logs } = now.current.state.logs;
         const on = !(now.current.state.done[k] ?? []).includes(i);
         return act(
           // Training answers any nudge about this race.
-          (s) => log({ ...s, nudges: on ? s.nudges.filter((n) => n.race !== race) : s.nudges, done: { ...s.done, [k]: on ? [...(s.done[k] ?? []), i] : (s.done[k] ?? []).filter((x) => x !== i) } }, `done|${race}|${week()}|${i}`, on ? `done|${race}|${week()}|${i}` : undefined),
+          (s) => log({ ...s, nudges: on ? s.nudges.filter((n) => n.race !== race) : s.nudges, logs, done: { ...s.done, [k]: on ? [...(s.done[k] ?? []), i] : (s.done[k] ?? []).filter((x) => x !== i) } }, `done|${race}|${week()}|${i}`, on ? `done|${race}|${week()}|${i}` : undefined),
           () => rpc('set_checkin', { p_race: race, p_week: week(), p_session: i, p_done: on }),
         );
       },
+      /** Say how a ticked session went. Resolves to false when the server turned it down, for example over a word in the note. */
+      logWorkout: (race: string, week: string, i: number, w: Workout) => {
+        const key = `${race}|${week}|${i}`, empty = isEmpty(w);
+        return act(
+          (s) => {
+            const { [key]: _, ...logs } = s.logs;
+            return { ...s, logs: empty ? logs : { ...logs, [key]: w }, feed: s.feed.map((f) => (f.who === ME && f.item === `done|${key}` ? { ...f, log: empty ? null : w } : f)) };
+          },
+          () => rpc('log_workout', { p_race: race, p_week: week, p_session: i, p_meters: w.meters, p_secs: w.secs, p_feel: w.feel, p_note: w.note }),
+        );
+      },
+      /** Miles or km. Kept on this phone only. */
+      setUnits: (units: Units) => setState((s) => ({ ...s, units })),
       toggleGear: (race: string, item: string) => {
         setState((s) => ({ ...s, gear: { ...s.gear, [gearKey(race, item)]: !s.gear[gearKey(race, item)] } }));
         savePrivate();

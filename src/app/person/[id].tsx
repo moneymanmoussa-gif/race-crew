@@ -6,12 +6,12 @@ import { FriendButton, WeekRow } from '@/components/friend-bits';
 import { Cabinet, GearUsed } from '@/components/medals';
 import { Close, DateTile } from '@/components/race-bits';
 import { useSafety } from '@/components/safety';
-import { PlanProgress } from '@/components/training';
+import { openWorkouts, PlanProgress } from '@/components/training';
 import { Avatar, Button, Row, s, Screen, T } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
-import { byDate, findPerson, findRace, hitGoal, mapPeople, ME, nextRace, training, weekOf } from '@/lib/select';
+import { byDate, findPerson, findRace, firstName, hitGoal, mapPeople, ME, nextRace, training, weekOf } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES } from '@/lib/types';
 
@@ -57,6 +57,7 @@ export default function PersonSheet() {
         <View style={{ gap: 10 }}>
           <T kind="heading">How training is going</T>
           {plans.map((race) => <PlanProgress key={race.id} person={person} race={race} />)}
+          {!!Object.keys(person.logs).length && <Button quiet title={`See all of ${firstName(person)}’s workouts`} onPress={() => openWorkouts(person.id)} />}
         </View>
       )}
       <View>
