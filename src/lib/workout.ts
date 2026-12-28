@@ -1,9 +1,13 @@
-import type { Units, Workout } from './types';
+import type { ExtraKind, Units, Workout } from './types';
 
 export type Kind = 'run' | 'ride' | 'swim' | 'gym' | 'race';
 /** What sort of session it is, from its title in the plan. */
 export const kindOf = (title: string): Kind =>
   title === 'Race day' ? 'race' : /ride|bike/i.test(title) ? 'ride' : /swim/i.test(title) ? 'swim' : /run|repeats|shakeout/i.test(title) ? 'run' : 'gym';
+
+/** Workouts outside the plan, by the name they get. kindOf turns these back into their kind. */
+export const EXTRAS: Record<ExtraKind, string> = { run: 'Run', ride: 'Ride', swim: 'Swim', gym: 'Gym session' };
+export const EXTRA_CHIPS = [['run', 'Run'], ['ride', 'Ride'], ['swim', 'Swim'], ['gym', 'Gym']] as const;
 
 /** How it felt. The server stores the number, so keep the order. */
 export const FEELS = [['1', 'Easy'], ['2', 'Strong'], ['3', 'Hard'], ['4', 'A struggle']] as const;
@@ -65,7 +69,7 @@ export function headline(who: string, title: string, w: Workout, units: Units) {
   // The time of "Swim and strength" is not just the swim.
   if (w.meters) return `${who} ${DID[kind]} ${distance(w.meters, kind, units)}${w.secs && !/ and /.test(title) ? ` in ${span(w.secs)}` : ''}`;
   if (!w.secs) return null;
-  return kind === 'gym' || kind === 'race' || / and /.test(title) ? `${who} did ${title} for ${span(w.secs)}` : `${who} ${DID[kind]} for ${span(w.secs)}`;
+  return kind === 'gym' || kind === 'race' || / and /.test(title) ? `${who} did ${title === EXTRAS.gym ? 'a gym session' : title} for ${span(w.secs)}` : `${who} ${DID[kind]} for ${span(w.secs)}`;
 }
 
 /** "9.2 miles run · 40 miles ridden · 2 h 10 min" */

@@ -1,13 +1,15 @@
 import { ME, weekKey } from './select';
-import type { Act, Division, Entry, Level, Medal, Nudge, Nudged, Person, Race, RaceType, SentPlan, State, Workout } from './types';
+import type { Act, Challenge, Division, Entry, Extra, Level, Medal, Nudge, Nudged, Person, Race, RaceType, SentPlan, State, Workout } from './types';
 
 /** What the server's snapshot function returns. */
 export type Snapshot = {
-  me: { name: string; home: string; level: Level; nudges: boolean; code: string; reviewer: boolean } | null;
+  me: { name: string; home: string; level: Level; nudges: boolean; wins: number; code: string; reviewer: boolean } | null;
   to_check: number;
   private: { entries?: Record<string, { bib?: string }>; gear?: Record<string, boolean>; extraGear?: Record<string, string[]>; division?: Division } | null;
   entries: Entry[];
   checkins: { race: string; week: string; session: number; log: Workout | null }[];
+  extras: Extra[];
+  challenges: Challenge[];
   rests: string[];
   nudges: Nudge[];
   nudged: Nudged[];
@@ -47,6 +49,9 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     mine,
     done,
     logs,
+    extras: x.extras,
+    challenges: x.challenges.map((c) => ({ ...c, asked: c.asked.filter((id) => id !== uid), board: c.board.map((b) => (b.id === uid ? { ...b, id: ME } : b)) })),
+    wins: x.me?.wins ?? 0,
     gear: x.private?.gear ?? {},
     extraGear: x.private?.extraGear ?? {},
     cheers: Object.fromEntries(x.cheers.map((c) => [cheerKey(c.to, c.race, now), true])),

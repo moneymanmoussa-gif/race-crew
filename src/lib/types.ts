@@ -38,6 +38,10 @@ export type Person = {
   rests: string[];
   /** Friends only: how their sessions went over the last eight weeks, by race|week|session */
   logs: Record<string, Workout>;
+  /** Friends only: workouts outside the plan, newest first */
+  extras: Extra[];
+  /** Friends only: challenges won */
+  wins: number;
   /** Is this a friend who takes nudges? */
   nudges: boolean;
 };
@@ -47,6 +51,29 @@ export type Entry = { race: string; stage: Stage; level: Level; goal: number | n
 /** How a session went. Everything is optional. `feel` picks the words from FEELS. */
 export type Workout = { meters: number | null; secs: number | null; feel: number | null; note: string | null };
 export type Units = 'mi' | 'km';
+export type ExtraKind = 'run' | 'ride' | 'swim' | 'gym';
+/** A workout outside the plan. `day` is YYYY-MM-DD. */
+export type Extra = { id: string; kind: ExtraKind; day: string; log: Workout };
+
+/** What a challenge counts: workouts, meters run, or seconds trained */
+export type Measure = 'sessions' | 'miles' | 'time';
+export type Challenge = {
+  id: string;
+  measure: Measure;
+  /** The Monday it starts. It ends on a Sunday. */
+  starts: string;
+  weeks: number;
+  /** Scores are final */
+  done: boolean;
+  /** 0 I am asked, 1 I am in */
+  state: 0 | 1;
+  from: string | null;
+  size: number;
+  /** Who else has been asked and has not answered */
+  asked: string[];
+  /** Everyone in it. They may not all be my friends, so this has their names. */
+  board: { id: string; name: string; score: number; won: boolean }[];
+};
 
 /** A friend asking me to train. `note` picks the words from NUDGES. */
 export type Nudge = { from: string; race: string; note: number; at: string };
@@ -78,7 +105,7 @@ export type Medal = {
 /** Whose times to compare mine with. Never shown to anyone else. */
 export type Division = '' | 'm' | 'w';
 
-/** Something a friend did. `item` is race|id|stage, done|race|week|session, gear|type|slot|item or medal|type|rank|name. */
+/** Something a friend did. `item` is race|id|stage, done|race|week|session, gear|type|slot|item or medal|type|rank|name, extra|id|kind or win|id|measure|score. */
 export type Act = { who: string; item: string; at: string; fives: string[]; log?: Workout | null };
 /** A training plan a friend sent me */
 export type SentPlan = { from: string; race: string; level: Level };
@@ -97,6 +124,10 @@ export type State = {
   done: Record<string, number[]>;
   /** How my sessions went, by race|week|session */
   logs: Record<string, Workout>;
+  extras: Extra[];
+  challenges: Challenge[];
+  /** Challenges I won */
+  wins: number;
   gear: Record<string, boolean>;
   extraGear: Record<string, string[]>;
   posts: Post[];
@@ -153,6 +184,9 @@ export const EMPTY: State = {
   mine: {},
   done: {},
   logs: {},
+  extras: [],
+  challenges: [],
+  wins: 0,
   gear: {},
   extraGear: {},
   posts: [],

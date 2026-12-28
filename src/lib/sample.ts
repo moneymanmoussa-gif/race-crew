@@ -1,7 +1,7 @@
 import { iso, monday, parse } from './dates';
 import { planWeek } from './plan';
 import { RACES } from './races';
-import { EMPTY, type Act, type Level, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
+import { EMPTY, type Act, type Challenge, type Extra, type ExtraKind, type Level, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
 
 // Made-up people for the demo, which is what runs when no server is set up. The real app never shows them.
 
@@ -71,6 +71,13 @@ const LOGS: Record<string, Record<string, Workout>> = {
   nina: { 'ul-lea|0': log(5, 52, 1), 'ul-lea|3': log(12, 158, 2, 'Snow up high. Slow and happy.') },
 };
 const logsOf = (id: string, week: string) => Object.fromEntries(Object.entries(LOGS[id] ?? {}).map(([k, w]) => { const [race, i] = k.split('|'); return [`${race}|${week}|${i}`, w]; }));
+const ago = (hours: number) => new Date(Date.now() - hours * 36e5);
+const extra = (id: string, kind: ExtraKind, hours: number, w: Workout): Extra => ({ id, kind, day: iso(ago(hours)), log: w });
+const EXTRAS: Record<string, Extra[]> = {
+  ben: [extra('ben-swim', 'swim', 7, { meters: 1829, secs: 2100, feel: 1, note: 'Week off from running, not from the pool.' })],
+  theo: [extra('theo-ride', 'ride', 30, log(18, 62, 2))],
+};
+const WINS: Record<string, number> = { theo: 2, sofia: 1 };
 const PEOPLE: Person[] = RAW.map(({ level, ...p }) => ({
   ...p,
   races: p.races.map((r) => ({ ...r, level, goal: GOALS[p.id] ?? null })),
@@ -78,17 +85,19 @@ const PEOPLE: Person[] = RAW.map(({ level, ...p }) => ({
   rests: p.id === 'ben' ? [monday()] : [],
   nudges: true,
   logs: logsOf(p.id, monday()),
+  extras: EXTRAS[p.id] ?? [],
+  wins: WINS[p.id] ?? 0,
   done: Object.fromEntries(Object.entries(p.done).map(([race, n]) => [race, Array.from({ length: n }, (_, i) => i)])),
   friend: FRIENDS.includes(p.id),
   gear: GEAR[p.id] ?? {},
   medals: MEDALS[p.id] ?? [],
 }));
 
-const ago = (hours: number) => new Date(Date.now() - hours * 36e5);
 const FEED: { who: string; hours: number; item: (week: string) => string; fives: string[] }[] = [
   { who: 'theo', hours: 2, item: (w) => `done|hx-phx|${w}|2`, fives: ['maya', 'sofia'] },
   { who: 'ben', hours: 3, item: () => 'medal|marathon|4|New York City Marathon', fives: ['theo'] },
   { who: 'maya', hours: 5, item: () => 'race|ha-zio|1', fives: [] },
+  { who: 'ben', hours: 7, item: () => 'extra|ben-swim|swim', fives: ['nina'] },
   { who: 'sofia', hours: 9, item: () => 'gear|hyrox|shoes|Saucony Endorphin Pro 5', fives: ['theo'] },
   { who: 'nina', hours: 20, item: (w) => `done|ul-lea|${w}|3`, fives: ['ben'] },
   { who: 'ben', hours: 27, item: () => 'race|ma-bos|2', fives: ['maya', 'theo', 'nina'] },
@@ -111,17 +120,24 @@ const POSTS: (Omit<Post, 'at'> & { hours: number })[] = [
   {"id":"ob-atl1","race":"ob-atl","who":"grace","text":"Is anyone doing the 21K or are we all on the 10K?","hours":24},
 ];
 
+const seat = (id: string, score: number) => ({ id, name: RAW.find((p) => p.id === id)?.name ?? '', score, won: false });
+const CHALLENGES: Challenge[] = [
+  { id: 'demo-most', measure: 'sessions', starts: monday(), weeks: 2, done: false, state: 1, from: 'theo', size: 4, asked: [], board: [seat('theo', 5), seat('maya', 3), seat('sofia', 4), seat('me', 0)] },
+  { id: 'demo-miles', measure: 'miles', starts: monday(), weeks: 1, done: false, state: 0, from: 'nina', size: 2, asked: [], board: [seat('nina', 0), seat('ben', 0)] },
+];
+
 export const demoState = (): State => ({
   ...EMPTY,
   people: PEOPLE,
   counts: Object.fromEntries(RACES.map((r) => [r.id, PEOPLE.filter((p) => p.races.some((x) => x.race === r.id && x.stage > 0)).length])),
   nudges: [{ from: 'theo', race: 'hx-phx', note: 1, at: ago(1).toISOString() }],
   code: 'RCDM42',
+  challenges: CHALLENGES,
   asks: [{ id: 'priya', name: 'Priya S.', home: 'Dallas' }],
   plans: [{ from: 'sofia', race: 'hx-san', level: 1 }],
   feed: FEED.map(({ who, hours, item, fives }): Act => {
     const week = monday(ago(hours)), it = item(week);
-    return { who, item: it, at: ago(hours).toISOString(), fives, log: logsOf(who, week)[it.slice(5)] ?? null };
+    return { who, item: it, at: ago(hours).toISOString(), fives, log: EXTRAS[who]?.find((x) => it.startsWith(`extra|${x.id}|`))?.log ?? logsOf(who, week)[it.slice(5)] ?? null };
   }),
   posts: POSTS.map(({ hours, ...p }) => ({ ...p, at: ago(hours).toISOString() })),
 });

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { openPerson, WeekRow } from '@/components/friend-bits';
 import { NoRace } from '@/components/no-race';
-import { GoalBar, GoalPicker, NudgeButton, NudgeCard, openSession, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
+import { DoneRow, GoalBar, GoalPicker, NudgeButton, NudgeCard, openExtra, openSession, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
 import { Button, Chips, FIXED, s, Screen, T, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { format, iso, isPast, midnight, monday, parse, toGo } from '@/lib/dates';
@@ -14,6 +14,19 @@ import { alsoDid, committed, doneThisWeek, lastWeeks, me, ME, myCommitted, myNud
 import { useStore } from '@/lib/store';
 import { LEVELS } from '@/lib/types';
 import { totalsLine } from '@/lib/workout';
+
+/** This week's workouts outside the plan, and a way to add one. */
+function Extras({ empty }: { empty?: boolean }) {
+  const { state } = useStore();
+  const list = workouts(state, me(state)).filter((w) => w.extra && w.week === monday());
+  return (
+    <View style={{ gap: 10 }}>
+      {!!list.length && <View>{list.map((w, i) => <DoneRow key={w.key} first={!i && !!empty} item={w} onPress={() => openExtra(w.key)} />)}</View>}
+      <Button quiet title={empty ? 'Log a workout' : 'Log another workout'} onPress={() => openExtra()} />
+      {empty && !!state.extras.length && <Button quiet title="See all my workouts" onPress={() => openWorkouts(ME)} />}
+    </View>
+  );
+}
 
 export default function TrainScreen() {
   const { state, setLevel, setRest, setRemind, refresh } = useStore();
@@ -30,7 +43,7 @@ export default function TrainScreen() {
   const mine = myCommitted(state);
   const race = mine.find((r) => r.id === pick) ?? mine.find((r) => !isPast(r)) ?? mine[0];
   const toggle = useToggle(race);
-  if (!race) return <NoRace title="Train" />;
+  if (!race) return <NoRace title="Train"><Extras empty /></NoRace>;
   const chooser = mine.length > 1 && <Chips items={mine.map((r) => [r.id, r.label] as const)} value={race.id} onChange={setPick} />;
   if (isPast(race))
     return (
@@ -39,6 +52,7 @@ export default function TrainScreen() {
         {chooser}
         <T>{race.name} is done. Mark it Finished, then pick the next one.</T>
         <Button title="Open the race" onPress={() => router.push({ pathname: '/race/[id]', params: { id: race.id } })} />
+        <Extras empty />
       </Screen>
     );
 
@@ -56,7 +70,7 @@ export default function TrainScreen() {
   const next = dates.findIndex((d, i) => d > today && !done.includes(i));
   const did = dates.findIndex((d, i) => d === today && done.includes(i));
   const logOf = (i: number) => state.logs[`${weekKey(race.id)}|${i}`];
-  const total = totalsLine(workouts(state, self).filter((w) => w.week === start && w.race.id === race.id), state.units);
+  const total = totalsLine(workouts(state, self).filter((w) => w.week === start && (w.extra || w.race.id === race.id)), state.units);
   const friends = committed(state, race.id).filter((m) => m.person.friend);
 
   return (
@@ -123,6 +137,7 @@ export default function TrainScreen() {
             />
           ))}
         </View>
+        <Extras />
       </View>
 
       <View style={{ gap: 6 }}>

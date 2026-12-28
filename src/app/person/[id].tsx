@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
+import { Wins } from '@/components/challenge-bits';
 import { FriendButton, WeekRow } from '@/components/friend-bits';
 import { Cabinet, GearUsed } from '@/components/medals';
 import { Close, DateTile } from '@/components/race-bits';
@@ -52,14 +53,15 @@ export default function PersonSheet() {
       {person.friend && next && !together && <Button title={`Send my ${next.label} plan`} onPress={() => router.push({ pathname: '/send-plan', params: { race: next.id, to: person.id } })} />}
       {!!both.length && <T>You’re both on {both.join(' and ')}.</T>}
       <Cabinet person={person} />
+      <Wins person={person} />
       {person.id === ME && <WeekRow first person={person} week={weekOf(state, person)} hit={hitGoal(state, person)} />}
       {person.friend && !!plans.length && (
         <View style={{ gap: 10 }}>
           <T kind="heading">How training is going</T>
           {plans.map((race) => <PlanProgress key={race.id} person={person} race={race} />)}
-          {!!Object.keys(person.logs).length && <Button quiet title={`See all of ${firstName(person)}’s workouts`} onPress={() => openWorkouts(person.id)} />}
         </View>
       )}
+      {(!!Object.keys(person.logs).length || !!person.extras.length) && person.id !== ME && <Button quiet title={`See all of ${firstName(person)}’s workouts`} onPress={() => openWorkouts(person.id)} />}
       <View>
         {races.map((x, i) => (
           <Row

@@ -6,8 +6,7 @@ import { Close } from '@/components/race-bits';
 import { Button, Check, Chip, Field, Row, s, Screen, T, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { GEAR, TIPS, type GearItem } from '@/lib/gear';
-import { findRace, firstName, gearFor, gearKey, usedBy } from '@/lib/select';
-import { listNames } from '@/lib/social';
+import { findRace, firstName, gearFor, gearKey, listNames, usedBy } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { TYPES, type Race } from '@/lib/types';
 

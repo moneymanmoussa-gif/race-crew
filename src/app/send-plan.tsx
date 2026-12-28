@@ -2,8 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Share, View } from 'react-native';
 
+import { FriendPicker } from '@/components/friend-picker';
 import { Close } from '@/components/race-bits';
-import { Avatar, Bib, Button, Check, Row, s, Screen, success, T } from '@/components/ui';
+import { Bib, Button, s, Screen, success, T } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
 import { planWeek } from '@/lib/plan';
@@ -41,19 +42,7 @@ export default function SendPlan() {
       </View>
       <Bib race={race.name} name="Train with me" size={48} foot={`${LEVELS[mine.level]} plan · ${toGo(race)}`} />
       <T>{planWeek(race, mine.level).sessions.length} sessions a week. Friends who say yes join you on this race with the same plan, and you see each other’s check-ins.</T>
-      {friends.length > 0 && (
-        <View>
-          {friends.map(({ person, off, note }, i) => {
-            const on = ready.includes(person.id);
-            return (
-              <Row
-                key={person.id} first={!i} title={person.name} sub={note} left={<Avatar person={person} />} right={off ? null : <Check on={on} />}
-                checked={off ? undefined : on} onPress={off ? undefined : () => setPicked(on ? ready.filter((x) => x !== person.id) : [...ready, person.id])}
-              />
-            );
-          })}
-        </View>
-      )}
+      {friends.length > 0 && <FriendPicker choices={friends} picked={ready} onChange={setPicked} />}
       {friends.length > 0 && (
         <Button
           disabled={!ready.length} onPress={send}

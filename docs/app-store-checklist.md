@@ -19,6 +19,7 @@
 - [x] Friends, training plans sent between friends, high fives, gear picks, and medals with a race log
 - [x] Week goals, streaks, weeks off, nudges between friends, a guide for every session, and the whole plan week by week
 - [x] Workout logging: distance, time, how it felt and a note on each session, shared with friends
+- [x] Workouts outside the plan, and challenges between friends with a leaderboard
 - [x] Training reminders planned on the phone itself (not yet tried on a real iPhone)
 - [x] Gold and elite medals only after a reviewer matches the official result
 - [x] The live database, linked to the iPhone builds
@@ -26,7 +27,7 @@
 ## Still to build
 - [ ] Finish turning on Apple sign-in: see `docs/accounts-setup.md`
 - [ ] A way to alert the owner when a report comes in
-- [ ] Phone notifications for nudges, friend requests and plans. They need an Apple push key and `enableRemoteNotifications` turned on in `app.json`. For now they show as a number on the Train and Friends tabs
+- [ ] Phone notifications for nudges, friend requests, plans and challenges. They need an Apple push key and `enableRemoteNotifications` turned on in `app.json`. For now they show as a number on the Train and Friends tabs
 
 ## Check before submitting
 - [ ] Move Supabase to a paid plan. Free projects pause after about a week without use

@@ -3,17 +3,16 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { Close } from '@/components/race-bits';
-import { openWorkout } from '@/components/training';
-import { Button, Icon, Row, s, Screen, T } from '@/components/ui';
+import { DoneRow, openExtra, openWorkout } from '@/components/training';
+import { Button, s, Screen, T } from '@/components/ui';
 import { format, iso, monday, parse } from '@/lib/dates';
 import { findPerson, firstName, ME, workouts } from '@/lib/select';
 import { useStore } from '@/lib/store';
-import { brief, kindOf, totalsLine } from '@/lib/workout';
+import { kindOf, totalsLine } from '@/lib/workout';
 
-const ICONS = { run: ['figure.run', 'directions_run'], ride: ['figure.outdoor.cycle', 'directions_bike'], swim: ['figure.pool.swim', 'pool'], gym: ['dumbbell.fill', 'fitness_center'], race: ['flag.checkered', 'flag'] } as const;
 const PAGE = 8;
 
-/** Every session someone did, week by week. */
+/** Everything someone did, week by week. */
 export default function Workouts() {
   const { person: id } = useLocalSearchParams<{ person: string }>();
   const { state } = useStore();
@@ -37,11 +36,12 @@ export default function Workouts() {
         <View>
           <View style={[s.between, { justifyContent: 'flex-start' }]}>
             <T kind="huge">{recent.length}</T>
-            <T style={s.flex}>{recent.length === 1 ? 'workout' : 'workouts'} in the last eight weeks</T>
+            <T style={s.flex}>{recent.length === 1 ? 'workout' : 'workouts'}{own ? '' : ' logged'} in the last eight weeks</T>
           </View>
           {!!total && <T kind="bold">{total}</T>}
         </View>
-      ) : <T>{own ? 'Tick off a session in the Train tab and it shows up here.' : 'Nothing logged yet.'}</T>}
+      ) : <T>{own ? 'Tick off a session in the Train tab, or log one below, and it shows up here.' : 'Nothing logged yet.'}</T>}
+      {own && <Button quiet={!!all.length} title="Log another workout" onPress={() => openExtra()} />}
       {weeks.slice(0, pages * PAGE).map((week) => {
         const list = all.filter((w) => w.week === week);
         const sum = totalsLine(list, state.units);
@@ -49,18 +49,9 @@ export default function Workouts() {
           <View key={week}>
             <T kind="heading">{week === monday() ? 'This week' : `Week of ${format(parse(week))}`}</T>
             {!!sum && weeks.length > 1 && <T kind="small">{sum}</T>}
-            {list.map(({ key, race, i, title, log }, k) => {
-              const kind = kindOf(title), [ios, web] = ICONS[kind];
-              const line = log && brief(log, kind, state.units);
-              const editable = own && kind !== 'race';
-              return (
-                <Row
-                  key={key} first={!k} title={title} left={<Icon ios={ios} web={web} size={22} />}
-                  sub={[line || (editable && !log ? 'Add how it went' : ''), log?.note && `“${log.note}”`, race.name].filter(Boolean).join('\n')}
-                  onPress={editable ? () => openWorkout(race.id, week, i) : undefined}
-                />
-              );
-            })}
+            {list.map((w, k) => (
+              <DoneRow key={w.key} first={!k} item={w} onPress={!own || kindOf(w.title) === 'race' ? undefined : w.extra ? () => openExtra(w.key) : () => openWorkout(w.race.id, week, w.i)} />
+            ))}
           </View>
         );
       })}

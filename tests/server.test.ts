@@ -9,6 +9,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { seedSql } from '../scripts/build-seed';
 import { monday } from '../src/lib/dates';
 import { RACES } from '../src/lib/races';
+import { myScore, standings, status } from '../src/lib/challenge';
 import { committed, headcount, ME, progress } from '../src/lib/select';
 import { applySnapshot, cheerKey, privatePart } from '../src/lib/snapshot';
 import { EMPTY } from '../src/lib/types';
@@ -43,7 +44,7 @@ test('nobody gets in without signing in, and tables cannot be read directly', as
   await assert.rejects(go(null, 'snapshot', { p_week: WEEK }), /permission denied/);
   await assert.rejects(go(null, 'delete_account'), /permission denied/);
   for (const role of ['anon', 'authenticated'])
-    for (const t of ['profiles', 'entries', 'posts', 'reports', 'private_data', 'races', 'friends', 'plans', 'gear_picks', 'high_fives', 'medals', 'claims', 'reviewers', 'rests', 'nudges'])
+    for (const t of ['profiles', 'entries', 'posts', 'reports', 'private_data', 'races', 'friends', 'plans', 'gear_picks', 'high_fives', 'medals', 'claims', 'reviewers', 'rests', 'nudges', 'extras', 'challenges', 'players'])
       await assert.rejects(db.transaction(async (tx) => { await tx.exec(`set local role ${role}`); await tx.query(`select * from app.${t}`); }), /permission denied/, `${role} ${t}`);
 });
 
@@ -509,7 +510,7 @@ test('how a workout went: friends see it, the crew only sees the tick', async ()
   const [a, b, c] = [await person('Ana'), await person('Bo'), await person('Cy')];
   for (const p of [a, b, c]) await join(p, 'ma-ber');
   await db.query('insert into app.friends (from_user, to_user, state) values ($1, $2, 1)', [a, b]);
-  const w = (x: object = {}, uid = a) => go(uid, 'log_workout', { p_race: 'ma-ber', p_week: WEEK, p_session: 0, p_meters: 8047, p_secs: 2650, p_feel: 2, p_note: '  Legs woke up  ', ...x });
+  const w = (x: object = {}, uid = a) => go(uid, 'log_workout', { p_race: 'ma-ber', p_week: WEEK, p_session: 0, p_kind: 'run', p_meters: 8047, p_secs: 2650, p_feel: 2, p_note: '  Legs woke up  ', ...x });
   const KEY = `ma-ber|${WEEK}|0`, LOG = { meters: 8047, secs: 2650, feel: 2, note: 'Legs woke up' };
   const find = (s: any, id: string) => s.people.find((p: any) => p.id === id);
   await assert.rejects(w(), /gone/, 'tick it off first');
@@ -526,7 +527,7 @@ test('how a workout went: friends see it, the crew only sees the tick', async ()
   assert.ok(!/Legs woke|8047|2650/.test(JSON.stringify(sc)), 'nothing about it reaches a crewmate');
   await assert.rejects(w({ p_note: 'cunt of a run' }), /blocked_words/);
   for (const bad of [{ p_meters: 10 }, { p_secs: 5 }, { p_feel: 5 }, { p_note: 'x'.repeat(141) }]) await assert.rejects(w(bad), /check/);
-  await assert.rejects(go(null, 'log_workout', { p_race: 'ma-ber', p_week: WEEK, p_session: 0, p_meters: 1, p_secs: 1, p_feel: 1, p_note: '' }), /permission denied/);
+  await assert.rejects(go(null, 'log_workout', { p_race: 'ma-ber', p_week: WEEK, p_session: 0, p_kind: 'run', p_meters: 1, p_secs: 1, p_feel: 1, p_note: '' }), /permission denied/);
   await go(b, 'report', { p_kind: 'person', p_target: a, p_reason: 'Rude note' });
   assert.match((await db.query<any>('select evidence from app.reports where target = $1', [a])).rows[0].evidence, /Legs woke up/);
   await w({ p_meters: null, p_secs: null, p_feel: null, p_note: ' ' });
@@ -538,4 +539,74 @@ test('how a workout went: friends see it, the crew only sees the tick', async ()
   for (const n of [7, 8]) { await db.query('insert into app.checkins (user_id, race_id, week, session) values ($1, $2, $3, 0)', [a, 'ma-ber', back(n)]); await w({ p_week: back(n) }); }
   assert.deepEqual(Object.keys(find(await snap(b), a).logs), [`ma-ber|${back(7)}|0`]);
   assert.equal(Object.keys(applySnapshot(EMPTY, await snap(a), a).logs).length, 2);
+});
+
+const day = (n: number) => { const d = new Date(`${WEEK}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const extra = (uid: string | null, x: object = {}, id: string = randomUUID()) => go(uid, 'save_extra', { p_id: id, p_kind: 'run', p_day: day(0), p_meters: 5000, p_secs: 1500, p_feel: 2, p_note: 'Lake loop', ...x }).then(() => id);
+
+test('extra workouts: friends see them, crewmates and strangers do not', async () => {
+  const [a, b, c] = [await person('Ana'), await person('Bo'), await person('Cy')];
+  await join(a, 'ma-ber'); await join(c, 'ma-ber'); await befriend(a, b);
+  const id = await extra(a);
+  const LOG = { meters: 5000, secs: 1500, feel: 2, note: 'Lake loop' }, X = { id, kind: 'run', day: day(0), log: LOG };
+  assert.deepEqual(applySnapshot(EMPTY, await snap(a), a).extras, [X]);
+  const sb = await snap(b), sc = await snap(c);
+  assert.deepEqual(sb.people.find((p: any) => p.id === a).extras, [X]); assert.deepEqual(sb.feed.find((f: any) => f.item === `extra|${id}|run`).log, LOG);
+  assert.deepEqual(sc.people.find((p: any) => p.id === a).extras, []); assert.ok(!/Lake loop/.test(JSON.stringify(sc)));
+  await extra(a, { p_kind: 'ride', p_meters: 20000 }, id);
+  assert.equal((await snap(a)).extras[0].kind, 'ride');
+  await assert.rejects(extra(b, {}, id), /gone/, 'nobody can change someone else’s'); await go(b, 'delete_extra', { p_id: id }); assert.equal((await snap(a)).extras.length, 1);
+  await assert.rejects(extra(a, { p_note: 'what a cunt' }), /blocked_words/); await assert.rejects(extra(a, { p_meters: null, p_secs: null }), /check/); await assert.rejects(extra(a, { p_kind: 'nap' }), /check/);
+  await assert.rejects(extra(a, { p_day: day(30) }), /bad_day/); await assert.rejects(extra(a, { p_day: day(-90) }), /bad_day/); await assert.rejects(extra(null), /permission denied/);
+  for (let i = 0; i < 5; i++) await extra(a); await assert.rejects(extra(a), /too_many/); await extra(a, { p_note: null }, id);
+  await go(b, 'report', { p_kind: 'person', p_target: a, p_reason: 'Rude' }); assert.match((await db.query<any>('select evidence from app.reports where target = $1', [a])).rows[0].evidence, /Lake loop/);
+  await go(a, 'delete_extra', { p_id: id }); assert.ok(!(await snap(a)).extras.some((x: any) => x.id === id));
+});
+
+test('challenges: only friends are asked, and scores stay inside', async () => {
+  const [a, b, c, d] = [await person('Ana'), await person('Bo'), await person('Cy'), await person('Di')];
+  await befriend(a, b); await befriend(a, c); await join(a, 'ma-ber');
+  const id = randomUUID(), start = (x: object = {}, uid = a) => go(uid, 'start_challenge', { p_id: randomUUID(), p_measure: 'miles', p_starts: WEEK, p_weeks: 1, p_to: [b], ...x });
+  const ch = async (uid: string) => (await snap(uid)).challenges.find((x: any) => x.id === id);
+  await assert.rejects(start({ p_to: [d] }), /not_friends/); await assert.rejects(start({ p_starts: day(1) }), /bad_week/); await assert.rejects(start({ p_weeks: 3 }), /check/); await assert.rejects(start({ p_measure: 'naps' }), /check/);
+  assert.equal((await db.query('select 1 from app.challenges where made_by = $1', [a])).rows.length, 0, 'a refused one leaves nothing behind');
+  await start({ p_id: id, p_to: [b, c] });
+  await go(a, 'set_checkin', { p_race: 'ma-ber', p_week: WEEK, p_session: 0, p_done: true }); await go(a, 'log_workout', { p_race: 'ma-ber', p_week: WEEK, p_session: 0, p_kind: 'run', p_meters: 8000, p_secs: 2400, p_feel: null, p_note: null });
+  await extra(a); await extra(a, { p_kind: 'ride', p_meters: 30000 }); await extra(a, { p_day: day(-1), p_meters: 9000 });
+  assert.deepEqual([(await ch(a)).board.map((x: any) => x.score), (await ch(a)).asked.sort()], [[13000], [b, c].sort()]);
+  let inv = await ch(b); assert.deepEqual([inv.state, inv.from, inv.size, inv.board.map((x: any) => [x.name, x.score])], [0, a, 1, [['Ana', 0]]], 'no scores before joining'); assert.deepEqual(applySnapshot(EMPTY, await snap(b), b).challenges[0].asked, [c], 'I am not waiting for myself');
+  assert.equal(await ch(d), undefined); await assert.rejects(go(d, 'answer_challenge', { p_id: id, p_yes: true }), /challenge_gone/); await assert.rejects(go(b, 'invite_challenge', { p_id: id, p_to: [a] }), /challenge_gone/, 'only those in it can ask others');
+  await go(b, 'answer_challenge', { p_id: id, p_yes: true }); await go(c, 'answer_challenge', { p_id: id, p_yes: true });
+  await extra(b, { p_meters: 21000 });
+  const sb = await snap(b), mine = applySnapshot(EMPTY, sb, b).challenges[0];
+  assert.deepEqual(mine.board.map((x) => [x.id === ME ? 'me' : x.name, x.score]).sort(), [['Ana', 13000], ['Cy', 0], ['me', 21000]], 'friends of friends show as a name and a total');
+  assert.ok(!sb.people.some((p: any) => p.id === c), 'and nothing else about them');
+  const sa = applySnapshot(EMPTY, await snap(a), a); assert.equal(myScore(sa, sa.challenges[0]), 13000, 'the phone adds up the same as the server'); assert.deepEqual(standings(sa, sa.challenges[0]).map((p) => p.place), [1, 2, 3]);
+  // Blocking hides people from each other, and leaving takes you off the board for good
+  await go(b, 'set_block', { p_user: c, p_on: true }); assert.deepEqual((await ch(b)).board.map((x: any) => x.name).sort(), ['Ana', 'Bo']); assert.deepEqual((await ch(c)).board.map((x: any) => x.name).sort(), ['Ana', 'Cy']);
+  await go(c, 'answer_challenge', { p_id: id, p_yes: false }); assert.equal(await ch(c), undefined); await go(a, 'invite_challenge', { p_id: id, p_to: [c] }); assert.equal(await ch(c), undefined, 'someone who left is not asked again'); await assert.rejects(go(c, 'answer_challenge', { p_id: id, p_yes: true }), /challenge_gone/);
+  await go(a, 'answer_challenge', { p_id: id, p_yes: false }); await go(b, 'answer_challenge', { p_id: id, p_yes: false }); assert.equal((await db.query('select 1 from app.challenges where id = $1', [id])).rows.length, 0, 'an empty one goes away');
+  for (let i = 0; i < 10; i++) await start(); await assert.rejects(start(), /slow_down/);
+  await go(a, 'remove_friend', { p_user: b }); assert.equal((await snap(b)).challenges.length, 0, 'invites go with the friendship');
+  await go(a, 'delete_account'); assert.equal((await db.query('select 1 from app.players where user_id = $1', [a])).rows.length, 0);
+});
+
+test('challenges end by themselves and the winner keeps the win', async () => {
+  const [a, b, c] = [await person('Ana'), await person('Bo'), await person('Cy')]; await befriend(a, b); await befriend(b, c);
+  const id = randomUUID();
+  const old = async (cid: string, starts: string, weeks: number, players: string[]) => { await db.query(`insert into app.challenges (id, made_by, measure, starts, weeks) values ($1, $2, 'sessions', $3, $4)`, [cid, a, starts, weeks]); for (const p of players) await db.query('insert into app.players (challenge_id, user_id, state) values ($1, $2, 1)', [cid, p]); };
+  // Ends two Sundays ago, so it is over in every time zone
+  await old(id, day(-14), 1, [a, b]); await extra(a, { p_day: day(-13) }); await extra(a, { p_day: day(-8) }); await extra(b, { p_day: day(-9) }); await extra(b, { p_day: day(-7) });
+  const sb = await snap(b), won = sb.challenges.find((x: any) => x.id === id);
+  assert.deepEqual([won.done, won.board.map((x: any) => [x.name, x.score, x.won])], [true, [['Ana', 2, true], ['Bo', 1, false]]]);
+  assert.equal(status(applySnapshot(EMPTY, sb, b).challenges[0]), 'Ana won'); assert.equal(sb.people.find((p: any) => p.id === a).wins, 1);
+  assert.ok(sb.feed.some((f: any) => f.who === a && f.item === `win|${id}|sessions|2`)); assert.ok(!(await snap(c)).feed.some((f: any) => f.item.startsWith('win|')), 'only friends of the winner hear about it');
+  await extra(b, { p_day: day(-9) }); await extra(b, { p_day: day(-9) }); assert.deepEqual((await snap(a)).challenges[0].board.map((x: any) => x.score), [2, 1], 'final means final');
+  assert.equal(applySnapshot(EMPTY, await snap(a), a).wins, 1);
+  await assert.rejects(go(a, 'answer_challenge', { p_id: id, p_yes: false }), /challenge_gone/, 'no leaving after the end'); await assert.rejects(go(a, 'invite_challenge', { p_id: id, p_to: [b] }), /challenge_gone/);
+  // Alone, or nobody trained: no winner. A tie: both win.
+  const [solo, none, tie] = [randomUUID(), randomUUID(), randomUUID()]; await old(solo, day(-14), 1, [a]); await old(none, day(-21), 1, [a, b]); await old(tie, day(-14), 1, [b, c]); for (const x of [0, 1]) await extra(c, { p_day: day(-10 + x) }); await extra(c, { p_day: day(-12) });
+  await snap(a); await snap(b); const wins = async (cid: string) => (await db.query<any>('select count(*)::int as n from app.players where challenge_id = $1 and won', [cid])).rows[0].n;
+  assert.deepEqual([await wins(solo), await wins(none), await wins(tie)], [0, 0, 2]);
+  assert.equal((await snap(a)).challenges.length, 2, 'finished ones leave the list after two weeks');
 });

@@ -27,6 +27,7 @@ update app.races set hidden = true where id = 'RACE-ID' and added;
 
 -- Remove a workout note
 update app.checkins set note = null where user_id = 'PERSON-ID' and note is not null;
+update app.extras set note = null where user_id = 'PERSON-ID' and note is not null;
 
 -- Close someone's account
 delete from auth.users where id = 'PERSON-ID';

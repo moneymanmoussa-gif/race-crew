@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { Wins } from '@/components/challenge-bits';
 import { shareCode } from '@/components/friend-bits';
 import { Cabinet, GearUsed } from '@/components/medals';
 import { GearSummary, RaceRow, SampleNote } from '@/components/race-bits';
@@ -40,6 +41,7 @@ export default function YouScreen() {
       header={<Bib race={next?.name ?? 'No race yet'} name={bib || name} rank={profileRank(self.medals)} foot={[bib && name, state.home, next && toGo(next)].filter(Boolean).join(' · ')} />}>
       {state.reviewer && <Row first title="Results to check" sub={state.toCheck ? `${state.toCheck} waiting for you` : 'Nothing waiting'} onPress={() => router.push('/review')} />}
       <Cabinet person={self} />
+      <Wins person={self} />
       <View>
         <T kind="heading">My races</T>
         {races.map((r, i) => <RaceRow key={r.id} race={r} first={!i} />)}

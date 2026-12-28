@@ -2,13 +2,14 @@ import { NativeTabs } from 'expo-router/native-tabs';
 
 import { useColors } from '@/components/ui';
 import { useReminders } from '@/lib/remind';
+import { invites } from '@/lib/challenge';
 import { myNudges } from '@/lib/select';
 import { useStore } from '@/lib/store';
 
 export default function TabsLayout() {
   const c = useColors();
   const { state } = useStore();
-  const waiting = state.asks.length + state.plans.length;
+  const waiting = state.asks.length + state.plans.length + invites(state).length;
   const nudges = myNudges(state).length;
   useReminders(state);
   return (

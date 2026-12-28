@@ -2,15 +2,15 @@ import { dateRange, parse, timeAgo } from './dates';
 import { GEAR } from './gear';
 import { article, clock, RANKS } from './medals';
 import { planWeek } from './plan';
-import { findPerson, findRace, firstName, levelOn, ME } from './select';
-import { felt, headline } from './workout';
-import { LEVELS, TYPES, type Act, type Level, type Nudged, type Race, type RaceType, type State } from './types';
-
-/** "Maya", "Maya and Theo", "Maya, Theo and 2 more" */
-export const listNames = (n: string[]) =>
-  n.length > 3 ? `${n.slice(0, 2).join(', ')} and ${n.length - 2} more` : n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : (n[0] ?? '');
+import { MEASURES, scoreText } from './challenge';
+import { findPerson, findRace, firstName, levelOn, listNames, ME } from './select';
+import { EXTRAS, felt, headline } from './workout';
+import { LEVELS, TYPES, type Act, type ExtraKind, type Level, type Measure, type Nudged, type Race, type RaceType, type State } from './types';
 
 export const slotName = (type: RaceType, slot: string) => GEAR[type].find((g) => g.slot === slot)?.name ?? 'Gear';
+
+/** Join the parts of a line and start it with a capital. */
+const dots = (parts: (string | false | null | undefined)[]) => { const t = parts.filter(Boolean).join(' · '); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 const VERBS = ['', 'committed to', 'registered for', 'finished'];
 
@@ -30,6 +30,14 @@ export function describe(s: State, act: Act): { title: string; sub: string; note
     const medal = person.medals.find((m) => m.type === type && m.name === name);
     return TYPES[type] && RANKS[Number(b)] ? { title: `${who} earned ${article(Number(b))} medal at ${name}`, sub: [clock(medal?.secs), when].filter(Boolean).join(' · ') } : null;
   }
+  if (kind === 'extra') {
+    const title = act.log && EXTRAS[b as ExtraKind] && headline(who, EXTRAS[b as ExtraKind], act.log, s.units);
+    return title ? { title, sub: dots([felt(act.log!), when]), note: act.log!.note ?? undefined } : null;
+  }
+  if (kind === 'win') {
+    const measure = MEASURES[b as Measure];
+    return measure ? { title: `${who} won a challenge`, sub: dots([measure.name(s.units), scoreText(b as Measure, Number(rest[0]), s.units), when]) } : null;
+  }
   const race = findRace(s, a);
   if (!race) return null;
   if (kind === 'race') return { title: `${who} ${VERBS[Number(b)]} ${race.name}`, sub: `${dateRange(race)} · ${when}` };
@@ -38,7 +46,7 @@ export function describe(s: State, act: Act): { title: string; sub: string; note
   const line = act.log && headline(who, session.title, act.log, s.units);
   return {
     title: line || `${who} checked off ${session.title}`,
-    sub: [line && !line.includes(session.title) && session.title, act.log && felt(act.log), race.name, when].filter(Boolean).join(' · ').replace(/^felt/, 'Felt').replace(/^a struggle/, 'A struggle'),
+    sub: dots([line && !line.includes(session.title) && session.title, act.log && felt(act.log), race.name, when]),
     note: act.log?.note ?? undefined,
   };
 }

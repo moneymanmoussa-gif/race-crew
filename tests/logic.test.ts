@@ -7,15 +7,16 @@ import { daysTo, isPast, monday, toGo } from '../src/lib/dates';
 import { GEAR, TIPS } from '../src/lib/gear';
 import { arc, declutter, linesFor, pinsFor, project, USA } from '../src/lib/map-model';
 import { GUIDES } from '../src/lib/guide';
-import { brief, distance, FEELS, headline, isEmpty, kindOf, pace, readDistance, span, tooQuick, totalsLine, typed } from '../src/lib/workout';
+import { brief, distance, EXTRAS, FEELS, headline, isEmpty, kindOf, pace, readDistance, span, tooQuick, totalsLine, typed } from '../src/lib/workout';
 import { planWeek, sessionDate, wholePlan } from '../src/lib/plan';
 import { RACES } from '../src/lib/races';
 import { demoState } from '../src/lib/sample';
 import { article, best, canCheck, clock, hangs, isResultLink, profileRank, readDate, typeDate, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
 import { remindersFor } from '../src/lib/reminders';
-import { workouts, allPeople, alsoDid, committed, crewOf, doneThisWeek, friendsOf, headcount, hitGoal, lastWeeks, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
-import { describe, fivesLine, listNames, NUDGES, nudgeWorked, planMessage } from '../src/lib/social';
-import { EMPTY, TYPES, type Race, type RaceType, type State } from '../src/lib/types';
+import { workouts, allPeople, alsoDid, committed, crewOf, doneThisWeek, extrasThisWeek, friendsOf, headcount, hitGoal, lastWeeks, listNames, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
+import { endOf, invites, isOver, MEASURES, myChallenges, myScore, nextMonday, scoreText, standings, status } from '../src/lib/challenge';
+import { describe, fivesLine, NUDGES, nudgeWorked, planMessage } from '../src/lib/social';
+import { EMPTY, TYPES, type Challenge, type Race, type RaceType, type State } from '../src/lib/types';
 
 const NOW = new Date(2026, 11, 25, 15, 30);
 const race = (o: Partial<Race> = {}): Race => ({ ...RACES[0], start: '2027-01-10', end: '', ...o });
@@ -139,7 +140,7 @@ test('the feed reads well', () => {
   assert.ok(lines.every(Boolean));
   assert.equal(lines[0].title, 'Theo did Stations for 45 min');
   assert.equal(lines[2].title, 'Maya committed to Zion Half Marathon');
-  assert.equal(lines[3].title, 'Sofia uses Saucony Endorphin Pro 5');
+  assert.equal(lines[4].title, 'Sofia uses Saucony Endorphin Pro 5');
   assert.equal(describe(me, { who: ME, item: 'gear|hyrox|shoes|A | B', at: new Date().toISOString(), fives: [] })!.title, 'You use A | B');
   assert.equal(describe(me, { who: 'theo', item: 'race|gone|1', at: new Date().toISOString(), fives: [] }), null);
   assert.equal(fivesLine(me, { ...me.feed[0], fives: ['maya', ME] }), 'High five from Maya and you');
@@ -316,4 +317,40 @@ test('workouts show in the feed and in the log', () => {
   for (const p of friendsOf(me)) for (const x of workouts(me, p)) { const k = kindOf(x.title); assert.ok(!tooQuick(k, x.log!.meters, x.log!.secs), p.id + x.title); assert.ok(!(k === 'gym' && x.log!.meters), `${p.id}: ${x.title} has no distance`); }
   const s: State = { ...me, done: { [weekKey('hx-phx')]: [0, 3], 'hx-phx|2026-12-07': [1] }, logs: { [`${weekKey('hx-phx')}|3`]: { meters: 6437, secs: 2160, feel: 1, note: null } } };
   assert.deepEqual(workouts(s, self(s)).map((x) => [x.title, !!x.log]), [['Easy run', true], ['Strength', false], ['Race-pace runs', false]]);
+});
+
+test('extra workouts: words, lists and totals', () => {
+  for (const [k, title] of Object.entries(EXTRAS)) assert.equal(kindOf(title), k);
+  const w = { meters: null, secs: 2400, feel: 2, note: null };
+  assert.equal(headline('Maya', EXTRAS.gym, w, 'mi'), 'Maya did a gym session for 40 min');
+  const ben = describe(me, DEMO.feed.find((f) => f.item.startsWith('extra|ben'))!)!;
+  assert.equal(ben.title, 'Ben swam 2,000 yards in 35 min'); assert.match(ben.sub, /^Felt easy · /); assert.match(ben.note!, /pool/);
+  assert.equal(describe(me, { who: 'ben', item: 'extra|x|run', at: new Date().toISOString(), fives: [], log: null }), null);
+  const now = new Date(2026, 11, 30), s: State = { ...me, done: { 'hx-phx|2026-12-28': [0, 1] }, logs: {}, extras: [
+    { id: 'a', kind: 'run', day: '2026-12-29', log: { meters: 5000, secs: 1500, feel: null, note: null } }, { id: 'b', kind: 'gym', day: '2026-12-27', log: w } ] };
+  assert.deepEqual(workouts(s, self(s)).map((x) => [x.title, x.week, x.day]), [['Race-pace runs', '2026-12-28', '2026-12-30'], ['Run', '2026-12-28', '2026-12-29'], ['Strength', '2026-12-28', '2026-12-28'], ['Gym session', '2026-12-21', '2026-12-27']]);
+  assert.equal(extrasThisWeek(self(s), now), 1); assert.deepEqual(extrasThisWeek(self(s), new Date(2026, 11, 27)), 1);
+});
+
+test('challenges: scores, places and status', () => {
+  const base: Challenge = { id: 'c', measure: 'sessions', starts: '2026-12-28', weeks: 1, done: false, state: 1, from: null, size: 3, asked: [], board: [{ id: 'theo', name: 'Theo K.', score: 3, won: false }, { id: ME, name: 'Alex', score: 0, won: false }, { id: 'x', name: 'Zed P.', score: 1, won: false }] };
+  const w = (meters: number | null, secs: number | null) => ({ meters, secs, feel: null, note: null });
+  const s: State = { ...me, mine: { 'hx-phx': { stage: 1, level: 0, goal: null, bib: '' } }, done: { 'hx-phx|2026-12-28': [0, 1], 'hx-phx|2027-01-04': [0], 'hx-phx|2026-12-21': [0] }, logs: { 'hx-phx|2026-12-28|0': w(null, 1800), 'hx-phx|2026-12-28|1': w(5000, 1500), 'hx-phx|2026-12-21|0': w(null, 999) },
+    extras: [{ id: 'a', kind: 'run', day: '2027-01-03', log: w(3000, 900) }, { id: 'b', kind: 'ride', day: '2026-12-29', log: w(20000, 2400) }, { id: 'c', kind: 'run', day: '2027-01-04', log: w(9000, 3000) }, { id: 'd', kind: 'run', day: '2026-12-27', log: w(9000, 3000) }] };
+  assert.equal(endOf(base), '2027-01-04');
+  assert.deepEqual((['sessions', 'miles', 'time'] as const).map((measure) => myScore(s, { ...base, measure })), [4, 8000, 1800 + 1500 + 900 + 2400]);
+  assert.deepEqual(standings(s, base).map((p) => [p.id, p.score, p.place]), [[ME, 4, 1], ['theo', 3, 2], ['x', 1, 3]]);
+  const tied = { ...base, board: base.board.map((b) => ({ ...b, score: 4 })) };
+  assert.deepEqual(standings(s, tied).map((p) => [p.id, p.place]), [[ME, 1], ['theo', 1], ['x', 1]]);
+  assert.equal(standings(s, { ...base, done: true })[0].id, 'theo', 'final scores come from the server');
+  const at = (d: number, m = 11, y = 2026) => new Date(y, m, d, 18);
+  assert.deepEqual([at(23), at(27), at(28), at(30), at(3, 0, 2027), at(4, 0, 2027)].map((d) => status(base, d)), ['Starts Monday', 'Starts tomorrow', '7 days left', '5 days left', 'Last day', 'Adding up the last workouts']);
+  const won = (...ids: string[]) => ({ ...base, done: true, board: base.board.map((b) => ({ ...b, won: ids.includes(b.id) })) });
+  assert.deepEqual([won('theo'), won(ME), won('theo', ME), won()].map((c) => status(c)), ['Theo won', 'You won', 'You and Theo tied for first', 'Finished']);
+  assert.ok(!isOver(base, at(3, 0, 2027)) && isOver(base, at(4, 0, 2027)));
+  assert.equal(nextMonday(at(27)), '2026-12-28'); assert.equal(nextMonday(at(28)), '2027-01-04');
+  assert.deepEqual([scoreText('sessions', 1, 'mi'), scoreText('sessions', 0, 'mi'), scoreText('miles', 8047, 'mi'), scoreText('miles', 0, 'km'), scoreText('time', 0, 'mi'), scoreText('time', 5400, 'mi')], ['1 workout', '0 workouts', '5 miles', '0 km', '0 min', '1 h 30 min']);
+  assert.equal(MEASURES.miles.name('km'), 'Most km run');
+  assert.equal(myChallenges(me).length, 1); assert.deepEqual(invites(me).map((c) => c.from), ['nina']);
+  assert.equal(describe(me, { who: 'theo', item: 'win|id|miles|32187', at: new Date().toISOString(), fives: [] })!.sub, 'Most miles run · 20 miles · just now');
 });

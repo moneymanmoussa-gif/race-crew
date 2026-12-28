@@ -1,8 +1,9 @@
 import { iso, isPast, monday, parse } from './dates';
 import { GEAR } from './gear';
-import { planWeek } from './plan';
+import { planWeek, sessionDate } from './plan';
 import { RACES } from './races';
-import { TYPES, type Filter, type Person, type Race, type RaceType, type Stage, type State, type Workout } from './types';
+import { EXTRAS } from './workout';
+import { TYPES, type Extra, type Filter, type Person, type Race, type RaceType, type Stage, type State, type Workout } from './types';
 
 export const ME = 'me';
 export const byDate = (a: Race, b: Race) => (a.start < b.start ? -1 : a.start > b.start ? 1 : 0);
@@ -29,6 +30,8 @@ export const me = (s: State): Person => ({
   history: {},
   rests: s.rests,
   logs: s.logs,
+  extras: s.extras,
+  wins: s.wins,
   nudges: false,
 });
 export const friendsOf = (s: State) => s.people.filter((p) => p.friend);
@@ -44,6 +47,9 @@ export const allPeople = (s: State): Person[] => [
   }),
 ];
 export const findPerson = (s: State, id?: string) => allPeople(s).find((p) => p.id === id);
+/** "Maya", "Maya and Theo", "Maya, Theo and 2 more" */
+export const listNames = (n: string[]) =>
+  n.length > 3 ? `${n.slice(0, 2).join(', ')} and ${n.length - 2} more` : n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : (n[0] ?? '');
 export const firstName = (p: Person) => (p.id === ME ? 'You' : p.name.split(' ')[0]);
 
 export type Member = { person: Person; stage: Stage };
@@ -122,19 +128,22 @@ export function streak(weeks: WeekStat[]) {
   return n;
 }
 
-export type Done = { key: string; race: Race; week: string; i: number; title: string; log: Workout | null };
-/** Sessions someone did, newest week first. Mine are all there, and a friend's are the ones they said more about. */
+/** `day` is when the plan had it, or the day of an extra workout. */
+export type Done = { key: string; week: string; day: string; title: string; log: Workout | null } & ({ race: Race; i: number; extra?: undefined } | { extra: Extra; race?: undefined; i?: undefined });
+/** Everything someone did, newest first: sessions from their plan and extra workouts. For friends, only sessions they said more about. */
 export function workouts(s: State, p: Person): Done[] {
   const keys = p.id === ME ? Object.entries(s.done).flatMap(([k, list]) => list.map((i) => `${k}|${i}`)) : Object.keys(p.logs);
-  return keys
-    .flatMap((key) => {
-      const [id, week, n] = key.split('|');
-      const race = findRace(s, id), i = Number(n);
-      const session = race && planWeek(race, levelOn(p, id), parse(week)).sessions[i];
-      return session ? [{ key, race, week, i, title: session.title, log: p.logs[key] ?? null }] : [];
-    })
-    .sort((a, b) => (a.week === b.week ? b.i - a.i : a.week < b.week ? 1 : -1));
+  const plan = keys.flatMap((key): Done[] => {
+    const [id, week, n] = key.split('|');
+    const race = findRace(s, id), i = Number(n);
+    const session = race && planWeek(race, levelOn(p, id), parse(week)).sessions[i];
+    return session ? [{ key, race, week, day: sessionDate(race, week, session), i, title: session.title, log: p.logs[key] ?? null }] : [];
+  });
+  return [...p.extras.map((extra): Done => ({ key: extra.id, week: monday(parse(extra.day)), day: extra.day, title: EXTRAS[extra.kind], log: extra.log, extra })), ...plan]
+    .sort((a, b) => b.week.localeCompare(a.week) || b.day.localeCompare(a.day) || (b.i ?? 0) - (a.i ?? 0));
 }
+/** How many workouts outside the plan someone did this week. */
+export const extrasThisWeek = (p: Person, now?: Date) => p.extras.filter((x) => monday(parse(x.day)) === monday(now)).length;
 
 const DAY = 864e5;
 /** Can I nudge this friend about a race? Mirrors send_nudge on the server. */

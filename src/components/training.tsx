@@ -4,18 +4,19 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ask } from '@/lib/ask';
 import { format, monday, parse, timeAgo } from '@/lib/dates';
 import { planWeek } from '@/lib/plan';
-import { findPerson, findRace, firstName, isResting, lastWeeks, levelOn, ME, nudgeState, progress, streak, weekKey, type WeekStat } from '@/lib/select';
-import { listNames, NUDGES } from '@/lib/social';
+import { findPerson, findRace, firstName, isResting, lastWeeks, levelOn, listNames, ME, nudgeState, progress, streak, weekKey, type Done, type WeekStat } from '@/lib/select';
+import { NUDGES } from '@/lib/social';
 import { useStore } from '@/lib/store';
 import type { Level, Nudge, Person, Race, Workout } from '@/lib/types';
 import { brief, kindOf } from '@/lib/workout';
 import type { Session } from '@/lib/plan';
-import { Avatar, Button, Check, FIXED, IconButton, Row, s, success, T, tap, useColors } from './ui';
+import { Avatar, Button, Check, FIXED, Icon, IconButton, Row, s, success, T, tap, useColors } from './ui';
 
 export const openSession = (race: Race, level: Level, week: string, i: number) =>
   router.push({ pathname: '/session', params: { race: race.id, level: String(level), week, i: String(i) } });
 
 export const openWorkout = (race: string, week: string, i: number) => router.push({ pathname: '/workout', params: { race, week, i: String(i) } });
+export const openExtra = (id?: string) => router.push({ pathname: '/extra', params: id ? { id } : {} });
 export const openWorkouts = (person: string) => router.push({ pathname: '/workouts', params: { person } });
 
 /** Tick a session on or off. Asks first when that would throw away what was logged. */
@@ -28,6 +29,21 @@ export function useToggle(race: Race | undefined) {
     else if (state.logs[`${key}|${i}`]) ask('Undo this session?', 'What you logged for it goes too.', [{ text: 'Undo it', danger: true, onPress: () => { toggleSession(race.id, i); } }]);
     else toggleSession(race.id, i);
   };
+}
+
+const KIND_ICONS = { run: ['figure.run', 'directions_run'], ride: ['figure.outdoor.cycle', 'directions_bike'], swim: ['figure.pool.swim', 'pool'], gym: ['dumbbell.fill', 'fitness_center'], race: ['flag.checkered', 'flag'] } as const;
+
+/** One workout in a list, with what was said about it. */
+export function DoneRow({ item, first, onPress }: { item: Done; first?: boolean; onPress?: () => void }) {
+  const { state } = useStore();
+  const kind = kindOf(item.title), [ios, web] = KIND_ICONS[kind];
+  const line = item.log && brief(item.log, kind, state.units);
+  return (
+    <Row
+      first={first} title={item.title} left={<Icon ios={ios} web={web} size={22} />} onPress={onPress}
+      sub={[line || (onPress && !item.log ? 'Add how it went' : ''), item.log?.note && `“${item.log.note}”`, item.race ? item.race.name : `Extra, ${format(parse(item.day), { weekday: 'long' })}`].filter(Boolean).join('\n')}
+    />
+  );
 }
 
 /** What I logged for a session, or a way to add it. */

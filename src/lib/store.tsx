@@ -13,18 +13,18 @@ import { allowReminders, clearReminders } from './remind';
 import { demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, type Snapshot } from './snapshot';
-import { EMPTY, type Claim, type Division, type Filter, type Level, type Medal, type Race, type RaceType, type Rank, type Stage, type State, type Units, type Workout } from './types';
+import { EMPTY, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Level, type Medal, type Race, type RaceType, type Rank, type Stage, type State, type Units, type Workout } from './types';
 import { isEmpty } from './workout';
 
-const CACHE = 'race-crew/v5/';
+const CACHE = 'race-crew/v6/';
 const DEMO_USER = 'demo';
 const blank = () => (LIVE ? EMPTY : demoState());
 
 /** Put something I just did at the top of the feed, in place of older items that start the same way. */
-const log = (s: State, prefix: string, item?: string): State => ({
+const log = (s: State, prefix: string, item?: string, w?: Workout): State => ({
   ...s,
   feed: [
-    ...(item ? [{ who: ME, item, at: new Date().toISOString(), fives: [] }] : []),
+    ...(item ? [{ who: ME, item, at: new Date().toISOString(), fives: [], log: w }] : []),
     ...s.feed.filter((f) => f.who !== ME || !f.item.startsWith(prefix)),
   ],
 });
@@ -194,16 +194,42 @@ function useStoreValue() {
         );
       },
       /** Say how a ticked session went. Resolves to false when the server turned it down, for example over a word in the note. */
-      logWorkout: (race: string, week: string, i: number, w: Workout) => {
+      logWorkout: (race: string, week: string, i: number, kind: ExtraKind, w: Workout) => {
         const key = `${race}|${week}|${i}`, empty = isEmpty(w);
         return act(
           (s) => {
             const { [key]: _, ...logs } = s.logs;
             return { ...s, logs: empty ? logs : { ...logs, [key]: w }, feed: s.feed.map((f) => (f.who === ME && f.item === `done|${key}` ? { ...f, log: empty ? null : w } : f)) };
           },
-          () => rpc('log_workout', { p_race: race, p_week: week, p_session: i, p_meters: w.meters, p_secs: w.secs, p_feel: w.feel, p_note: w.note }),
+          () => rpc('log_workout', { p_race: race, p_week: week, p_session: i, p_kind: kind, p_meters: w.meters, p_secs: w.secs, p_feel: w.feel, p_note: w.note }),
         );
       },
+      /** Add a workout outside the plan, or change one. */
+      saveExtra: (x: Extra) =>
+        act(
+          (s) => {
+            const item = `extra|${x.id}|${x.kind}`, isNew = !s.extras.some((e) => e.id === x.id);
+            const next = { ...s, extras: [x, ...s.extras.filter((e) => e.id !== x.id)].sort((a, b) => b.day.localeCompare(a.day)) };
+            return isNew ? log(next, '-', item, x.log) : { ...next, feed: s.feed.map((f) => (f.who === ME && f.item.startsWith(`extra|${x.id}|`) ? { ...f, item, log: x.log } : f)) };
+          },
+          () => rpc('save_extra', { p_id: x.id, p_kind: x.kind, p_day: x.day, p_meters: x.log.meters, p_secs: x.log.secs, p_feel: x.log.feel, p_note: x.log.note }),
+        ),
+      deleteExtra: (id: string) => act((s) => ({ ...log(s, `extra|${id}|`), extras: s.extras.filter((x) => x.id !== id) }), () => rpc('delete_extra', { p_id: id })),
+      startChallenge: (c: Pick<Challenge, 'measure' | 'starts' | 'weeks'>, to: string[]) => {
+        const id = Crypto.randomUUID();
+        return act(
+          (s) => ({ ...s, challenges: [...s.challenges, { ...c, id, done: false, state: 1, from: null, size: 1, asked: to, board: [{ id: ME, name: s.name, score: 0, won: false }] }] }),
+          () => rpc('start_challenge', { p_id: id, p_measure: c.measure, p_starts: c.starts, p_weeks: c.weeks, p_to: to }), true,
+        );
+      },
+      inviteChallenge: (id: string, to: string[]) =>
+        act((s) => ({ ...s, challenges: s.challenges.map((c) => (c.id === id ? { ...c, asked: [...c.asked, ...to] } : c)) }), () => rpc('invite_challenge', { p_id: id, p_to: to }), true),
+      /** Join, say no, or leave. */
+      answerChallenge: (id: string, yes: boolean) =>
+        act(
+          (s) => ({ ...s, challenges: s.challenges.flatMap((c) => (c.id !== id ? [c] : yes ? [{ ...c, state: 1 as const, size: c.size + 1, asked: c.asked.filter((x) => x !== ME), board: [...c.board, { id: ME, name: s.name, score: 0, won: false }] }] : [])) }),
+          () => rpc('answer_challenge', { p_id: id, p_yes: yes }), true,
+        ),
       /** Miles or km. Kept on this phone only. */
       setUnits: (units: Units) => setState((s) => ({ ...s, units })),
       toggleGear: (race: string, item: string) => {
