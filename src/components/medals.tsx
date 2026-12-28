@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { format, parse } from '@/lib/dates';
-import { best, clock, profileRank, RANKS, STANDARDS, typeRank } from '@/lib/medals';
+import { best, canCheck, clock, profileRank, RANKS, STANDARDS, typeRank } from '@/lib/medals';
 import { firstName, ME } from '@/lib/select';
 import { slotName } from '@/lib/social';
 import { useStore } from '@/lib/store';
@@ -87,6 +87,20 @@ export function RankTag({ rank }: { rank: Rank }) {
   );
 }
 
+/** The blue tick on a result we matched. */
+export function Seal({ size = 18 }: { size?: number }) {
+  const c = useColors();
+  return <View accessible accessibilityLabel="Verified result"><Icon ios="checkmark.seal.fill" web="verified" size={size} color={c.blue} /></View>;
+}
+
+/** Where a medal stands with its check, in one line. Only my own medals carry more than "Verified". */
+export function checkLine(m: MedalType) {
+  if (m.verified) return 'Verified result';
+  if (m.waiting) return `Checking your result${(m.goal ?? 0) > 2 ? ` for ${RANKS[m.goal!].toLowerCase()}` : ''}`;
+  if (m.note) return `Result not matched: ${m.note}`;
+  return canCheck(m) && (m.goal ?? 0) > 2 ? `Get it checked to turn it ${m.goal === 4 ? 'elite' : 'gold'}` : '';
+}
+
 /** One finished race in the log. */
 export function MedalRow({ medal, all, first, onPress }: { medal: MedalType; all: MedalType[]; first?: boolean; onPress?: () => void }) {
   const c = useColors();
@@ -96,10 +110,16 @@ export function MedalRow({ medal, all, first, onPress }: { medal: MedalType; all
   return (
     <Row
       first={first} title={medal.name} left={<Medal type={medal.type} rank={rank} size={40} />} onPress={onPress}
-      sub={[format(parse(medal.date), { month: 'short', day: 'numeric', year: 'numeric' }), RANKS[rank], medal.shown ? '' : 'only you see this'].filter(Boolean).join(' · ')}
+      sub={[
+        [format(parse(medal.date), { month: 'short', day: 'numeric', year: 'numeric' }), RANKS[rank], medal.shown ? '' : 'only you see this'].filter(Boolean).join(' · '),
+        checkLine(medal),
+      ].filter(Boolean).join('\n')}
       right={
         <View style={{ alignItems: 'flex-end' }}>
-          <T kind="sub">{clock(medal.secs) || 'No time'}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            {medal.verified && <Seal />}
+            <T kind="sub">{clock(medal.secs) || 'No time'}</T>
+          </View>
           {isBest && <T kind="small" color={c.red} style={{ fontWeight: '600' }}>Personal best</T>}
         </View>
       }

@@ -26,12 +26,27 @@ export function rankFor(type: RaceType, division: Division, secs: number | null)
   return secs <= cuts[2] ? 4 : secs <= cuts[1] ? 3 : secs <= cuts[0] ? 2 : 1;
 }
 
+/** Until a result is matched, gold and elite hang as silver. */
+export const hangs = (goal: Rank) => Math.min(goal, 2) as Rank;
+/** Can this medal of mine be sent for a check? Obstacle and ultra ones can, because gold there takes ten checked finishes. */
+export const canCheck = (m: Medal) => !m.verified && !m.waiting && ((m.goal ?? 0) > 2 || !STANDARDS[m.type]);
+
+/** A result page: a web address with something after the site's name. Same rule as check_medal on the server. */
+export const isResultLink = (t: string) => /^https?:\/\/([a-z0-9-]+\.)+[a-z]{2,}(:\d{1,5})?[/?#]\S+$/i.test(t.trim());
+/** "3/7/1990" typed as digits → "03/07/1990" shape while typing */
+export const typeDate = (t: string) => t.replace(/\D/g, '').slice(0, 8).replace(/^(\d{2})(\d)/, '$1/$2').replace(/^(\d{2}\/\d{2})(\d)/, '$1/$2');
+/** "03/07/1990" → "1990-03-07", or empty when it is not a real date */
+export function readDate(t: string) {
+  const [, m, d, y] = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t) ?? [];
+  const at = new Date(Number(y), Number(m) - 1, Number(d));
+  return y && Number(y) >= 1900 && at.getMonth() === Number(m) - 1 && +at < Date.now() ? `${y}-${m}-${d}` : '';
+}
+
 /** Obstacle and ultra courses are too different to compare times, so those build up with finishes. */
-const FINISHES: [number, Rank][] = [[10, 3], [3, 2], [1, 1]];
 export function typeRank(type: RaceType, medals: Medal[]): Rank {
   const of = medals.filter((m) => m.type === type);
   if (STANDARDS[type]) return Math.max(0, ...of.map((m) => m.rank)) as Rank;
-  return FINISHES.find(([n]) => of.length >= n)?.[1] ?? 0;
+  return of.filter((m) => m.verified).length >= 10 ? 3 : of.length >= 3 ? 2 : of.length ? 1 : 0;
 }
 /** The best rank someone holds in any kind of race. */
 export const profileRank = (medals: Medal[]) => Math.max(0, ...medals.map((m) => typeRank(m.type, medals))) as Rank;

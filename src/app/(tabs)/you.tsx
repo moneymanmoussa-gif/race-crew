@@ -39,6 +39,7 @@ export default function YouScreen() {
     <Screen
       onRefresh={LIVE ? refresh : undefined}
       header={<Bib race={next?.name ?? 'No race yet'} name={bib || name} rank={profileRank(self.medals)} foot={[bib && name, state.home, next && toGo(next)].filter(Boolean).join(' · ')} />}>
+      {state.reviewer && <Row first title="Results to check" sub={state.toCheck ? `${state.toCheck} waiting for you` : 'Nothing waiting'} onPress={() => router.push('/review')} />}
       <Cabinet person={self} />
       <View>
         <T kind="heading">My races</T>

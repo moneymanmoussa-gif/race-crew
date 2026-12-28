@@ -19,10 +19,19 @@ Times are set in `src/lib/medals.ts`, separately for the men's and women's field
 
 The 70.3 gold and elite times lean on one race (Western Massachusetts 2023), so they are the weakest measured numbers here.
 
-**Obstacle races and ultras** have no time ranks, because courses differ too much. Three finishes make silver and ten make gold.
+**Obstacle races and ultras** have no time ranks, because courses differ too much. Three finishes make silver, and ten checked finishes make gold.
+
+## How gold and elite are checked
+
+1. A gold or elite time hangs as silver at first. The person sends the link to their official result, their full name, birth date and bib number.
+2. A reviewer opens the link and compares the name, age on race day, time, bib and race.
+3. If it all matches, the medal turns gold or elite and gets a verified tick. If not, the person sees the reason and can send it again.
+
+The server enforces this, so a changed copy of the app cannot award itself gold. One official result (link and bib) can only belong to one medal. Changing the race, date or time of a checked medal undoes the check. The full name and birth date are erased as soon as a check is decided, and reviewers only ever see an age.
 
 ## Known limits
 
-- Times are what people type in. Nothing checks them against official results yet.
+- Bronze and silver times are what people type in. Only gold and elite are checked.
+- A check shows that the result is real and that the person knows the name, birth date and bib behind it. Those details are often public, so it does not prove who they are. An ID check would.
 - Age is not taken into account.
 - HYROX doubles, relay and Pro do not compare with Open times. The app tells people to choose "Don't compare" for those.

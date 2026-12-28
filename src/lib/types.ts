@@ -44,8 +44,15 @@ export type Medal = {
   date: string;
   /** Finish time in seconds, if they gave one */
   secs: number | null;
+  /** What hangs on the profile. Gold and elite only come after a check. */
   rank: Rank;
   shown: boolean;
+  /** Matched to the official result */
+  verified: boolean;
+  /** Only on my own medals: what the time is worth, whether a check is waiting, and why one did not match */
+  goal?: Rank;
+  waiting?: boolean;
+  note?: string | null;
   /** The race in the app, on my own medals */
   race?: string | null;
 };
@@ -95,6 +102,17 @@ export type State = {
   picks: Record<string, string>;
   medals: Medal[];
   division: Division;
+  /** I may check other people's results, and how many are waiting */
+  reviewer: boolean;
+  toCheck: number;
+};
+
+/** Someone's result to compare with the official one. Reviewers only. */
+export type Claim = {
+  medal: string; sent: string; person: string; name: string; age: number; bib: string; link: string; field: Division | null;
+  goal: Rank; race: string; type: RaceType; date: string; secs: number | null;
+  /** Another medal uses this bib on the same day */
+  clash: boolean;
 };
 
 export const EMPTY: State = {
@@ -123,6 +141,8 @@ export const EMPTY: State = {
   picks: {},
   medals: [],
   division: '',
+  reviewer: false,
+  toCheck: 0,
 };
 
 export const LEVELS = ['Beginner', 'Intermediate'] as const;

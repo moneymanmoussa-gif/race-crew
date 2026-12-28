@@ -43,7 +43,7 @@ test('nobody gets in without signing in, and tables cannot be read directly', as
   await assert.rejects(go(null, 'snapshot', { p_week: WEEK }), /permission denied/);
   await assert.rejects(go(null, 'delete_account'), /permission denied/);
   for (const role of ['anon', 'authenticated'])
-    for (const t of ['profiles', 'entries', 'posts', 'reports', 'private_data', 'races', 'friends', 'plans', 'gear_picks', 'high_fives', 'medals'])
+    for (const t of ['profiles', 'entries', 'posts', 'reports', 'private_data', 'races', 'friends', 'plans', 'gear_picks', 'high_fives', 'medals', 'claims', 'reviewers'])
       await assert.rejects(db.transaction(async (tx) => { await tx.exec(`set local role ${role}`); await tx.query(`select * from app.${t}`); }), /permission denied/, `${role} ${t}`);
 });
 
@@ -260,16 +260,16 @@ test('medals show to people who can see you, unless you hide them', async () => 
   assert.equal((await snap(a)).medals.length, 2);
   for (const u of [b, crew]) {
     const got = find(await snap(u), a).medals;
-    assert.deepEqual(got, [{ id: one.p_id, type: 'marathon', name: 'Chicago Marathon', date: '2025-10-12', secs: 11045, rank: 3, shown: true }]);
+    assert.deepEqual(got, [{ id: one.p_id, type: 'marathon', name: 'Chicago Marathon', date: '2025-10-12', secs: 11045, rank: 2, shown: true, verified: false }], 'a gold time hangs as silver until it is checked');
   }
   assert.equal(find(await snap(out), a), undefined);
   assert.ok(!JSON.stringify([await snap(b), await snap(crew)]).includes('Slow Marathon'));
-  assert.deepEqual((await snap(b)).feed.map((f: any) => f.item).filter((x: string) => x.startsWith('medal')), ['medal|marathon|3|Chicago Marathon']);
+  assert.deepEqual((await snap(b)).feed.map((f: any) => f.item).filter((x: string) => x.startsWith('medal')), ['medal|marathon|2|Chicago Marathon']);
   // Only the owner can change or remove one
   await assert.rejects(go(b, 'save_medal', { ...one, p_name: 'Mine now' }), /gone/);
   await go(b, 'delete_medal', { p_id: one.p_id });
   await go(a, 'save_medal', { ...one, p_secs: 9900, p_rank: 4 });
-  assert.equal((await snap(a)).medals.find((m: any) => m.id === one.p_id).rank, 4);
+  assert.equal((await snap(a)).medals.find((m: any) => m.id === one.p_id).goal, 4);
   await go(a, 'delete_medal', { p_id: one.p_id });
   assert.equal((await snap(a)).medals.length, 1);
 });
@@ -294,6 +294,87 @@ test('medals are checked', async () => {
   assert.match((await db.query<any>(`select evidence from app.reports where target = $1`, [a])).rows[0].evidence, /Old Half/);
   await db.query(`delete from app.races where id = 'old'`);
   assert.equal((await snap(a)).medals.length, 1, 'a medal outlives its race');
+});
+const proof = (m: string, o: Record<string, unknown> = {}) => ({ p_medal: m, p_link: 'https://results.example.com/chicago?bib=123', p_name: 'Yara Example', p_born: '1990-06-15', p_bib: '123', p_field: 'w', ...o });
+const reviewer = async (name: string) => { const id = await person(name); await db.query('insert into app.reviewers values ($1)', [id]); return id; };
+const mine = async (u: string, id: string) => (await snap(u)).medals.find((m: any) => m.id === id);
+test('gold needs a result that a reviewer has matched', async () => {
+  const [a, b, rev] = [await person('Yara'), await person('Zed'), await reviewer('Rev')];
+  await befriend(a, b);
+  const m = medal();
+  await go(a, 'save_medal', m);
+  assert.deepEqual((({ rank, goal, verified, waiting }) => ({ rank, goal, verified, waiting }))(await mine(a, m.p_id)), { rank: 2, goal: 3, verified: false, waiting: false });
+  await go(a, 'check_medal', proof(m.p_id));
+  assert.equal((await mine(a, m.p_id)).waiting, true);
+  // Nobody else learns about the check, or anything in it
+  const seen = JSON.stringify([await snap(b), await snap(a)]);
+  for (const secret of ['Yara Example', '1990-06-15', 'results.example.com']) assert.ok(!seen.includes(secret), secret);
+  assert.ok(!('waiting' in find(await snap(b), a).medals[0]) && !('goal' in find(await snap(b), a).medals[0]));
+  for (const u of [a, b]) {
+    await assert.rejects(go(u, 'results_to_check'), /not_allowed/);
+    await assert.rejects(go(u, 'review_medal', { p_medal: m.p_id, p_sent: new Date().toISOString(), p_ok: true, p_note: null }), /not_allowed/);
+  }
+  assert.equal((await snap(b)).me.reviewer, false); assert.equal((await snap(b)).to_check, 0);
+  const s = await snap(rev);
+  assert.equal(s.me.reviewer, true); assert.equal(s.to_check, 1);
+  const [c] = await go(rev, 'results_to_check');
+  assert.deepEqual([c.name, c.age, c.bib, c.secs, c.goal, c.race, c.clash, c.field], ['Yara Example', 35, '123', 11045, 3, 'Chicago Marathon', false, 'w']);
+  assert.ok(!JSON.stringify(c).includes('1990'), 'the reviewer sees an age, not a birth date');
+  // Sent again since the reviewer looked: the old decision no longer counts
+  await go(a, 'check_medal', proof(m.p_id, { p_bib: '124' }));
+  await assert.rejects(go(rev, 'review_medal', { p_medal: m.p_id, p_sent: c.sent, p_ok: true, p_note: null }), /claim_changed/);
+  const [again] = await go(rev, 'results_to_check');
+  await go(rev, 'review_medal', { p_medal: m.p_id, p_sent: again.sent, p_ok: true, p_note: null });
+  const got = find(await snap(b), a).medals[0];
+  assert.deepEqual([got.rank, got.verified], [3, true]);
+  assert.equal((await snap(b)).feed[0].item, 'medal|marathon|3|Chicago Marathon', 'friends hear when it turns gold');
+  const row = (await db.query<any>('select full_name, born, bib from app.claims where medal_id = $1', [m.p_id])).rows[0];
+  assert.deepEqual(row, { full_name: null, born: null, bib: '124' }, 'name and birth date are erased');
+  await assert.rejects(go(a, 'check_medal', proof(m.p_id)), /already_checked/);
+  // Hiding it keeps the gold. A new time, name or date loses it.
+  await go(a, 'save_medal', { ...m, p_shown: false });
+  assert.equal((await mine(a, m.p_id)).rank, 3);
+  await go(a, 'save_medal', { ...m, p_secs: 9000, p_rank: 4 });
+  assert.deepEqual([(await mine(a, m.p_id)).rank, (await mine(a, m.p_id)).verified], [2, false]);
+});
+test('a result that does not match, or is already taken, stays silver', async () => {
+  const [a, b, rev] = [await person('Abe'), await person('Bea'), await reviewer('Ref')];
+  const [one, two] = [medal({ p_on: '2025-04-21', p_name: 'Boston Marathon' }), medal({ p_on: '2025-04-21', p_name: 'Boston' })];
+  await go(a, 'save_medal', one); await go(b, 'save_medal', two);
+  const todo = async (id: string) => (await go(rev, 'results_to_check')).find((x: any) => x.medal === id);
+  const decide = async (id: string, ok: boolean, note: string | null = null) => go(rev, 'review_medal', { p_medal: id, p_sent: (await todo(id)).sent, p_ok: ok, p_note: note });
+  await go(a, 'check_medal', proof(one.p_id, { p_bib: 'A9' }));
+  await decide(one.p_id, false, 'The name doesn’t match');
+  assert.deepEqual((({ rank, note, waiting }) => ({ rank, note, waiting }))(await mine(a, one.p_id)), { rank: 2, note: 'The name doesn’t match', waiting: false });
+  assert.deepEqual((await db.query<any>('select link, full_name, born, bib from app.claims where medal_id = $1', [one.p_id])).rows[0], { link: null, full_name: null, born: null, bib: null });
+  await go(a, 'check_medal', proof(one.p_id, { p_bib: 'A9' })); await go(b, 'check_medal', proof(two.p_id, { p_bib: 'a9', p_link: 'http://www.results.example.com/chicago?bib=123' }));
+  assert.equal((await todo(two.p_id)).clash, true);
+  await decide(one.p_id, true);
+  await assert.rejects(decide(two.p_id, true), /already_claimed/);
+  assert.equal((await mine(b, two.p_id)).rank, 2);
+  // Deleting the medal withdraws the claim
+  await go(b, 'delete_medal', { p_id: two.p_id });
+  assert.equal(await todo(two.p_id), undefined);
+});
+test('result checks are checked themselves', async () => {
+  const [a, b] = [await person('Cat'), await person('Dov')];
+  const gold = medal(), silver = medal({ p_rank: 2 }), ultra = medal({ p_type: 'ultra', p_rank: 1, p_name: 'Hill 100' });
+  for (const m of [gold, silver, ultra]) await go(a, 'save_medal', m);
+  await assert.rejects(go(b, 'check_medal', proof(gold.p_id)), /gone/);
+  await assert.rejects(go(a, 'check_medal', proof(silver.p_id)), /no_check_needed/);
+  for (const p_link of ['results', 'https://results.example.com', 'https://results.example.com/', 'javascript:alert(1)', 'https://x@y.com/a b', 'ftp://a.com/b'])
+    await assert.rejects(go(a, 'check_medal', proof(gold.p_id, { p_link })), /bad_link/, p_link);
+  await assert.rejects(go(a, 'check_medal', proof(gold.p_id, { p_born: '2020-01-01' })), /too_young/);
+  await assert.rejects(go(a, 'check_medal', proof(gold.p_id, { p_bib: ' ' })), /check/);
+  await assert.rejects(call(db, null, 'check_medal', proof(gold.p_id)), /permission denied/);
+  await go(a, 'check_medal', proof(ultra.p_id, { p_field: null, p_bib: 'U1' }));
+  const rev = await reviewer('Jo');
+  const c = (await go(rev, 'results_to_check')).find((x: any) => x.medal === ultra.p_id);
+  await go(rev, 'review_medal', { p_medal: ultra.p_id, p_sent: c.sent, p_ok: true, p_note: null });
+  assert.deepEqual([(await mine(a, ultra.p_id)).rank, (await mine(a, ultra.p_id)).verified], [1, true], 'ultras build up with finishes, so one stays a finisher');
+  await go(a, 'check_medal', proof(gold.p_id));
+  await go(a, 'delete_account');
+  assert.equal((await db.query('select 1 from app.claims where medal_id = any($1)', [`{${gold.p_id},${ultra.p_id}}`])).rows.length, 0, 'gone with the account');
 });
 test('the friends feed and high fives', async () => {
   const [a, b, c, out] = [await person('Pia'), await person('Quin'), await person('Rio'), await person('Sol')];

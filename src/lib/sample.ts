@@ -42,7 +42,7 @@ const GEAR: Record<string, Person['gear']> = {
   ben: { 'marathon|shoes': 'ASICS Metaspeed Sky Tokyo', 'marathon|fuel': 'SiS Beta Fuel' },
   priya: { 'hyrox|shoes': 'HOKA Mach 6' },
 };
-const medal = (type: RaceType, name: string, date: string, secs: number | null, rank: Rank): Medal => ({ id: name + date, type, name, date, secs, rank, shown: true });
+const medal = (type: RaceType, name: string, date: string, secs: number | null, rank: Rank): Medal => ({ id: name + date, type, name, date, secs, rank, shown: true, verified: rank > 2 });
 const MEDALS: Record<string, Medal[]> = {
   theo: [medal('hyrox', 'HYROX Dallas', '2026-11-14', 4131, 3), medal('hyrox', 'HYROX Houston', '2025-11-01', 4705, 2), medal('marathon', 'Chicago Marathon', '2025-10-12', 12890, 2)],
   ben: [medal('marathon', 'New York City Marathon', '2026-11-01', 9742, 4), medal('marathon', 'Boston Marathon', '2026-04-20', 9981, 3), medal('half', 'Brooklyn Half', '2026-05-16', 4702, 4), medal('full', 'Ironman Lake Placid', '2025-07-20', 36120, 3)],

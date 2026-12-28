@@ -32,6 +32,23 @@ delete from auth.users where id = 'PERSON-ID';
 update app.reports set resolved = true where id = 1;
 ```
 
+## Checking gold and elite results
+
+Reviewers get a "Results to check" row in the You tab, with a number on the tab when something is waiting. Make someone a reviewer once they have an account, using the friend code from their You tab:
+
+```sql
+insert into app.reviewers select id from app.profiles where code = 'FRIEND-CODE';
+
+-- Stop someone from reviewing
+delete from app.reviewers where user_id = (select id from app.profiles where code = 'FRIEND-CODE');
+
+-- Take a medal back to silver after a mistake. Deleting the claim first frees the result for its real owner.
+delete from app.claims where medal_id = 'MEDAL-ID';
+update app.medals set rank = least(rank, 2) where id = 'MEDAL-ID';
+```
+
+Only pick people you trust, because they see full names, ages and bib numbers.
+
 ## Changing the race list
 
 Edit `src/lib/races.ts` and run `npm run seed`. On a project that is already live, run the new `0002_seed.sql` again. It updates races in place.

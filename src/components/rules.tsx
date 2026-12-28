@@ -12,9 +12,10 @@ const RULES = [
 ];
 const SEEN = [
   ['Your friends', 'People you said yes to see your first name, home city, all your races, your check-ins, the gear you say you use, and the medals and finish times you choose to show.'],
-  ['Your crew', 'People on the same race see your first name, home city, how committed you are, which sessions you did this week the gear you use for that kind of race, and the medals and finish times you choose to show.'],
+  ['Your crew', 'People on the same race see your first name, home city, how committed you are, which sessions you did this week, the gear you use for that kind of race, and the medals and finish times you choose to show.'],
   ['Everyone else', 'They see your name, city, races and shown medals only if you choose “Everyone” in the You tab. Otherwise you are just a number in the race’s total.'],
-  ['Only you', 'Your packing list, bib numbers, medals you keep to yourself, and whose times you compare with.'],
+  ['Result checks', 'For a gold or elite medal, the people who run Race Crew see the result link, full name, bib number and age on race day you send. Your full name and birth date are erased once it’s decided. Everyone else only sees a verified tick.'],
+  ['Only you', 'Your packing list, bib numbers (unless you send one for a result check), medals you keep to yourself, and whose times you compare with.'],
   ['Your location', 'We never read it. You pick a city yourself.'],
 ];
 

@@ -3,7 +3,8 @@ import type { Act, Division, Level, Medal, Person, Race, RaceType, SentPlan, Sta
 
 /** What the server's snapshot function returns. */
 export type Snapshot = {
-  me: { name: string; home: string; level: Level; open: boolean; code: string } | null;
+  me: { name: string; home: string; level: Level; open: boolean; code: string; reviewer: boolean } | null;
+  to_check: number;
   private: { entries?: Record<string, { bib?: string }>; gear?: Record<string, boolean>; extraGear?: Record<string, string[]>; division?: Division } | null;
   entries: { race: string; stage: Stage; level: Level }[];
   checkins: { race: string; session: number }[];
@@ -57,6 +58,8 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     picks: x.picks,
     medals: x.medals,
     division: x.private?.division ?? '',
+    reviewer: x.me?.reviewer ?? false,
+    toCheck: x.to_check,
   };
 }
 

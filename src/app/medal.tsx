@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { DateField } from '@/components/date-field';
-import { Medal } from '@/components/medals';
+import { checkLine, Medal } from '@/components/medals';
 import { Close } from '@/components/race-bits';
 import { Button, Check, Chips, Field, Row, s, Screen, success, T } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { dateRange, iso, midnight, parse } from '@/lib/dates';
-import { clock, RANKS, rankFor, STANDARDS, tooFast, toSecs } from '@/lib/medals';
+import { canCheck, clock, RANKS, rankFor, STANDARDS, tooFast, toSecs } from '@/lib/medals';
 import { findRace } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { TYPES, type Division, type RaceType } from '@/lib/types';
@@ -27,14 +27,19 @@ export default function MedalForm() {
   const [name, setName] = useState(old?.name ?? race?.name ?? '');
   const [date, setDate] = useState(old?.date ?? race?.start ?? iso(midnight()));
   const [time, setTime] = useState<[string, string, string]>(() => (old?.secs ? (clock(old.secs).split(':') as [string, string, string]) : ['', '', '']));
-  const [division, choose] = useState<Division>(old && old.rank === 1 && old.secs ? '' : state.division);
+  const [division, choose] = useState<Division>(() =>
+    // Opening an old medal must not change what it was compared with.
+    old ? ([state.division, 'm', 'w', ''] as const).find((d) => rankFor(old.type, d, old.secs) === old.goal) ?? '' : state.division);
   const [shown, setShown] = useState(old?.shown ?? true);
   const [busy, setBusy] = useState(false);
 
   const secs = toSecs(time);
   const bad = secs !== null && (Number.isNaN(secs) ? 'Minutes and seconds go up to 59.' : tooFast(type, secs) ? 'That looks too fast for this race. Check the numbers.' : '');
   const good = bad ? null : secs;
-  const rank = rankFor(type, division, good);
+  const goal = rankFor(type, division, good);
+  const same = !!old && old.type === type && old.name === name.trim() && old.date === date && old.secs === good && old.goal === goal;
+  const rank = same && old.verified ? old.rank : goal;
+  const needsCheck = goal > 2 && !(same && (old.verified || old.waiting));
   const cuts = division && STANDARDS[type]?.[division];
   const set = (i: number) => (v: string) => setTime((t) => t.map((x, n) => (n === i ? v.replace(/\D/g, '') : x)) as [string, string, string]);
   const ok = !busy && !!name.trim() && !bad && /^\d{4}-\d\d-\d\d$/.test(date) && parse(date) <= midnight();
@@ -42,11 +47,13 @@ export default function MedalForm() {
   const save = async () => {
     setBusy(true);
     if (division !== state.division) setDivision(division);
-    const sent = await saveMedal({ id: old?.id ?? Crypto.randomUUID(), type, name: name.trim(), date, secs: good, rank, shown, race: race?.id ?? old?.race ?? null });
+    const id = old?.id ?? Crypto.randomUUID();
+    const sent = await saveMedal({ id, type, name: name.trim(), date, secs: good, goal, shown, race: race?.id ?? old?.race ?? null });
     setBusy(false);
     if (!sent) return;
     success();
-    router.back();
+    if (needsCheck && !same) router.replace({ pathname: '/check', params: { id } });
+    else router.back();
   };
   const remove = () => ask('Remove this medal?', 'It leaves your race log and your profile.', [{ text: 'Remove', danger: true, onPress: () => { deleteMedal(old!); router.back(); } }]);
 
@@ -58,7 +65,10 @@ export default function MedalForm() {
       </View>
       <View style={{ alignItems: 'center', gap: 8 }}>
         <Medal type={type} rank={rank} size={120} />
-        <T kind="heading">{RANKS[rank]}</T>
+        <T kind="heading">{RANKS[rank]}{needsCheck ? ', once it’s checked' : ''}</T>
+        {same && !!checkLine(old) && !needsCheck && <T kind="small">{checkLine(old)}</T>}
+        {needsCheck && <T style={{ textAlign: 'center' }}>{same && old.note ? `${checkLine(old)}. ` : ''}We match gold and elite times to the official result. Until then it hangs as silver.</T>}
+        {same && old.verified && <T kind="small" style={{ textAlign: 'center' }}>If you change the race or the time, it needs a new check.</T>}
       </View>
       {race || old?.race ? <T style={{ textAlign: 'center' }}>{name}{race ? `, ${dateRange(race)}` : ''}</T> : (
         <>
@@ -84,9 +94,10 @@ export default function MedalForm() {
             {type === 'hyrox' ? ' These are for racing Open on your own, so pick Don’t compare for doubles, relay or Pro.' : ''} Only you see this choice.
           </T>
         </View>
-      ) : <T kind="small">Courses differ too much to compare times here. 3 finishes make silver and 10 make gold.</T>}
+      ) : <T kind="small">Courses differ too much to compare times here. 3 finishes make silver, and 10 checked finishes make gold.</T>}
+      {same && canCheck(old) && <Button title={old.note ? 'Send my result again' : 'Get my result checked'} onPress={() => router.replace({ pathname: '/check', params: { id: old.id } })} />}
       <Row first title="Show on my profile" sub="Friends, your crews and anyone who can see your profile" left={<Check on={shown} />} checked={shown} onPress={() => setShown(!shown)} />
-      <Button title={old ? 'Save' : 'Hang it up'} disabled={!ok} onPress={() => { save(); }} />
+      <Button quiet={same && canCheck(old)} title={old ? 'Save' : 'Hang it up'} disabled={!ok} onPress={() => { save(); }} />
       {old && <Button quiet title="Remove this medal" onPress={remove} />}
     </Screen>
   );

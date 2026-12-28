@@ -29,6 +29,7 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="you">
         <NativeTabs.Trigger.Label>You</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="person.crop.circle.fill" md="account_circle" />
+        {state.toCheck > 0 && <NativeTabs.Trigger.Badge>{String(state.toCheck)}</NativeTabs.Trigger.Badge>}
       </NativeTabs.Trigger>
     </NativeTabs>
   );

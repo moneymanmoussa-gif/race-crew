@@ -9,7 +9,7 @@ import { arc, declutter, linesFor, pinsFor, project, USA } from '../src/lib/map-
 import { planWeek } from '../src/lib/plan';
 import { RACES } from '../src/lib/races';
 import { demoState } from '../src/lib/sample';
-import { article, best, clock, profileRank, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
+import { article, best, canCheck, clock, hangs, isResultLink, profileRank, readDate, typeDate, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
 import { alsoDid, committed, crewOf, doneThisWeek, friendsOf, ME, nextRace, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
 import { describe, fivesLine, listNames, planMessage } from '../src/lib/social';
 import { EMPTY, TYPES, type Race, type RaceType, type State } from '../src/lib/types';
@@ -168,4 +168,20 @@ test('profiles take the best rank from any kind of race', () => {
   for (const p of me.people) for (const m of p.medals) assert.ok([rankFor(m.type, 'm', m.secs), rankFor(m.type, 'w', m.secs)].includes(m.rank), `${p.name} ${m.name}`);
   const line = describe(me, me.feed.find((f) => f.item.startsWith('medal'))!)!;
   assert.equal(line.title, 'Ben earned an elite medal at New York City Marathon'); assert.match(line.sub, /^2:42:22/);
+});
+
+test('gold waits for a check, and what people type is read safely', () => {
+  assert.deepEqual([1, 2, 3, 4].map((r) => hangs(r as 1)), [1, 2, 2, 2]);
+  const m = { id: 'x', type: 'marathon' as const, name: 'X', date: '2025-01-01', secs: 11000, rank: 2 as const, goal: 3 as const, shown: true, verified: false };
+  assert.ok(canCheck(m)); assert.ok(!canCheck({ ...m, waiting: true })); assert.ok(!canCheck({ ...m, verified: true })); assert.ok(!canCheck({ ...m, goal: 2 }));
+  const ultra = { ...m, type: 'ultra' as const, goal: 1 as const, rank: 1 as const };
+  assert.ok(canCheck(ultra));
+  const ten = Array.from({ length: 10 }, (_, i) => ({ ...ultra, id: String(i) }));
+  assert.equal(typeRank('ultra', ten), 2, 'ten unchecked finishes stay silver');
+  assert.equal(typeRank('ultra', ten.map((x) => ({ ...x, verified: true }))), 3);
+  for (const good of ['https://results.hyrox.com/season-8/?content=detail&idp=1', 'http://timing.co.uk/r#22', ' https://a.com/x ']) assert.ok(isResultLink(good), good);
+  for (const bad of ['hyrox.com/results', 'https://hyrox.com', 'https://hyrox.com/', 'javascript:alert(1)', 'https://a.com/x y', 'https://me@a.com/x']) assert.ok(!isResultLink(bad), bad);
+  assert.equal(typeDate('0307'), '03/07'); assert.equal(typeDate('03/07/1990'), '03/07/1990'); assert.equal(typeDate('03/0'), '03/0'); assert.equal(typeDate('030719901'), '03/07/1990');
+  assert.equal(readDate('03/07/1990'), '1990-03-07');
+  for (const bad of ['02/30/1990', '13/01/1990', '03/07/90', '01/01/2999', '01/01/1800', '']) assert.equal(readDate(bad), '', bad);
 });

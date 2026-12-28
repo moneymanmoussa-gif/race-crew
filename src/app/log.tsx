@@ -38,7 +38,7 @@ export default function Log() {
         </View>
       ))}
       {own && <Button title="Add a race you’ve done" onPress={() => addMedal()} />}
-      <T kind="small">Silver is about the faster half of finishers, gold about the top 10% and elite about the top 1%. Obstacle and ultra courses vary too much for that, so 3 finishes make silver and 10 make gold. Times are what people enter themselves.</T>
+      <T kind="small">Silver is about the faster half of finishers, gold about the top 10% and elite about the top 1%. Obstacle and ultra courses vary too much for that, so 3 finishes make silver and 10 checked finishes make gold. Gold and elite are matched to the official result. Other times are what people enter themselves.</T>
     </Screen>
   );
 }

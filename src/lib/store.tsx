@@ -8,10 +8,11 @@ import { tell } from './ask';
 import { db, explain, LIVE, rpc } from './backend';
 import { monday } from './dates';
 import type { Focus } from './map-model';
+import { hangs } from './medals';
 import { demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, type Snapshot } from './snapshot';
-import { EMPTY, type Division, type Filter, type Level, type Medal, type Race, type RaceType, type Stage, type State } from './types';
+import { EMPTY, type Claim, type Division, type Filter, type Level, type Medal, type Race, type RaceType, type Rank, type Stage, type State } from './types';
 
 const CACHE = 'race-crew/v3/';
 const DEMO_USER = 'demo';
@@ -228,16 +229,27 @@ function useStoreValue() {
         setState((s) => ({ ...s, division }));
         savePrivate();
       },
-      saveMedal: (m: Medal) =>
+      /** `goal` is what the time is worth. What hangs is decided here the same way as on the server. */
+      saveMedal: (m: Omit<Medal, 'rank' | 'verified' | 'waiting' | 'note'> & { goal: Rank }) =>
         act(
           (s) => {
             const old = s.medals.find((x) => x.id === m.id);
-            const next = { ...s, medals: [m, ...s.medals.filter((x) => x.id !== m.id)].sort((a, b) => b.date.localeCompare(a.date)) };
+            const same = old && old.type === m.type && old.name === m.name && old.date === m.date && old.secs === m.secs && old.goal === m.goal;
+            const made: Medal = same ? { ...old, shown: m.shown } : { ...m, rank: hangs(m.goal), verified: false };
+            const next = { ...s, medals: [made, ...s.medals.filter((x) => x.id !== m.id)].sort((a, b) => b.date.localeCompare(a.date)) };
             const clean = old ? log(next, `medal|${old.type}|${old.rank}|${old.name}`) : m.race ? log(next, `race|${m.race}|`) : next;
-            return m.shown ? log(clean, '-', `medal|${m.type}|${m.rank}|${m.name}`) : clean;
+            return m.shown ? log(clean, '-', `medal|${m.type}|${made.rank}|${m.name}`) : clean;
           },
-          () => rpc('save_medal', { p_id: m.id, p_race: m.race ?? null, p_type: m.type, p_name: m.name, p_on: m.date, p_secs: m.secs, p_rank: m.rank, p_shown: m.shown }), true,
+          () => rpc('save_medal', { p_id: m.id, p_race: m.race ?? null, p_type: m.type, p_name: m.name, p_on: m.date, p_secs: m.secs, p_rank: m.goal, p_shown: m.shown }), true,
         ),
+      /** Send a medal to be matched with the official result. These details go to the server only and are not kept on the phone. */
+      checkMedal: (id: string, p: { link: string; name: string; born: string; bib: string; field: Division }) =>
+        act(
+          (s) => ({ ...s, medals: s.medals.map((m) => (m.id === id ? { ...m, waiting: true, note: null } : m)) }),
+          () => rpc('check_medal', { p_medal: id, p_link: p.link, p_name: p.name, p_born: p.born, p_bib: p.bib, p_field: p.field || null }), true,
+        ),
+      reviewMedal: (claim: Claim, ok: boolean, note: string | null) =>
+        send(() => rpc('review_medal', { p_medal: claim.medal, p_sent: claim.sent, p_ok: ok, p_note: note }), now.current.state, true),
       deleteMedal: (m: Medal) =>
         act((s) => ({ ...log(s, `medal|${m.type}|${m.rank}|${m.name}`), medals: s.medals.filter((x) => x.id !== m.id) }), () => rpc('delete_medal', { p_id: m.id }), true),
       addFriend: async (code: string) => {

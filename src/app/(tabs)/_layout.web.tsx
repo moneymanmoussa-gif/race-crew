@@ -13,7 +13,7 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.red, tabBarStyle: { position: 'absolute', height: 62, backgroundColor: c.bg } }}>
       {TABS.map(([name, title, web]) => (
-        <Tabs.Screen key={name} name={name} options={{ title, tabBarBadge: name === 'friends' && waiting ? waiting : undefined, tabBarIcon: ({ color }) => <Icon ios="" web={web} color={String(color)} /> }} />
+        <Tabs.Screen key={name} name={name} options={{ title, tabBarBadge: (name === 'friends' ? waiting : name === 'you' ? state.toCheck : 0) || undefined, tabBarIcon: ({ color }) => <Icon ios="" web={web} color={String(color)} /> }} />
       ))}
     </Tabs>
   );
