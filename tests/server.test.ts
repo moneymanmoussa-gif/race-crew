@@ -44,7 +44,7 @@ test('nobody gets in without signing in, and tables cannot be read directly', as
   await assert.rejects(go(null, 'snapshot', { p_week: WEEK }), /permission denied/);
   await assert.rejects(go(null, 'delete_account'), /permission denied/);
   for (const role of ['anon', 'authenticated'])
-    for (const t of ['profiles', 'entries', 'posts', 'reports', 'private_data', 'races', 'friends', 'plans', 'gear_picks', 'high_fives', 'medals', 'claims', 'reviewers', 'rests', 'nudges', 'extras', 'challenges', 'players', 'wishes'])
+    for (const t of ['profiles', 'entries', 'posts', 'reports', 'private_data', 'races', 'friends', 'plans', 'gear_picks', 'high_fives', 'medals', 'claims', 'reviewers', 'rests', 'nudges', 'extras', 'challenges', 'players', 'wishes', 'comments', 'meets', 'meet_guests'])
       await assert.rejects(db.transaction(async (tx) => { await tx.exec(`set local role ${role}`); await tx.query(`select * from app.${t}`); }), /permission denied/, `${role} ${t}`);
 });
 
@@ -627,4 +627,47 @@ test('good luck messages: friends only, in race week only, and only the racer re
   await go(a, 'set_block', { p_user: d, p_on: true }); assert.deepEqual((await snap(a)).wishes.map((w: any) => w.from), [b]);
   await db.query('update app.races set start_date = current_date - 5 where id = $1', [soon]); assert.equal((await snap(a)).wishes.length, 1, 'still there after the race'); await assert.rejects(wish(b), /not_race_week/);
   await db.query('update app.races set start_date = current_date - 20 where id = $1', [soon]); assert.equal((await snap(a)).wishes.length, 0);
+});
+
+test('comments: friends only, seen by friends in common, and the owner can tidy up', async () => {
+  const [a, b, c, d, x] = [await person('Ana'), await person('Bo'), await person('Cy'), await person('Di'), await person('Xi')]; await befriend(a, b); await befriend(a, c); await befriend(a, d); await befriend(b, d);
+  const extra = randomUUID(), save = (kind: string) => go(a, 'save_extra', { p_id: extra, p_kind: kind, p_day: new Date().toISOString().slice(0, 10), p_meters: 5000, p_secs: 1500, p_feel: 1, p_note: null }); await save('run');
+  let item = `extra|${extra}|run`;
+  const say = async (uid: string | null, text: string, on = a) => { const id = randomUUID(); await go(uid, 'add_comment', { p_id: id, p_owner: on, p_item: item, p_text: text }); return id; };
+  const seen = async (uid: string) => { const f = applySnapshot(EMPTY, await snap(uid), uid).feed.find((q) => q.item === item); return f?.comments.map((q) => q.text); };
+  await assert.rejects(say(x, 'Hi'), /not_friends/); await assert.rejects(say(null, 'Hi'), /permission denied/); await assert.rejects(say(b, 'you cunt'), /blocked_words/); await assert.rejects(say(b, '  '), /check/); await assert.rejects(say(b, 'x'.repeat(241)), /check/);
+  const one = await say(b, 'Flying'); const two = await say(c, 'Wait for me'); const three = await say(a, ' Thanks both ');
+  assert.deepEqual(await seen(a), ['Flying', 'Wait for me', 'Thanks both']); assert.deepEqual(await seen(d), ['Flying', 'Thanks both'], 'Di does not know Cy'); assert.deepEqual(await seen(c), ['Wait for me', 'Thanks both']); assert.equal(await seen(x), undefined);
+  assert.equal(applySnapshot(EMPTY, await snap(a), a).feed.find((q) => q.item === item)!.comments[2].who, ME);
+  await go(a, 'high_five', { p_to: b, p_item: 'x', p_on: true }); await save('ride'); item = `extra|${extra}|ride`; assert.equal((await seen(a))!.length, 3, 'they move along when the kind changes');
+  await go(d, 'delete_comment', { p_id: one }); assert.equal((await seen(a))!.length, 3, 'not theirs to delete'); await go(c, 'delete_comment', { p_id: two }); assert.deepEqual(await seen(a), ['Flying', 'Thanks both']);
+  await go(d, 'report', { p_kind: 'comment', p_target: one, p_reason: 'Rude' }); assert.deepEqual(await seen(d), ['Thanks both'], 'gone for whoever reported it'); assert.equal((await seen(a))!.length, 2);
+  assert.match((await db.query<any>('select evidence from app.reports where target = $1', [one])).rows[0].evidence, /Flying$/); await go(c, 'report', { p_kind: 'person', p_target: a, p_reason: 'Rude' }); assert.match((await db.query<any>("select evidence from app.reports where kind = 'person' and target = $1", [a])).rows[0].evidence, /Thanks both/);
+  for (const u of [a, c]) await go(u, 'report', { p_kind: 'comment', p_target: one, p_reason: 'Rude' }); assert.equal((await db.query<any>('select hidden from app.comments where id = $1', [one])).rows[0].hidden, true, 'three reports hide it');
+  await go(a, 'delete_comment', { p_id: one }); await say(b, 'Sorry'); await go(a, 'set_block', { p_user: b, p_on: true }); assert.deepEqual(await seen(a), ['Thanks both']); assert.deepEqual((await db.query<any>('select body from app.comments where user_id = $1', [b])).rows, []);
+  await say(c, 'Still here'); await go(c, 'remove_friend', { p_user: a }); assert.deepEqual(await seen(a), ['Thanks both']); assert.ok(three);
+  await go(a, 'delete_extra', { p_id: extra }); assert.equal((await db.query<any>('select count(*)::int as n from app.comments where owner = $1', [a])).rows[0].n, 0);
+  item = 'race|hx-phx|1'; for (let i = 0; i < 20; i++) await say(a, `n${i}`); await assert.rejects(say(a, 'one more'), /slow_down/);
+});
+
+test('meetups: only the people asked know where and when', async () => {
+  const [a, b, c, d, x] = [await person('Ana'), await person('Bo'), await person('Cy'), await person('Di'), await person('Xi')]; await befriend(a, b); await befriend(a, c); await befriend(a, d);
+  const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), id = randomUUID();
+  const plan = (uid: string | null, o = {}) => go(uid, 'plan_meet', { p_id: randomUUID(), p_kind: 'run', p_day: day(3), p_time: '08:00', p_place: 'Lake loop', p_note: 'Easy pace', p_to: [b], ...o });
+  await assert.rejects(plan(null), /permission denied/); await assert.rejects(plan(a, { p_to: [x] }), /not_friends/); await assert.rejects(plan(a, { p_to: [] }), /not_friends/); await assert.rejects(plan(a, { p_day: day(-3) }), /bad_meet_day/); await assert.rejects(plan(a, { p_day: day(90) }), /bad_meet_day/);
+  await assert.rejects(plan(a, { p_place: ' ' }), /check/); await assert.rejects(plan(a, { p_note: 'bring your cunt' }), /blocked_words/); await assert.rejects(plan(a, { p_kind: 'nap' }), /check/);
+  await plan(a, { p_id: id, p_to: [b, c] });
+  const meet = async (uid: string) => applySnapshot(EMPTY, await snap(uid), uid).meets[0];
+  const mine = await meet(a); assert.deepEqual([mine.day, mine.time, mine.place, mine.note, mine.host, mine.state, mine.size], [day(3), '08:00', 'Lake loop', 'Easy pace', ME, 1, 1]); assert.deepEqual(mine.asked.sort(), [b, c].sort()); assert.deepEqual(mine.going, [{ id: ME, name: 'Ana' }]);
+  for (const u of [d, x]) assert.ok(!JSON.stringify(await snap(u)).includes('Lake loop'), 'not asked, not told');
+  const answer = (uid: string, yes: boolean) => go(uid, 'answer_meet', { p_id: id, p_yes: yes });
+  assert.deepEqual([(await meet(b)).state, (await meet(b)).asked], [0, []]); await answer(b, true); await answer(c, true); await assert.rejects(answer(d, true), /meet_gone/);
+  const hers = await meet(b); assert.deepEqual([hers.state, hers.size, hers.going.map((g) => g.name)], [1, 3, ['Ana', 'Bo', 'Cy']]); assert.equal(hers.going[1].id, ME);
+  await go(b, 'set_block', { p_user: c, p_on: true }); const less = await meet(b); assert.deepEqual([less.size, less.going.map((g) => g.name)], [3, ['Ana', 'Bo']], 'someone I blocked still counts');
+  await answer(c, false); assert.equal(await meet(c), undefined); assert.equal((await meet(a)).size, 2); await answer(c, true); assert.equal((await meet(c)).state, 1, 'they can change their mind');
+  await go(b, 'cancel_meet', { p_id: id }); assert.ok(await meet(a), 'only the host can call it off');
+  await go(c, 'remove_friend', { p_user: a }); assert.equal((await meet(a)).size, 2); assert.equal(await meet(c), undefined);
+  await go(b, 'report', { p_kind: 'person', p_target: a, p_reason: 'Unsafe' }); assert.match((await db.query<any>("select evidence from app.reports where kind = 'person' and target = $1", [a])).rows[0].evidence, /Lake loop: Easy pace/);
+  await db.query('update app.meets set day = current_date - 3 where id = $1', [id]); assert.equal(await meet(a), undefined); await assert.rejects(answer(b, false), /meet_gone/);
+  await go(a, 'cancel_meet', { p_id: id }); assert.equal((await db.query<any>('select count(*)::int as n from app.meet_guests where meet_id = $1', [id])).rows[0].n, 0);
 });

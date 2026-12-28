@@ -5,11 +5,12 @@ import { useReminders } from '@/lib/remind';
 import { invites } from '@/lib/challenge';
 import { myNudges } from '@/lib/select';
 import { useStore } from '@/lib/store';
+import { meetAsks, newComments } from '@/lib/together';
 
 export default function TabsLayout() {
   const c = useColors();
   const { state } = useStore();
-  const waiting = state.asks.length + state.plans.length + invites(state).length;
+  const waiting = state.asks.length + state.plans.length + invites(state).length + meetAsks(state).length + newComments(state).length;
   const nudges = myNudges(state).length;
   useReminders(state);
   return (

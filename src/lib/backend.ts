@@ -49,6 +49,8 @@ const MESSAGES: [string, string][] = [
   ['race_gone', 'This race is no longer listed.'],
   ['challenge_gone', 'That challenge is over, or no longer there.'],
   ['challenge_full', 'A challenge can have up to 30 people.'],
+  ['bad_meet_day', 'Pick a day in the next two months.'],
+  ['meet_gone', 'That meetup is over, or was called off.'],
   ['too_many', 'You already have six extra workouts on that day.'],
   ['bad_day', 'Pick a day in the last two months.'],
   ['gone', 'That has already been removed.'],

@@ -11,7 +11,8 @@ const RULES = [
   ['Look after each other.', 'Do not push anyone to train through an injury.'],
 ];
 const SEEN = [
-  ['Your friends', 'People you said yes to see you on their map: first name, home city and all your races. They also see your workouts from the last eight weeks, in and outside your plan, with the distance, time, feeling and note if you add them, your week goal, weeks you take off, challenges you’ve won, the gear you say you use, and the medals and finish times you choose to show. A good luck message only goes to the friend you send it to.'],
+  ['Your friends', 'People you said yes to see you on their map: first name, home city and all your races. They also see your workouts from the last eight weeks, in and outside your plan, with the distance, time, feeling and note if you add them, your week goal, weeks you take off, challenges you’ve won, the gear you say you use, and the medals and finish times you choose to show. A good luck message only goes to the friend you send it to. A comment is seen by the person you write to and friends you both have.'],
+  ['A meetup', 'Only the friends you ask see the time, place and note. Everyone going sees each other’s first names.'],
   ['Your crew', 'People on the same race see your first name, home city, how committed you are, which sessions you did this week but not how they went, your week goal, the gear you use for that kind of race, and the medals and finish times you choose to show.'],
   ['A challenge', 'Everyone in a challenge with you sees your first name and your total, even if you’re not friends. They don’t see the workouts behind it.'],
   ['Everyone else', 'You are just a number in the race’s total. They can’t see you on the map or look you up.'],
@@ -29,7 +30,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
         <IconButton ios="xmark" web="close" label="Close" onPress={onClose} />
       </View>
       <Section title="Community rules" rows={RULES} />
-      <T>We do not tolerate abuse. Break these rules and your posts can be removed and your account closed. To report something, tap a person or the dots beside a post. We review reports within 24 hours.</T>
+      <T>We do not tolerate abuse. Break these rules and your posts can be removed and your account closed. To report something, tap a person or the dots beside a post or comment. We review reports within 24 hours.</T>
       <Section title="Who sees what" rows={SEEN} />
       <T>You can delete your account at any time from the You tab. Reports are kept, and a race you added stays, without your name, if other people are on it.</T>
       {!!PRIVACY && <Button quiet title="Read the full privacy policy" onPress={() => { Linking.openURL(PRIVACY).catch(() => {}); }} />}

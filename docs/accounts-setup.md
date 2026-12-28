@@ -2,7 +2,7 @@
 
 ## Done
 
-- **The live database** is the Supabase project `race-crew` (`pcvpsdezmhnqcmkelamo`, US East, free plan). All the files in `supabase/migrations` have been run on it.
+- **The live database** is the Supabase project `race-crew` (`pcvpsdezmhnqcmkelamo`, US East, free plan). The files in `supabase/migrations` up to `0007` have been run on it. **`0008_friends_together.sql` has not yet.** Run it before making an iPhone build, because the app needs it.
 - **iPhone builds use it.** Its address and publishable key are in `eas.json`. Both are safe to ship in the app. Never put a secret key there.
 
 On your own computer the app still runs as a demo with made-up people. To use the live database there, copy `.env.example` to `.env` and fill in the same two values.
@@ -24,6 +24,10 @@ select id, kind, target, evidence, reason, created_at from app.reports where not
 -- Hide a post or an added race (three reports from different people do this automatically)
 update app.posts set hidden = true where id = 'POST-ID';
 update app.races set hidden = true where id = 'RACE-ID' and added;
+
+-- Hide a comment, or remove a meetup (three reports hide a comment automatically)
+update app.comments set hidden = true where id = 'COMMENT-ID';
+delete from app.meets where host = 'PERSON-ID';
 
 -- Remove a good luck message
 delete from app.wishes where from_user = 'PERSON-ID';

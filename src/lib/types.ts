@@ -109,7 +109,21 @@ export type Medal = {
 export type Division = '' | 'm' | 'w';
 
 /** Something a friend did. `item` is race|id|stage, done|race|week|session, gear|type|slot|item or medal|type|rank|name, extra|id|kind or win|id|measure|score. */
-export type Act = { who: string; item: string; at: string; fives: string[]; log?: Workout | null };
+export type Act = { who: string; item: string; at: string; fives: string[]; comments: Comment[]; log?: Workout | null };
+/** Written under something in the feed */
+export type Comment = { id: string; who: string; text: string; at: string };
+
+/** Training together at a set time and place. `time` is HH:MM, local to the place. */
+export type Meet = {
+  id: string; kind: ExtraKind; day: string; time: string; place: string; note: string | null; host: string;
+  /** 0 I am asked, 1 I am going */
+  state: 0 | 1;
+  /** Everyone going, with anyone I cannot see */
+  size: number;
+  going: { id: string; name: string }[];
+  /** When I host: who has not answered */
+  asked: string[];
+};
 /** A training plan a friend sent me */
 export type SentPlan = { from: string; race: string; level: Level };
 
@@ -153,6 +167,9 @@ export type State = {
   /** Plans I sent */
   sent: { to: string; race: string }[];
   feed: Act[];
+  /** The last comment I have seen under something in the feed, by who and item. Kept on the phone. */
+  read: Record<string, string>;
+  meets: Meet[];
   /** What I use. Same keys as Person.gear */
   picks: Record<string, string>;
   medals: Medal[];
@@ -208,6 +225,8 @@ export const EMPTY: State = {
   plans: [],
   sent: [],
   feed: [],
+  read: {},
+  meets: [],
   picks: {},
   medals: [],
   division: '',

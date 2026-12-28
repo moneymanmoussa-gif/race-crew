@@ -1,5 +1,5 @@
 import { ME, weekKey } from './select';
-import type { Act, Challenge, Division, Entry, Extra, Level, Medal, Nudge, Nudged, Person, Race, RaceType, SentPlan, State, Wish, Workout } from './types';
+import type { Act, Challenge, Division, Entry, Extra, Level, Medal, Meet, Nudge, Nudged, Person, Race, RaceType, SentPlan, State, Wish, Workout } from './types';
 
 /** What the server's snapshot function returns. */
 export type Snapshot = {
@@ -25,18 +25,21 @@ export type Snapshot = {
   plans: SentPlan[];
   sent: State['sent'];
   feed: Act[];
+  meets: Meet[];
   posts: { id: string; race: string; who: string; text: string; at: string }[];
   races: { id: string; type: RaceType; name: string; label: string; city: string; start: string; lat: number; lon: number; mine: boolean }[];
   counts: Record<string, number>;
   blocked: { id: string; name: string }[];
 };
 
+export const threadKey = (a: { who: string; item: string }) => `${a.who} ${a.item}`;
 export const cheerKey = (person: string, race: string, now?: Date) => `${person}|${weekKey(race, now)}`;
 
 /** Replace what we show with what the server says. */
 export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): State {
   const mine: State['mine'] = {};
   for (const e of x.entries) mine[e.race] = { stage: e.stage, level: e.level, goal: e.goal, bib: x.private?.entries?.[e.race]?.bib ?? '' };
+  const me = (id: string) => (id === uid ? ME : id);
   const done: State['done'] = {}, logs: State['logs'] = {};
   for (const c of x.checkins) {
     (done[`${c.race}|${c.week}`] ??= []).push(c.session);
@@ -68,7 +71,9 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     asked: x.asked,
     plans: x.plans,
     sent: x.sent,
-    feed: x.feed.map((f) => ({ ...f, who: f.who === uid ? ME : f.who, fives: f.fives.map((id) => (id === uid ? ME : id)) })),
+    feed: x.feed.map((f) => ({ ...f, who: me(f.who), fives: f.fives.map(me), comments: f.comments.map((k) => ({ ...k, who: me(k.who) })) })),
+    read: Object.fromEntries(x.feed.flatMap((f) => { const k = threadKey({ who: me(f.who), item: f.item }); return s.read[k] ? [[k, s.read[k]]] : []; })),
+    meets: x.meets.map((m) => ({ ...m, host: me(m.host), going: m.going.map((g) => ({ ...g, id: me(g.id) })) })),
     picks: x.picks,
     medals: x.medals,
     division: x.private?.division ?? '',

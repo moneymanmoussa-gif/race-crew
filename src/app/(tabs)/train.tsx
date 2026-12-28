@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { openPerson, WeekRow } from '@/components/friend-bits';
 import { NoRace } from '@/components/no-race';
+import { TodaysMeets } from '@/components/meet-bits';
 import { MyRaceCards } from '@/components/race-week';
 import { DoneRow, GoalBar, GoalPicker, NudgeButton, NudgeCard, openExtra, openSession, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
 import { Button, Chips, FIXED, s, Screen, T, useColors } from '@/components/ui';
@@ -95,6 +96,7 @@ export default function TrainScreen() {
       }>
       {chooser}
       <MyRaceCards />
+      <TodaysMeets />
       {myNudges(state).map((n) => <NudgeCard key={n.from} nudge={n} />)}
 
       {resting ? (

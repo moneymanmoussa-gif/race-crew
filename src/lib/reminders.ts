@@ -1,6 +1,7 @@
-import { daysTo, iso, midnight, monday } from './dates';
+import { daysTo, iso, midnight, monday, parse } from './dates';
 import { planWeek, sessionDate } from './plan';
 import { doneThisWeek, levelOn, me, packed, progress, training, weekKey } from './select';
+import { hour, meetTitle, myMeets } from './together';
 import type { State } from './types';
 
 export type Reminder = { at: Date; title: string; body: string };
@@ -9,6 +10,12 @@ export type Reminder = { at: Date; title: string; body: string };
 export function remindersFor(s: State, now = new Date()): Reminder[] {
   if (s.remind === null) return [];
   const out: Reminder[] = [];
+  // An hour before training with friends
+  for (const m of myMeets(s, now)) {
+    const [h, min] = m.time.split(':').map(Number), at = parse(m.day);
+    at.setHours(h - 1, min);
+    if (at > now && +at < +now + 14 * 864e5) out.push({ at, title: `${meetTitle(m)} at ${hour(m.time)}`, body: [m.place, m.note].filter(Boolean).join('. ') });
+  }
   for (let i = 0; i < 14; i++) {
     const day = midnight(now);
     day.setDate(day.getDate() + i);

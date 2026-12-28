@@ -1,7 +1,7 @@
 import { iso, monday, parse } from './dates';
 import { planWeek } from './plan';
 import { RACES } from './races';
-import { EMPTY, type Act, type Challenge, type Extra, type ExtraKind, type Level, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
+import { EMPTY, type Act, type Challenge, type Extra, type ExtraKind, type Level, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
 
 // Made-up people for the demo, which is what runs when no server is set up. The real app never shows them.
 
@@ -120,6 +120,17 @@ const POSTS: (Omit<Post, 'at'> & { hours: number })[] = [
   {"id":"ob-atl1","race":"ob-atl","who":"grace","text":"Is anyone doing the 21K or are we all on the 10K?","hours":24},
 ];
 
+const SAID: Record<string, [who: string, hoursAgo: number, text: string][]> = {
+  'theo done|hx-phx': [['maya', 1.5, 'It hates everyone. See you Saturday?'], ['theo', 1, 'I’m in. Coffee after.']],
+  'ben medal|marathon': [['nina', 2, 'Unreal. How are the legs?']],
+};
+const saidOn = (who: string, item: string) => Object.entries(SAID).filter(([k]) => `${who} ${item}`.startsWith(k)).flatMap(([k, list]) => list.map(([by, h, text], i) => ({ id: `${k}${i}`, who: by, text, at: ago(h).toISOString() })));
+/** The next Saturday that is not today */
+const saturday = () => { const d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); return iso(d); };
+const MEETS: Meet[] = [
+  { id: 'demo-meet', kind: 'run', day: saturday(), time: '08:00', place: 'Liberty Park, south gate', note: 'Easy pace, coffee after.', host: 'maya', state: 0, size: 2, going: [{ id: 'maya', name: 'Maya R.' }, { id: 'theo', name: 'Theo K.' }], asked: [] },
+];
+
 const seat = (id: string, score: number) => ({ id, name: RAW.find((p) => p.id === id)?.name ?? '', score, won: false });
 const CHALLENGES: Challenge[] = [
   { id: 'demo-most', measure: 'sessions', starts: monday(), weeks: 2, done: false, state: 1, from: 'theo', size: 4, asked: [], board: [seat('theo', 5), seat('maya', 3), seat('sofia', 4), seat('me', 0)] },
@@ -135,9 +146,10 @@ export const demoState = (): State => ({
   challenges: CHALLENGES,
   asks: [{ id: 'priya', name: 'Priya S.', home: 'Dallas' }],
   plans: [{ from: 'sofia', race: 'hx-san', level: 1 }],
+  meets: MEETS,
   feed: FEED.map(({ who, hours, item, fives }): Act => {
     const week = monday(ago(hours)), it = item(week);
-    return { who, item: it, at: ago(hours).toISOString(), fives, log: EXTRAS[who]?.find((x) => it.startsWith(`extra|${x.id}|`))?.log ?? logsOf(who, week)[it.slice(5)] ?? null };
+    return { who, item: it, at: ago(hours).toISOString(), fives, comments: saidOn(who, it), log: EXTRAS[who]?.find((x) => it.startsWith(`extra|${x.id}|`))?.log ?? logsOf(who, week)[it.slice(5)] ?? null };
   }),
   posts: POSTS.map(({ hours, ...p }) => ({ ...p, at: ago(hours).toISOString() })),
 });

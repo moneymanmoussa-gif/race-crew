@@ -12,11 +12,11 @@ import { hangs } from './medals';
 import { allowReminders, clearReminders } from './remind';
 import { demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
-import { applySnapshot, cheerKey, privatePart, type Snapshot } from './snapshot';
-import { EMPTY, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Level, type Medal, type Race, type RaceType, type Rank, type Stage, type State, type Units, type Workout } from './types';
+import { applySnapshot, cheerKey, privatePart, threadKey, type Snapshot } from './snapshot';
+import { EMPTY, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Stage, type State, type Units, type Workout } from './types';
 import { isEmpty } from './workout';
 
-const CACHE = 'race-crew/v6/';
+const CACHE = 'race-crew/v7/';
 const DEMO_USER = 'demo';
 const blank = () => (LIVE ? EMPTY : demoState());
 
@@ -24,10 +24,13 @@ const blank = () => (LIVE ? EMPTY : demoState());
 const log = (s: State, prefix: string, item?: string, w?: Workout): State => ({
   ...s,
   feed: [
-    ...(item ? [{ who: ME, item, at: new Date().toISOString(), fives: [], log: w }] : []),
+    ...(item ? [{ who: ME, item, at: new Date().toISOString(), fives: [], comments: [], log: w }] : []),
     ...s.feed.filter((f) => f.who !== ME || !f.item.startsWith(prefix)),
   ],
 });
+
+/** The feed with nothing someone did or wrote */
+const without = (s: State, id: string) => s.feed.filter((f) => f.who !== id).map((f) => ({ ...f, comments: f.comments.filter((k) => k.who !== id) }));
 
 type Profile = { name: string; home: string; level: Level };
 
@@ -259,9 +262,9 @@ function useStoreValue() {
         );
         return { id, sent };
       },
-      report: async (kind: 'post' | 'person' | 'race', target: string, reason: string) => {
+      report: async (kind: 'post' | 'person' | 'race' | 'comment', target: string, reason: string) => {
         const ok = await act(
-          (s) => (kind === 'post' ? { ...s, posts: s.posts.filter((p) => p.id !== target) } : s),
+          (s) => (kind === 'post' ? { ...s, posts: s.posts.filter((p) => p.id !== target) } : kind === 'comment' ? { ...s, feed: s.feed.map((f) => ({ ...f, comments: f.comments.filter((k) => k.id !== target) })) } : s),
           () => rpc('report', { p_kind: kind, p_target: target, p_reason: reason }), true,
         );
         if (ok) tell('Thanks for telling us', 'We review reports within 24 hours.');
@@ -269,7 +272,7 @@ function useStoreValue() {
       setBlock: (id: string, name: string, on: boolean) =>
         act(
           (s) => on
-            ? { ...s, people: s.people.filter((p) => p.id !== id), asks: s.asks.filter((p) => p.id !== id), plans: s.plans.filter((p) => p.from !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: s.feed.filter((f) => f.who !== id), posts: s.posts.filter((p) => p.who !== id), blocked: [...s.blocked, { id, name }] }
+            ? { ...s, people: s.people.filter((p) => p.id !== id), asks: s.asks.filter((p) => p.id !== id), plans: s.plans.filter((p) => p.from !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: without(s, id), meets: s.meets.filter((m) => m.host !== id), wishes: s.wishes.filter((w) => w.from !== id), posts: s.posts.filter((p) => p.who !== id), blocked: [...s.blocked, { id, name }] }
             : { ...s, blocked: s.blocked.filter((b) => b.id !== id) },
           () => rpc('set_block', { p_user: id, p_on: on }), true,
         ),
@@ -330,7 +333,7 @@ function useStoreValue() {
         ),
       removeFriend: (id: string) =>
         act(
-          (s) => ({ ...s, people: s.people.map((p) => (p.id === id ? { ...p, friend: false } : p)), plans: s.plans.filter((p) => p.from !== id), sent: s.sent.filter((p) => p.to !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: s.feed.filter((f) => f.who !== id) }),
+          (s) => ({ ...s, people: s.people.map((p) => (p.id === id ? { ...p, friend: false } : p)), plans: s.plans.filter((p) => p.from !== id), sent: s.sent.filter((p) => p.to !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: without(s, id), meets: s.meets.filter((m) => m.host !== id) }),
           () => rpc('remove_friend', { p_user: id }), true,
         ),
       sendPlan: (race: string, to: string[]) =>
@@ -348,6 +351,33 @@ function useStoreValue() {
           },
           () => rpc('answer_plan', { p_from: from, p_race: race, p_yes: yes }), true,
         ),
+      comment: (who: string, item: string, text: string) => {
+        const id = Crypto.randomUUID();
+        return act(
+          (s) => ({ ...s, feed: s.feed.map((f) => (f.who === who && f.item === item ? { ...f, comments: [...f.comments, { id, who: ME, text, at: new Date().toISOString() }] } : f)) }),
+          () => rpc('add_comment', { p_id: id, p_owner: who === ME ? now.current.uid : who, p_item: item, p_text: text }), true,
+        );
+      },
+      deleteComment: (id: string) => act((s) => ({ ...s, feed: s.feed.map((f) => ({ ...f, comments: f.comments.filter((k) => k.id !== id) })) }), () => rpc('delete_comment', { p_id: id })),
+      /** I have seen everything under this so far. */
+      markRead: (who: string, item: string) =>
+        setState((s) => {
+          const key = threadKey({ who, item }), last = s.feed.find((f) => f.who === who && f.item === item)?.comments.at(-1)?.at;
+          return last && s.read[key] !== last ? { ...s, read: { ...s.read, [key]: last } } : s;
+        }),
+      planMeet: (m: Pick<Meet, 'kind' | 'day' | 'time' | 'place' | 'note'>, to: string[]) => {
+        const id = Crypto.randomUUID();
+        return act(
+          (s) => ({ ...s, meets: [...s.meets, { ...m, id, host: ME, state: 1 as const, size: 1, going: [{ id: ME, name: s.name }], asked: to }].sort((a, b) => `${a.day}${a.time}`.localeCompare(`${b.day}${b.time}`)) }),
+          () => rpc('plan_meet', { p_id: id, p_kind: m.kind, p_day: m.day, p_time: m.time, p_place: m.place, p_note: m.note, p_to: to }), true,
+        );
+      },
+      answerMeet: (id: string, yes: boolean) =>
+        act(
+          (s) => ({ ...s, meets: s.meets.flatMap((m) => (m.id !== id ? [m] : yes ? [{ ...m, state: 1 as const, size: m.size + 1, going: [...m.going, { id: ME, name: s.name }] }] : [])) }),
+          () => rpc('answer_meet', { p_id: id, p_yes: yes }), true,
+        ),
+      cancelMeet: (id: string) => act((s) => ({ ...s, meets: s.meets.filter((m) => m.id !== id) }), () => rpc('cancel_meet', { p_id: id })),
       highFive: (who: string, item: string) => {
         const on = !now.current.state.feed.some((f) => f.who === who && f.item === item && f.fives.includes(ME));
         return act(

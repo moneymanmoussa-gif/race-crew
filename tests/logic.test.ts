@@ -16,7 +16,8 @@ import { remindersFor } from '../src/lib/reminders';
 import { friendsRacing, inRaceWeek, justRaced, myRaceWeek, packed, raceWhen, workouts, allPeople, alsoDid, committed, crewOf, doneThisWeek, extrasThisWeek, friendsOf, headcount, hitGoal, lastWeeks, listNames, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
 import { endOf, invites, isOver, MEASURES, myChallenges, myScore, nextMonday, scoreText, standings, status } from '../src/lib/challenge';
 import { describe, fivesLine, NUDGES, nudgeWorked, planMessage } from '../src/lib/social';
-import { EMPTY, TYPES, type Challenge, type Race, type RaceType, type State } from '../src/lib/types';
+import { goingLine, hour, meetAsks, meetWaiting, myMeets, newComment, newComments, when } from '../src/lib/together';
+import { EMPTY, TYPES, type Act, type Challenge, type Meet, type Race, type RaceType, type State } from '../src/lib/types';
 
 const NOW = new Date(2026, 11, 25, 15, 30);
 const race = (o: Partial<Race> = {}): Race => ({ ...RACES[0], start: '2027-01-10', end: '', ...o });
@@ -141,8 +142,8 @@ test('the feed reads well', () => {
   assert.equal(lines[0].title, 'Theo did Stations for 45 min');
   assert.equal(lines[2].title, 'Maya committed to Zion Half Marathon');
   assert.equal(lines[4].title, 'Sofia uses Saucony Endorphin Pro 5');
-  assert.equal(describe(me, { who: ME, item: 'gear|hyrox|shoes|A | B', at: new Date().toISOString(), fives: [] })!.title, 'You use A | B');
-  assert.equal(describe(me, { who: 'theo', item: 'race|gone|1', at: new Date().toISOString(), fives: [] }), null);
+  assert.equal(describe(me, { who: ME, item: 'gear|hyrox|shoes|A | B', at: new Date().toISOString(), fives: [], comments: [] })!.title, 'You use A | B');
+  assert.equal(describe(me, { who: 'theo', item: 'race|gone|1', at: new Date().toISOString(), fives: [], comments: [] }), null);
   assert.equal(fivesLine(me, { ...me.feed[0], fives: ['maya', ME] }), 'High five from Maya and you');
   assert.equal(listNames(['A', 'B', 'C', 'D']), 'A, B and 2 more');
   assert.equal(usedBy(me, 'hyrox', 'shoes')[0][0], 'Saucony Endorphin Pro 5');
@@ -325,7 +326,7 @@ test('extra workouts: words, lists and totals', () => {
   assert.equal(headline('Maya', EXTRAS.gym, w, 'mi'), 'Maya did a gym session for 40 min');
   const ben = describe(me, DEMO.feed.find((f) => f.item.startsWith('extra|ben'))!)!;
   assert.equal(ben.title, 'Ben swam 2,000 yards in 35 min'); assert.match(ben.sub, /^Felt easy · /); assert.match(ben.note!, /pool/);
-  assert.equal(describe(me, { who: 'ben', item: 'extra|x|run', at: new Date().toISOString(), fives: [], log: null }), null);
+  assert.equal(describe(me, { who: 'ben', item: 'extra|x|run', at: new Date().toISOString(), fives: [], comments: [], log: null }), null);
   const now = new Date(2026, 11, 30), s: State = { ...me, done: { 'hx-phx|2026-12-28': [0, 1] }, logs: {}, extras: [
     { id: 'a', kind: 'run', day: '2026-12-29', log: { meters: 5000, secs: 1500, feel: null, note: null } }, { id: 'b', kind: 'gym', day: '2026-12-27', log: w } ] };
   assert.deepEqual(workouts(s, self(s)).map((x) => [x.title, x.week, x.day]), [['Race-pace runs', '2026-12-28', '2026-12-30'], ['Run', '2026-12-28', '2026-12-29'], ['Strength', '2026-12-28', '2026-12-28'], ['Gym session', '2026-12-21', '2026-12-27']]);
@@ -352,7 +353,7 @@ test('challenges: scores, places and status', () => {
   assert.deepEqual([scoreText('sessions', 1, 'mi'), scoreText('sessions', 0, 'mi'), scoreText('miles', 8047, 'mi'), scoreText('miles', 0, 'km'), scoreText('time', 0, 'mi'), scoreText('time', 5400, 'mi')], ['1 workout', '0 workouts', '5 miles', '0 km', '0 min', '1 h 30 min']);
   assert.equal(MEASURES.miles.name('km'), 'Most km run');
   assert.equal(myChallenges(me).length, 1); assert.deepEqual(invites(me).map((c) => c.from), ['nina']);
-  assert.equal(describe(me, { who: 'theo', item: 'win|id|miles|32187', at: new Date().toISOString(), fives: [] })!.sub, 'Most miles run · 20 miles · just now');
+  assert.equal(describe(me, { who: 'theo', item: 'win|id|miles|32187', at: new Date().toISOString(), fives: [], comments: [] })!.sub, 'Most miles run · 20 miles · just now');
 });
 
 test('race week: who is racing, when, and what is left to pack', () => {
@@ -368,4 +369,34 @@ test('race week: who is racing, when, and what is left to pack', () => {
   const [zero, all] = packed(me, phx); assert.equal(zero, 0); const first = GEAR.hyrox[0].name; const s: State = { ...me, remind: 7, gear: { [`hx-phx|${first}`]: true } }; assert.deepEqual(packed(s, phx), [1, all]);
   const eve = remindersFor(s, at(-1, 12)); assert.deepEqual(eve.map((r) => [r.title, r.at.getHours()]), [['Race day tomorrow', 18], ['Race day', 7]]); assert.match(eve[0].body, new RegExp(`${all - 1} things left`));
   assert.match(remindersFor({ ...s, gear: Object.fromEntries(GEAR.hyrox.map((g) => [`hx-phx|${g.name}`, true])) }, at(-1, 12))[0].body, /Everything is packed/);
+});
+
+test('comments: what is new to me, and what I have seen', () => {
+  const act = (o: Partial<Act> = {}): Act => ({ who: ME, item: 'race|hx-phx|1', at: '2026-12-25T10:00:00Z', fives: [], comments: [], ...o });
+  const say = (who: string, h: number, text = 'Nice') => ({ id: `${who}${h}`, who, text, at: `2026-12-25T${h}:00:00.5+00:00` });
+  const s: State = { ...me, people: DEMO.people };
+  assert.equal(newComment(s, act()), null);
+  assert.equal(newComment(s, act({ comments: [say('maya', 11)] }))?.who, 'maya');
+  assert.equal(newComment(s, act({ comments: [say('maya', 11), say(ME, 12)] })), null, 'I have answered');
+  assert.equal(newComment(s, act({ comments: [say('maya', 11), say(ME, 12), say('theo', 13)] }))?.who, 'theo');
+  assert.equal(newComment(s, act({ who: 'maya', comments: [say('theo', 11)] })), null, 'not my conversation');
+  assert.equal(newComment(s, act({ who: 'maya', comments: [say(ME, 11), say('maya', 12)] }))?.who, 'maya', 'they wrote back');
+  assert.equal(newComment(s, act({ comments: [say('stranger', 11)] })), null, 'someone I cannot see');
+  const seen = { ...s, read: { [`${ME} race|hx-phx|1`]: say('maya', 11).at } };
+  assert.equal(newComment(seen, act({ comments: [say('maya', 11)] })), null); assert.ok(newComment(seen, act({ comments: [say('maya', 11), say('theo', 12)] })));
+  assert.equal(newComments({ ...s, feed: [act({ comments: [say('maya', 11)] }), act({ who: 'maya' })] }).length, 1);
+  assert.equal(DEMO.feed.reduce((n, f) => n + f.comments.length, 0), 3, 'the demo has some');
+});
+
+test('meetups: words, order and reminders', () => {
+  const m = (o: Partial<Meet> = {}): Meet => ({ id: 'x', kind: 'run', day: '2026-12-27', time: '08:05', place: 'Lake loop', note: null, host: 'maya', state: 1, size: 2, going: [{ id: 'maya', name: 'Maya R.' }, { id: ME, name: 'Alex' }], asked: [], ...o });
+  assert.deepEqual(['00:00', '08:05', '12:30', '23:59'].map(hour), ['12:00 am', '8:05 am', '12:30 pm', '11:59 pm']);
+  assert.deepEqual(['2026-12-25', '2026-12-26', '2026-12-27'].map((day) => when(m({ day }), NOW)), ['Today at 8:05 am', 'Tomorrow at 8:05 am', 'Sun, Dec 27 at 8:05 am']);
+  assert.equal(goingLine(m()), 'Maya and you are going'); assert.equal(goingLine(m({ size: 4 })), 'Maya, 2 more and you are going');
+  assert.equal(goingLine(m({ host: ME, size: 1, going: [{ id: ME, name: 'Alex' }] })), 'Just you so far'); assert.equal(goingLine(m({ size: 1, going: [{ id: 'maya', name: 'Maya R.' }] })), 'Maya is going');
+  assert.equal(meetWaiting(me, m({ asked: ['theo', 'maya'] })), 'Waiting for Maya and Theo'); assert.equal(meetWaiting(me, m()), '');
+  const s: State = { ...me, mine: {}, meets: [m({ id: 'old', day: '2026-12-24' }), m({ id: 'today', day: '2026-12-25', time: '16:00' }), m(), m({ id: 'ask', state: 0 })] };
+  assert.deepEqual(myMeets(s, NOW).map((x) => x.id), ['today', 'x']); assert.deepEqual(meetAsks(s, NOW).map((x) => x.id), ['ask']); assert.deepEqual(meetAsks({ ...s, people: [] }, NOW), []);
+  assert.deepEqual(remindersFor({ ...s, remind: 7 }, NOW).map((r) => [r.title, r.at.getDate(), r.at.getHours(), r.at.getMinutes(), r.body]), [['Run at 8:05 am', 27, 7, 5, 'Lake loop']], 'an hour before, and not when that has passed'); assert.deepEqual(remindersFor(s, NOW), []);
+  const day = DEMO.meets[0].day.split('-').map(Number); assert.equal(new Date(day[0], day[1] - 1, day[2]).getDay(), 6);
 });

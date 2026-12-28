@@ -15,10 +15,10 @@ import { EXTRA_CHIPS } from '@/lib/workout';
 
 /** Add a workout that is not in the plan, or change one. */
 export default function ExtraForm() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, kind: asked } = useLocalSearchParams<{ id?: string; kind?: ExtraKind }>();
   const { state, saveExtra, deleteExtra } = useStore();
   const [old] = useState(() => state.extras.find((x) => x.id === id));
-  const [kind, setKind] = useState<ExtraKind>(old?.kind ?? 'run');
+  const [kind, setKind] = useState<ExtraKind>(old?.kind ?? asked ?? 'run');
   const [day, setDay] = useState(old?.day ?? iso(midnight()));
   // The server takes the last two months.
   const first = midnight();

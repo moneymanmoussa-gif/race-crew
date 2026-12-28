@@ -3,11 +3,13 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { LIVE } from '@/lib/backend';
-import { extrasThisWeek, findPerson, friendsOf, hitGoal, me, ME, nextRace, nudgeRace, weekOf } from '@/lib/select';
+import { extrasThisWeek, findPerson, firstName, friendsOf, hitGoal, me, ME, nextRace, nudgeRace, weekOf } from '@/lib/select';
 import { describe, nudgeWorked } from '@/lib/social';
 import { useStore } from '@/lib/store';
+import { newComments } from '@/lib/together';
 import { Challenges, Invites } from './challenge-bits';
-import { ActRow, AskCard, openPerson, PlanCard, WeekRow } from './friend-bits';
+import { ActRow, AskCard, openPerson, openTalk, PlanCard, WeekRow } from './friend-bits';
+import { MeetAsks, Meets } from './meet-bits';
 import { SampleNote } from './race-bits';
 import { MyRaceCards, RacingFriends } from './race-week';
 import { NudgeButton } from './training';
@@ -22,6 +24,7 @@ export function FriendsView({ top }: { top: ReactNode }) {
   const hits = board.filter((x) => x.hit).length;
   const next = nextRace(state);
   const worked = state.nudged.flatMap((n) => { const text = nudgeWorked(state, n), who = findPerson(state, n.to); return text && who ? [{ text, who }] : []; });
+  const talk = newComments(state).flatMap(({ act, comment }) => { const text = describe(state, act), who = findPerson(state, comment.who); return text && who ? [{ act, comment, text, who }] : []; });
   const feed = state.feed.filter((a) => describe(state, a)).slice(0, 25);
 
   return (
@@ -42,7 +45,14 @@ export function FriendsView({ top }: { top: ReactNode }) {
       {top}
       {state.asks.map((a) => <AskCard key={a.id} ask={a} />)}
       {state.plans.map((p) => <PlanCard key={p.from + p.race} plan={p} />)}
+      <MeetAsks />
       <Invites />
+      {!!talk.length && (
+        <View>
+          <T kind="heading">New comments</T>
+          {talk.map(({ act, comment, text, who }, i) => <Row key={comment.id} first={!i} title={`${firstName(who)}: ${comment.text}`} sub={text.title} left={<Avatar person={who} />} onPress={() => openTalk(act)} />)}
+        </View>
+      )}
       <MyRaceCards />
       <RacingFriends />
       {friends.length ? (
@@ -60,6 +70,7 @@ export function FriendsView({ top }: { top: ReactNode }) {
           <Button title="Add your first friend" onPress={() => router.push('/add-friend')} />
         </View>
       )}
+      {!!friends.length && <Meets />}
       {(!!friends.length || !!state.challenges.length) && <Challenges />}
       {!!friends.length && next && (
         <Button quiet title={`Send my ${next.label} plan to friends`} onPress={() => router.push({ pathname: '/send-plan', params: { race: next.id } })} />

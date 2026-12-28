@@ -1,4 +1,4 @@
--- Workouts outside the plan, and challenges between friends.
+-- Workouts outside the plan, challenges, good luck messages, comments and meetups. All between friends.
 
 -- A run, ride, swim or gym session that is not in the plan. Friends see it, the race crew does not.
 create table app.extras (
@@ -48,6 +48,59 @@ alter table app.extras enable row level security;
 alter table app.challenges enable row level security;
 alter table app.players enable row level security;
 
+-- One good luck message per friend per race. Only the person racing sees it.
+create table app.wishes (
+  from_user uuid not null references app.profiles (id) on delete cascade,
+  to_user uuid not null references app.profiles (id) on delete cascade,
+  race_id text not null references app.races (id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 140),
+  created_at timestamptz not null default now(),
+  primary key (from_user, to_user, race_id)
+);
+create index on app.wishes (to_user);
+create index on app.wishes (race_id);
+alter table app.wishes enable row level security;
+
+-- What friends write under something in the feed. `owner` did it, and `item` names it the way high fives do.
+create table app.comments (
+  id uuid primary key,
+  owner uuid not null references app.profiles (id) on delete cascade,
+  item text not null check (char_length(item) between 1 and 120),
+  user_id uuid not null references app.profiles (id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 240),
+  hidden boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index on app.comments (owner, item, created_at desc);
+create index on app.comments (user_id, created_at desc);
+alter table app.comments enable row level security;
+
+-- Training together at a set time and place. The time is the local time there.
+create table app.meets (
+  id uuid primary key,
+  host uuid not null references app.profiles (id) on delete cascade,
+  kind text not null check (kind in ('run', 'ride', 'swim', 'gym')),
+  day date not null,
+  at time not null,
+  place text not null check (char_length(place) between 1 and 60),
+  note text check (char_length(note) between 1 and 140),
+  created_at timestamptz not null default now()
+);
+create index on app.meets (host, created_at desc);
+create table app.meet_guests (
+  meet_id uuid not null references app.meets (id) on delete cascade,
+  user_id uuid not null references app.profiles (id) on delete cascade,
+  -- 0 asked, 1 going, 2 not going
+  state smallint not null default 0 check (state between 0 and 2),
+  primary key (meet_id, user_id)
+);
+create index on app.meet_guests (user_id);
+alter table app.meets enable row level security;
+alter table app.meet_guests enable row level security;
+
+alter table app.reports drop constraint reports_kind_check;
+alter table app.reports add constraint reports_kind_check check (kind in ('post', 'person', 'race', 'block', 'comment'));
+
 -- Helpers ---------------------------------------------------------------
 
 create function app.how(p_meters int, p_secs int, p_feel int, p_note text) returns jsonb language sql immutable set search_path = '' as $$
@@ -87,6 +140,13 @@ begin
   end loop;
 end $$;
 
+-- When two people stop being friends, what they wrote to each other and their shared meetups go too.
+create function app.part(a uuid, b uuid) returns void language sql set search_path = '' as $$
+  delete from app.comments where (owner = a and user_id = b) or (owner = b and user_id = a);
+  delete from app.wishes where (from_user = a and to_user = b) or (from_user = b and to_user = a);
+  delete from app.meet_guests g using app.meets m where m.id = g.meet_id and ((m.host = a and g.user_id = b) or (m.host = b and g.user_id = a));
+$$;
+
 -- What the app can call -------------------------------------------------
 
 drop function public.log_workout(text, date, int, int, int, int, text);
@@ -111,9 +171,13 @@ begin
   on conflict (id) do update set kind = excluded.kind, day = excluded.day, meters = excluded.meters, secs = excluded.secs, feel = excluded.feel, note = excluded.note
     where x.user_id = who;
   if not found then raise exception 'gone'; end if;
+  -- The feed names an extra by its kind, so what friends said moves along when that changes.
+  update app.comments set item = 'extra|' || p_id || '|' || p_kind where owner = who and item like 'extra|' || p_id || '|%';
+  update app.high_fives set item = 'extra|' || p_id || '|' || p_kind where to_user = who and item like 'extra|' || p_id || '|%';
 end $$;
 
 create function public.delete_extra(p_id uuid) returns void language sql security definer set search_path = '' as $$
+  delete from app.comments where owner = app.uid() and item like 'extra|' || p_id || '|%';
   delete from app.extras where id = p_id and user_id = app.uid();
 $$;
 
@@ -152,24 +216,115 @@ begin
   delete from app.challenges c where c.id = p_id and not exists (select 1 from app.players where challenge_id = c.id and state = 1);
 end $$;
 
--- A report about a person keeps their latest workout notes, now with those from extra workouts.
+-- One message per friend per race. Sending another replaces it.
+create function public.wish_luck(p_to uuid, p_race text, p_text text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare who uuid := app.uid();
+begin
+  if not app.are_friends(who, p_to) then raise exception 'not_friends'; end if;
+  if not exists (select 1 from app.entries e join app.races r on r.id = e.race_id
+                 where e.user_id = p_to and e.race_id = p_race and e.stage in (1, 2) and not r.hidden
+                   and r.start_date <= current_date + 8 and coalesce(r.end_date, r.start_date) >= current_date - 1) then raise exception 'not_race_week'; end if;
+  perform app.check_words(p_text);
+  insert into app.wishes as w (from_user, to_user, race_id, body) values (who, p_to, p_race, trim(p_text))
+  on conflict (from_user, to_user, race_id) do update set body = excluded.body;
+end $$;
+
+-- Write under something a friend did, or answer under my own.
+create function public.add_comment(p_id uuid, p_owner uuid, p_item text, p_text text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare who uuid := app.uid();
+begin
+  if p_owner <> who and not app.are_friends(who, p_owner) then raise exception 'not_friends'; end if;
+  if (select count(*) from app.comments where user_id = who and created_at > now() - interval '5 minutes') >= 20 then raise exception 'slow_down'; end if;
+  perform app.check_words(p_text);
+  insert into app.comments (id, owner, item, user_id, body) values (p_id, p_owner, p_item, who, trim(p_text));
+end $$;
+
+-- My own, or any under something I did
+create function public.delete_comment(p_id uuid) returns void language sql security definer set search_path = '' as $$
+  delete from app.comments where id = p_id and app.uid() in (user_id, owner);
+$$;
+
+create function public.plan_meet(p_id uuid, p_kind text, p_day date, p_time time, p_place text, p_note text, p_to uuid[]) returns void
+language plpgsql security definer set search_path = '' as $$
+declare who uuid := app.uid();
+begin
+  if p_day < current_date - 1 or p_day > current_date + 62 then raise exception 'bad_meet_day'; end if;
+  if cardinality(p_to) not between 1 and 30 or exists (select 1 from unnest(p_to) t where not app.are_friends(who, t)) then raise exception 'not_friends'; end if;
+  if (select count(*) from app.meets where host = who and created_at > now() - interval '1 day') >= 10 then raise exception 'slow_down'; end if;
+  perform app.check_words(concat_ws(' ', p_place, p_note));
+  insert into app.meets (id, host, kind, day, at, place, note) values (p_id, who, p_kind, p_day, p_time, trim(p_place), nullif(trim(p_note), ''));
+  insert into app.meet_guests (meet_id, user_id) select distinct p_id, t from unnest(p_to) t;
+end $$;
+
+create function public.answer_meet(p_id uuid, p_yes boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+declare who uuid := app.uid();
+begin
+  update app.meet_guests g set state = case when p_yes then 1 else 2 end from app.meets m
+  where m.id = p_id and g.meet_id = m.id and g.user_id = who and m.day >= current_date - 1 and app.are_friends(who, m.host);
+  if not found then raise exception 'meet_gone'; end if;
+end $$;
+
+create function public.cancel_meet(p_id uuid) returns void language sql security definer set search_path = '' as $$
+  delete from app.meets where id = p_id and host = app.uid();
+$$;
+
+create or replace function public.set_block(p_user uuid, p_on boolean) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if p_on then
+    insert into app.blocks values (app.uid(), p_user) on conflict do nothing;
+    -- Blocking also ends the friendship, and any request or plan between you.
+    delete from app.friends where (from_user = app.uid() and to_user = p_user) or (from_user = p_user and to_user = app.uid());
+    delete from app.plans where (from_user = app.uid() and to_user = p_user) or (from_user = p_user and to_user = app.uid());
+    delete from app.high_fives where (from_user = app.uid() and to_user = p_user) or (from_user = p_user and to_user = app.uid());
+    perform app.part(app.uid(), p_user);
+    -- Apple asks that blocking someone also tells the app's owner.
+    insert into app.reports (reporter, kind, target, evidence, reason)
+    select app.uid(), 'block', p.id::text, p.name || ', ' || p.home, 'Blocked by another person' from app.profiles p where p.id = p_user
+    on conflict do nothing;
+  else
+    delete from app.blocks where blocker = app.uid() and blocked = p_user;
+  end if;
+end $$;
+
+create or replace function public.remove_friend(p_user uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare who uuid := app.uid();
+begin
+  delete from app.friends where state = 1 and ((from_user = who and to_user = p_user) or (from_user = p_user and to_user = who));
+  if found then
+    delete from app.plans where (from_user = who and to_user = p_user) or (from_user = p_user and to_user = who);
+    delete from app.high_fives where (from_user = who and to_user = p_user) or (from_user = p_user and to_user = who);
+    perform app.part(who, p_user);
+  end if;
+end $$;
+
+-- A report about a person keeps the latest things they wrote.
 create or replace function public.report(p_kind text, p_target text, p_reason text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare proof text;
 begin
-  if p_kind not in ('post', 'person', 'race') then raise exception 'bad_kind'; end if;
+  if p_kind not in ('post', 'person', 'race', 'comment') then raise exception 'bad_kind'; end if;
   proof := case p_kind
     when 'post' then (select p.user_id || ': ' || p.body from app.posts p where p.id::text = p_target)
+    when 'comment' then (select m.user_id || ': ' || m.body from app.comments m where m.id::text = p_target)
     when 'person' then (select concat_ws(', ', p.name, p.home, (select string_agg(g.item, ', ') from app.gear_picks g where g.user_id = p.id),
       (select string_agg(m.name, ', ') from app.medals m where m.user_id = p.id and m.shown),
       (select string_agg(n.note, ' / ') from (select x.note from (select note, created_at from app.checkins where user_id = p.id union all select note, created_at from app.extras where user_id = p.id) x
-        where x.note is not null order by x.created_at desc limit 5) n)) from app.profiles p where p.id::text = p_target)
+        where x.note is not null order by x.created_at desc limit 5) n),
+      (select string_agg(n.body, ' / ') from (select w.body from app.wishes w where w.from_user = p.id order by w.created_at desc limit 5) n),
+      (select string_agg(n.body, ' / ') from (select m.body from app.comments m where m.user_id = p.id order by m.created_at desc limit 5) n),
+      (select string_agg(n.body, ' / ') from (select concat_ws(': ', m.place, m.note) as body from app.meets m where m.host = p.id order by m.created_at desc limit 3) n)) from app.profiles p where p.id::text = p_target)
     else (select r.created_by || ': ' || r.name from app.races r where r.id = p_target and r.added) end;
   if proof is null then raise exception 'gone'; end if;
   insert into app.reports (reporter, kind, target, evidence, reason) values (app.uid(), p_kind, p_target, proof, p_reason)
   on conflict do nothing;
   if (select count(distinct reporter) from app.reports where kind = p_kind and target = p_target and not resolved) >= 3 then
     update app.posts set hidden = true where p_kind = 'post' and id::text = p_target;
+    update app.comments set hidden = true where p_kind = 'comment' and id::text = p_target;
     update app.races set hidden = true where p_kind = 'race' and id = p_target and added;
   end if;
 end $$;
@@ -247,6 +402,16 @@ begin
                      from app.players y join app.challenges c on c.id = y.challenge_id
                      where y.user_id = who and ((y.state = 1 and c.starts + c.weeks * 7 > p_week - 14)
                        or (y.state = 0 and c.starts + c.weeks * 7 > p_week and y.invited_by in (select id from pals)))),
+      -- Meetups I host, am going to or am asked to. `size` also counts anyone I cannot see.
+      'meets', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'kind', m.kind, 'day', m.day, 'time', to_char(m.at, 'HH24:MI'), 'place', m.place, 'note', m.note,
+                  'host', m.host, 'state', case when m.host = who then 1 else g.state end,
+                  'size', 1 + (select count(*) from app.meet_guests q where q.meet_id = m.id and q.state = 1),
+                  'going', (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name) order by p.id <> m.host, p.created_at), '[]') from app.profiles p
+                            where p.id not in (select id from away) and (p.id = m.host or p.id in (select q.user_id from app.meet_guests q where q.meet_id = m.id and q.state = 1))),
+                  'asked', case when m.host = who then (select coalesce(jsonb_agg(q.user_id), '[]') from app.meet_guests q where q.meet_id = m.id and q.state = 0) else '[]' end
+                ) order by m.day, m.at), '[]')
+                from app.meets m left join app.meet_guests g on g.meet_id = m.id and g.user_id = who
+                where m.day >= current_date - 1 and (m.host = who or (g.state in (0, 1) and m.host in (select id from pals)))),
       'rests', (select coalesce(jsonb_agg(week order by week), '[]') from app.rests where user_id = who and week > p_week - 210),
       -- Nudges I have not answered yet, by closing them or by training
       'nudges', (select coalesce(jsonb_agg(jsonb_build_object('from', n.from_user, 'race', n.race_id, 'note', n.note, 'at', n.created_at) order by n.created_at desc), '[]')
@@ -258,6 +423,13 @@ begin
                    'did', (select c.week || '|' || c.session from app.checkins c
                            where c.user_id = n.to_user and c.race_id = n.race_id and c.created_at > n.created_at order by c.created_at limit 1)) order by n.created_at desc), '[]')
                  from app.nudges n where n.from_user = who and n.created_at > now() - interval '7 days' and n.to_user in (select id from pals)),
+      -- Good luck messages to me, and mine to friends, until two weeks after the race
+      'wishes', (select coalesce(jsonb_agg(jsonb_build_object('from', w.from_user, 'race', w.race_id, 'text', w.body, 'at', w.created_at) order by w.created_at desc), '[]')
+                 from app.wishes w join app.races r on r.id = w.race_id
+                 where w.to_user = who and coalesce(r.end_date, r.start_date) > current_date - 15 and w.from_user in (select id from pals)),
+      'wished', (select coalesce(jsonb_agg(jsonb_build_object('to', w.to_user, 'race', w.race_id, 'text', w.body)), '[]')
+                 from app.wishes w join app.races r on r.id = w.race_id
+                 where w.from_user = who and coalesce(r.end_date, r.start_date) > current_date - 15 and w.to_user in (select id from pals)),
       'cheers', (select coalesce(jsonb_agg(jsonb_build_object('to', to_user, 'race', race_id)), '[]')
                  from app.cheers where from_user = who and week = p_week),
       'cheered', (select count(*) from app.cheers c where c.to_user = who and c.week = p_week and c.from_user not in (select id from away)),
@@ -302,7 +474,13 @@ begin
       'sent', (select coalesce(jsonb_agg(jsonb_build_object('to', to_user, 'race', race_id)), '[]') from app.plans where from_user = who),
       'feed', (select coalesce(jsonb_agg(jsonb_build_object('who', a.user_id, 'item', a.item, 'at', a.happened, 'log', a.log,
                  'fives', (select coalesce(jsonb_agg(h.from_user), '[]') from app.high_fives h
-                           where h.to_user = a.user_id and h.item = a.item and h.from_user in (select id from circle)))
+                           where h.to_user = a.user_id and h.item = a.item and h.from_user in (select id from circle)),
+                 -- Like high fives: from me, my friends, and whoever did it
+                 'comments', (select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'who', m.user_id, 'text', m.body, 'at', m.created_at) order by m.created_at), '[]') from (
+                                select k.* from app.comments k
+                                where k.owner = a.user_id and k.item = a.item and not k.hidden and k.user_id in (select id from circle)
+                                  and not exists (select 1 from app.reports r where r.reporter = who and r.kind = 'comment' and r.target = k.id::text)
+                                order by k.created_at desc limit 50) m))
                order by a.happened desc), '[]') from acts a),
       'posts', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'race', x.race_id, 'who', x.user_id, 'text', x.body, 'at', x.created_at)
                   order by x.created_at desc), '[]') from wall x),
@@ -325,7 +503,8 @@ do $$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'public' and p.proname in ('log_workout', 'save_extra', 'delete_extra', 'start_challenge', 'invite_challenge', 'answer_challenge') loop
+           where n.nspname = 'public' and p.proname in ('log_workout', 'save_extra', 'delete_extra', 'start_challenge', 'invite_challenge', 'answer_challenge',
+             'wish_luck', 'add_comment', 'delete_comment', 'plan_meet', 'answer_meet', 'cancel_meet') loop
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);
   end loop;

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { FriendPicker } from '@/components/friend-picker';
 import { Close } from '@/components/race-bits';
-import { Button, Chips, s, Screen, success, T } from '@/components/ui';
+import { Button, Chip, Chips, s, Screen, success, T } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { LENGTHS, MEASURES, nextMonday } from '@/lib/challenge';
 import { monday } from '@/lib/dates';
@@ -51,7 +51,7 @@ export default function NewChallenge() {
         <>
           <View style={{ gap: 8 }}>
             <T kind="bold">Who wins</T>
-            <Chips items={KEYS.map((k) => [k, MEASURES[k].name(state.units)] as const)} value={measure} onChange={setMeasure} />
+            <View style={s.wrap}>{KEYS.map((k) => <Chip key={k} label={MEASURES[k].name(state.units)} on={k === measure} onPress={() => setMeasure(k)} />)}</View>
             <T kind="small">{MEASURES[measure].how}</T>
           </View>
           <View style={{ gap: 8 }}>

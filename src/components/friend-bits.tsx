@@ -6,6 +6,7 @@ import { toGo } from '@/lib/dates';
 import { findPerson, findRace, firstName, isResting, ME } from '@/lib/select';
 import { describe, fivesLine } from '@/lib/social';
 import { useStore } from '@/lib/store';
+import { commentsOn } from '@/lib/together';
 import { LEVELS, type Act, type Person, type SentPlan } from '@/lib/types';
 import { Avatar, Bib, Button, FIXED, IconButton, Row, s, success, T, tap, useColors } from './ui';
 
@@ -76,23 +77,35 @@ export function PlanCard({ plan }: { plan: SentPlan }) {
   );
 }
 
+export const openTalk = (act: Act) => router.push({ pathname: '/talk', params: { who: act.who, item: act.item } });
+
+export function FiveButton({ act, person }: { act: Act; person: Person }) {
+  const { highFive } = useStore();
+  const on = act.fives.includes(ME);
+  return <IconButton ios="hand.raised.fill" web="front_hand" on={on} label={`High five ${firstName(person)}`} onPress={() => { highFive(act.who, act.item); if (!on) success(); }} />;
+}
+
+/** Something from the feed. Tapping it opens the comments. */
 export function ActRow({ act, first }: { act: Act; first?: boolean }) {
-  const { state, highFive } = useStore();
+  const { state } = useStore();
+  const c = useColors();
   const person = findPerson(state, act.who);
   const text = describe(state, act);
   if (!person || !text) return null;
-  const mine = act.who === ME;
-  const on = act.fives.includes(ME);
+  const said = commentsOn(state, act), last = said.at(-1), by = last && findPerson(state, last.who);
   return (
-    <Row
-      first={first} title={text.title} sub={[text.note && `“${text.note}”`, text.sub, fivesLine(state, act)].filter(Boolean).join('\n')} left={<Avatar person={person} />}
-      right={mine ? null : (
-        <IconButton
-          ios="hand.raised.fill" web="front_hand" on={on} label={`High five ${firstName(person)}`}
-          onPress={() => { highFive(act.who, act.item); if (!on) success(); }}
-        />
-      )}
-    />
+    <View style={[s.row, { alignItems: 'flex-start', borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderTopColor: c.rule }]}>
+      <Pressable accessibilityRole="button" accessibilityHint="Opens the comments" onPress={() => { tap(); openTalk(act); }} style={({ pressed }) => [s.flex, f.press, { alignItems: 'flex-start' }, pressed && { opacity: 0.6 }]}>
+        <Avatar person={person} />
+        <View style={s.flex}>
+          <T kind="bold">{text.title}</T>
+          <T kind="small">{[text.note && `“${text.note}”`, text.sub, fivesLine(state, act)].filter(Boolean).join('\n')}</T>
+          {last && by && <T kind="small" color={c.ink} numberOfLines={2} style={{ marginTop: 4 }}><T kind="bold" style={{ fontSize: 14 }}>{by.id === ME ? 'You' : firstName(by)}</T> {last.text}</T>}
+          <T kind="bold" color={c.blue} style={{ fontSize: 14, marginTop: 4 }}>{said.length > 1 ? `See all ${said.length} comments` : said.length ? 'Reply' : 'Comment'}</T>
+        </View>
+      </Pressable>
+      {act.who !== ME && <FiveButton act={act} person={person} />}
+    </View>
   );
 }
 
