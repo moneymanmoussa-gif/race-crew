@@ -5,7 +5,10 @@
 - [ ] Create an Expo account, which builds the app without a Mac
 - [ ] Confirm the name "Race Crew" is free on the App Store and is not someone's trademark
 - [ ] Settle the app's ID (now `com.racecrew.app` in `app.json`). It is permanent after the first release
-- [ ] Get a privacy policy page and a support contact page online, and put the policy's address in `EXPO_PUBLIC_PRIVACY_URL`
+- [x] Write the privacy policy: `docs/privacy-policy.html`. Update it whenever the app collects, shares or keeps something new
+- [ ] Add your name and a contact email to the policy, put it online for anyone to open, and add its address to `EXPO_PUBLIC_PRIVACY_URL` in `eas.json`
+- [ ] Have a lawyer read the policy, above all before launching in Europe or the UK, which have stricter rules on fitness and health information
+- [ ] Get a support contact page online
 - [ ] Decide who checks reports every day. The app promises a review within 24 hours
 
 ## Built

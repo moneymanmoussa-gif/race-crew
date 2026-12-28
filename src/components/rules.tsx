@@ -30,7 +30,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
       <Section title="Community rules" rows={RULES} />
       <T>We do not tolerate abuse. Break these rules and your posts can be removed and your account closed. To report something, tap a person or the dots beside a post. We review reports within 24 hours.</T>
       <Section title="Who sees what" rows={SEEN} />
-      <T>You can delete your account and everything in it at any time from the You tab.</T>
+      <T>You can delete your account at any time from the You tab. Reports are kept, and a race you added stays, without your name, if other people are on it.</T>
       {!!PRIVACY && <Button quiet title="Read the full privacy policy" onPress={() => { Linking.openURL(PRIVACY).catch(() => {}); }} />}
     </Screen>
   );
