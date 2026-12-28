@@ -13,7 +13,7 @@ import { RACES } from '../src/lib/races';
 import { demoState } from '../src/lib/sample';
 import { article, best, canCheck, clock, hangs, isResultLink, profileRank, readDate, typeDate, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
 import { remindersFor } from '../src/lib/reminders';
-import { workouts, allPeople, alsoDid, committed, crewOf, doneThisWeek, extrasThisWeek, friendsOf, headcount, hitGoal, lastWeeks, listNames, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
+import { friendsRacing, inRaceWeek, justRaced, myRaceWeek, packed, raceWhen, workouts, allPeople, alsoDid, committed, crewOf, doneThisWeek, extrasThisWeek, friendsOf, headcount, hitGoal, lastWeeks, listNames, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
 import { endOf, invites, isOver, MEASURES, myChallenges, myScore, nextMonday, scoreText, standings, status } from '../src/lib/challenge';
 import { describe, fivesLine, NUDGES, nudgeWorked, planMessage } from '../src/lib/social';
 import { EMPTY, TYPES, type Challenge, type Race, type RaceType, type State } from '../src/lib/types';
@@ -353,4 +353,19 @@ test('challenges: scores, places and status', () => {
   assert.equal(MEASURES.miles.name('km'), 'Most km run');
   assert.equal(myChallenges(me).length, 1); assert.deepEqual(invites(me).map((c) => c.from), ['nina']);
   assert.equal(describe(me, { who: 'theo', item: 'win|id|miles|32187', at: new Date().toISOString(), fives: [] })!.sub, 'Most miles run · 20 miles · just now');
+});
+
+test('race week: who is racing, when, and what is left to pack', () => {
+  const phx = RACES.find((r) => r.id === 'hx-phx')!, [y, m, d] = phx.start.split('-').map(Number), at = (n: number, h = 9) => new Date(y, m - 1, d + n, h);
+  assert.deepEqual([-7, -6, -1, 0].map((n) => inRaceWeek(phx, at(n))), [false, true, true, true]);
+  const one = race({ start: '2027-01-10' }), day = (n: number) => new Date(2027, 0, n, 20); assert.ok(inRaceWeek(one, day(10)) && !inRaceWeek(one, day(11)));
+  assert.deepEqual([day(10), day(9), day(7)].map((n) => raceWhen(one, n)), ['today', 'tomorrow', 'on Sunday']); assert.equal(raceWhen(race({ start: '2027-01-10', end: '2027-01-12' }), day(11)), 'right now');
+  assert.deepEqual(friendsRacing(me, at(-2)).map((x) => [x.person.id, x.race.id]), [['maya', 'hx-phx'], ['theo', 'hx-phx'], ['sofia', 'hx-phx'], ['maya', 'ha-zio']].filter(([, r]) => inRaceWeek(RACES.find((q) => q.id === r)!, at(-2)))); assert.deepEqual(friendsRacing(me, at(-30)), []);
+  assert.deepEqual(myRaceWeek(me, at(-3)).map((r) => r.id), ['hx-phx']); assert.deepEqual(myRaceWeek(me, at(-9)), []);
+  const over = phx.end ? Math.round((+new Date(...(phx.end.split('-').map(Number).map((v, i) => (i === 1 ? v - 1 : v)) as [number, number, number])) - +at(0, 0)) / 864e5) : 0;
+  assert.deepEqual([over, over + 1, 21, 22].map((n) => justRaced(me, at(n)).length), [0, 1, 1, 0]);
+  const stage = (n: 0 | 3): State => ({ ...me, mine: { 'hx-phx': { ...me.mine['hx-phx'], stage: n } } }); assert.deepEqual([justRaced(stage(3), at(over + 2)).length, justRaced(stage(0), at(over + 2)).length, myRaceWeek(stage(0), at(-1)).length], [0, 0, 0]);
+  const [zero, all] = packed(me, phx); assert.equal(zero, 0); const first = GEAR.hyrox[0].name; const s: State = { ...me, remind: 7, gear: { [`hx-phx|${first}`]: true } }; assert.deepEqual(packed(s, phx), [1, all]);
+  const eve = remindersFor(s, at(-1, 12)); assert.deepEqual(eve.map((r) => [r.title, r.at.getHours()]), [['Race day tomorrow', 18], ['Race day', 7]]); assert.match(eve[0].body, new RegExp(`${all - 1} things left`));
+  assert.match(remindersFor({ ...s, gear: Object.fromEntries(GEAR.hyrox.map((g) => [`hx-phx|${g.name}`, true])) }, at(-1, 12))[0].body, /Everything is packed/);
 });

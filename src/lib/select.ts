@@ -1,4 +1,4 @@
-import { iso, isPast, monday, parse } from './dates';
+import { daysTo, format, iso, isPast, monday, parse } from './dates';
 import { GEAR } from './gear';
 import { planWeek, sessionDate } from './plan';
 import { RACES } from './races';
@@ -144,6 +144,25 @@ export function workouts(s: State, p: Person): Done[] {
 }
 /** How many workouts outside the plan someone did this week. */
 export const extrasThisWeek = (p: Person, now?: Date) => p.extras.filter((x) => monday(parse(x.day)) === monday(now)).length;
+
+/** The last six days before a race, up to its last day. */
+export const inRaceWeek = (r: Race, now?: Date) => daysTo(r, now) <= 6 && !isPast(r, now);
+export const myRaceWeek = (s: State, now?: Date) => training(s, me(s), now).filter((r) => inRaceWeek(r, now));
+/** Races of mine from the last three weeks that I have not said anything about yet. */
+export const justRaced = (s: State, now?: Date) => myCommitted(s).filter((r) => s.mine[r.id].stage < 3 && isPast(r, now) && daysTo(r, now) >= -21);
+/** Friends with a race this week, soonest first. */
+export const friendsRacing = (s: State, now?: Date) =>
+  friendsOf(s).flatMap((person) => training(s, person, now).filter((race) => inRaceWeek(race, now)).map((race) => ({ person, race }))).sort((a, b) => byDate(a.race, b.race));
+/** "tomorrow", "on Thursday" */
+export const raceWhen = (r: Race, now?: Date) => {
+  const n = daysTo(r, now);
+  return n < 0 ? 'right now' : n === 0 ? 'today' : n === 1 ? 'tomorrow' : `on ${format(parse(r.start), { weekday: 'long' })}`;
+};
+/** What is ticked on the packing list, and how long it is. */
+export const packed = (s: State, race: Race): [number, number] => {
+  const all = gearFor(s, race);
+  return [all.filter((g) => s.gear[gearKey(race.id, g)]).length, all.length];
+};
 
 const DAY = 864e5;
 /** Can I nudge this friend about a race? Mirrors send_nudge on the server. */

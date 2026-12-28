@@ -44,6 +44,7 @@ const MESSAGES: [string, string][] = [
   ['no_check_needed', 'Only gold and elite medals need a check.'],
   ['not_allowed', 'Only reviewers can do that.'],
   ['nudged_already', 'You already nudged them today. Try again tomorrow.'],
+  ['not_race_week', 'You can wish friends luck in the week before their race.'],
   ['no_nudge', 'They’re not taking nudges right now.'],
   ['race_gone', 'This race is no longer listed.'],
   ['challenge_gone', 'That challenge is over, or no longer there.'],

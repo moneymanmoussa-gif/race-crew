@@ -80,6 +80,9 @@ export type Nudge = { from: string; race: string; note: number; at: string };
 /** A nudge I sent. `did` is the first session they did after it, as week|session. */
 export type Nudged = { to: string; race: string; at: string; did: string | null };
 
+/** A good luck message to me */
+export type Wish = { from: string; race: string; text: string; at: string };
+
 /** 0 none, 1 finisher, 2 silver, 3 gold, 4 elite */
 export type Rank = 0 | 1 | 2 | 3 | 4;
 export type Medal = {
@@ -161,6 +164,9 @@ export type State = {
   rests: string[];
   nudges: Nudge[];
   nudged: Nudged[];
+  wishes: Wish[];
+  /** Good luck messages I sent */
+  wished: { to: string; race: string; text: string }[];
   /** The hour this phone reminds me on training days. Never leaves the phone. */
   remind: number | null;
   /** Miles or km. Kept on the phone. */
@@ -210,6 +216,8 @@ export const EMPTY: State = {
   rests: [],
   nudges: [],
   nudged: [],
+  wishes: [],
+  wished: [],
   remind: null,
   units: 'mi',
 };

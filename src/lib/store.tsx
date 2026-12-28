@@ -166,6 +166,9 @@ function useStoreValue() {
       setNudgeable: (on: boolean) => act((s) => ({ ...s, nudgeable: on }), () => rpc('set_nudges', { p_on: on })),
       nudge: (to: string, race: string, note: number) =>
         act((s) => ({ ...s, nudged: [{ to, race, at: new Date().toISOString(), did: null }, ...s.nudged.filter((n) => n.to !== to)] }), () => rpc('send_nudge', { p_to: to, p_race: race, p_note: note })),
+      /** One message per friend per race. Sending another replaces it. */
+      wishLuck: (to: string, race: string, text: string) =>
+        act((s) => ({ ...s, wished: [...s.wished.filter((w) => w.to !== to || w.race !== race), { to, race, text }] }), () => rpc('wish_luck', { p_to: to, p_race: race, p_text: text })),
       closeNudge: (from: string) => act((s) => ({ ...s, nudges: s.nudges.filter((n) => n.from !== from) }), () => rpc('close_nudge', { p_from: from })),
       /** Remind me at this hour on training days. Kept on this phone only. */
       setRemind: async (hour: number | null) => {

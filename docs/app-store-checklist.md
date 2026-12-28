@@ -20,6 +20,7 @@
 - [x] Week goals, streaks, weeks off, nudges between friends, a guide for every session, and the whole plan week by week
 - [x] Workout logging: distance, time, how it felt and a note on each session, shared with friends
 - [x] Workouts outside the plan, and challenges between friends with a leaderboard
+- [x] Race week: good luck messages, a packing list, and asking for your time afterwards
 - [x] Training reminders planned on the phone itself (not yet tried on a real iPhone)
 - [x] Gold and elite medals only after a reviewer matches the official result
 - [x] The live database, linked to the iPhone builds

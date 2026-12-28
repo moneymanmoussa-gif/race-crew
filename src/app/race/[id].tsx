@@ -4,11 +4,12 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { addMedal, MedalRow } from '@/components/medals';
 import { Close, GearSummary } from '@/components/race-bits';
+import { openRaceWeek } from '@/components/race-week';
 import { useSafety } from '@/components/safety';
 import { Avatar, Button, Field, FIXED, Row, s, Screen, success, T, tap, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { dateRange, daysTo, isPast, toGo } from '@/lib/dates';
-import { committed, crewOf, findRace, headcount, ME } from '@/lib/select';
+import { committed, crewOf, findRace, headcount, inRaceWeek, ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES, TYPES, type Stage } from '@/lib/types';
 
@@ -85,8 +86,9 @@ export default function RaceSheet() {
           {mine.stage === 3 && (medal
             ? <MedalRow first medal={medal} all={state.medals} onPress={() => addMedal(race.id)} />
             : <Button title="Add your time and medal" onPress={() => addMedal(race.id)} />)}
+          {inRaceWeek(race) && mine.stage > 0 && <Button title="Get race ready" onPress={() => openRaceWeek(race.id)} />}
           <View style={s.pair}>
-            {!past && <Button style={s.flex} title="Training plan" onPress={() => goTo('train')} />}
+            {!past && <Button style={s.flex} quiet={inRaceWeek(race)} title="Training plan" onPress={() => goTo('train')} />}
             <Button style={s.flex} quiet title="Crew" onPress={() => goTo('crew')} />
           </View>
           {mine.stage > 0 && !past && <Button quiet title="Send my plan to friends" onPress={() => router.push({ pathname: '/send-plan', params: { race: race.id } })} />}

@@ -1,5 +1,5 @@
 import { ME, weekKey } from './select';
-import type { Act, Challenge, Division, Entry, Extra, Level, Medal, Nudge, Nudged, Person, Race, RaceType, SentPlan, State, Workout } from './types';
+import type { Act, Challenge, Division, Entry, Extra, Level, Medal, Nudge, Nudged, Person, Race, RaceType, SentPlan, State, Wish, Workout } from './types';
 
 /** What the server's snapshot function returns. */
 export type Snapshot = {
@@ -13,6 +13,8 @@ export type Snapshot = {
   rests: string[];
   nudges: Nudge[];
   nudged: Nudged[];
+  wishes: Wish[];
+  wished: State['wished'];
   cheers: { to: string; race: string }[];
   cheered: number;
   people: Person[];
@@ -75,6 +77,8 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     rests: x.rests,
     nudges: x.nudges,
     nudged: x.nudged,
+    wishes: x.wishes,
+    wished: x.wished,
     remind: s.remind,
     units: s.units,
   };

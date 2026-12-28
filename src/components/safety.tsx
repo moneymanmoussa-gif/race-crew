@@ -12,9 +12,10 @@ export function useSafety() {
     ask(`Block ${name}?`, 'You will not see each other anywhere in the app. They are not told.', [
       { text: 'Block', danger: true, onPress: () => { setBlock(id, name, true); then?.(); } },
     ]);
-  const postMenu = (post: { id: string; who: string }, name: string) =>
-    ask(`Post by ${name}`, undefined, [
-      { text: 'Report this post', danger: true, onPress: () => reportIt('post', post.id) },
+  /** For a post in the crew chat, or a message from someone, which is reported with the person. */
+  const postMenu = (post: { who: string } & ({ id: string; person?: undefined } | { person: true }), name: string) =>
+    ask(post.person ? `Message from ${name}` : `Post by ${name}`, undefined, [
+      { text: post.person ? 'Report this message' : 'Report this post', danger: true, onPress: () => (post.person ? reportIt('person', post.who) : reportIt('post', post.id)) },
       { text: `Block ${name}`, danger: true, onPress: () => block(post.who, name) },
     ]);
   return { reportIt, block, postMenu };

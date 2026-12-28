@@ -44,7 +44,7 @@ test('nobody gets in without signing in, and tables cannot be read directly', as
   await assert.rejects(go(null, 'snapshot', { p_week: WEEK }), /permission denied/);
   await assert.rejects(go(null, 'delete_account'), /permission denied/);
   for (const role of ['anon', 'authenticated'])
-    for (const t of ['profiles', 'entries', 'posts', 'reports', 'private_data', 'races', 'friends', 'plans', 'gear_picks', 'high_fives', 'medals', 'claims', 'reviewers', 'rests', 'nudges', 'extras', 'challenges', 'players'])
+    for (const t of ['profiles', 'entries', 'posts', 'reports', 'private_data', 'races', 'friends', 'plans', 'gear_picks', 'high_fives', 'medals', 'claims', 'reviewers', 'rests', 'nudges', 'extras', 'challenges', 'players', 'wishes'])
       await assert.rejects(db.transaction(async (tx) => { await tx.exec(`set local role ${role}`); await tx.query(`select * from app.${t}`); }), /permission denied/, `${role} ${t}`);
 });
 
@@ -609,4 +609,22 @@ test('challenges end by themselves and the winner keeps the win', async () => {
   await snap(a); await snap(b); const wins = async (cid: string) => (await db.query<any>('select count(*)::int as n from app.players where challenge_id = $1 and won', [cid])).rows[0].n;
   assert.deepEqual([await wins(solo), await wins(none), await wins(tie)], [0, 0, 2]);
   assert.equal((await snap(a)).challenges.length, 2, 'finished ones leave the list after two weeks');
+});
+
+test('good luck messages: friends only, in race week only, and only the racer reads them', async () => {
+  const [a, b, c, d] = [await person('Ana'), await person('Bo'), await person('Cy'), await person('Di')]; await befriend(a, b); await befriend(a, d);
+  const today = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+  const soon = `added-${randomUUID()}`, far = `added-${randomUUID()}`;
+  for (const [id, n] of [[soon, 3], [far, 40]] as const) await go(a, 'add_race', { p_id: id, p_type: 'half', p_name: 'Lake Half', p_city: 'Denver', p_start: today(n), p_lat: 39, p_lon: -105 });
+  await join(c, soon);
+  const wish = (uid: string | null, text = 'You’ve got this', race = soon, to = a) => go(uid, 'wish_luck', { p_to: to, p_race: race, p_text: text });
+  await assert.rejects(wish(c), /not_friends/, 'sharing a race is not enough'); await assert.rejects(wish(b, 'Go', far), /not_race_week/); await assert.rejects(wish(a, 'Go', soon, b), /not_race_week/, 'Bo is not racing');
+  await assert.rejects(wish(b, 'go you cunt'), /blocked_words/); await assert.rejects(wish(b, ' '), /check/); await assert.rejects(wish(b, 'x'.repeat(141)), /check/); await assert.rejects(wish(null), /permission denied/);
+  await wish(b); await wish(b, 'Run like the wind'); await wish(d, 'Snacks at the end');
+  const sa = applySnapshot(EMPTY, await snap(a), a); assert.deepEqual(sa.wishes.map((w) => [w.from, w.text]).sort(), [[b, 'Run like the wind'], [d, 'Snacks at the end']].sort());
+  const sb = await snap(b); assert.deepEqual(sb.wished, [{ to: a, race: soon, text: 'Run like the wind' }]); assert.ok(!JSON.stringify(sb).includes('Snacks'), 'friends do not see each other’s messages'); assert.ok(!/Snacks|like the wind/.test(JSON.stringify(await snap(c))));
+  await go(a, 'report', { p_kind: 'person', p_target: d, p_reason: 'Rude' }); assert.match((await db.query<any>('select evidence from app.reports where target = $1', [d])).rows[0].evidence, /Snacks at the end/);
+  await go(a, 'set_block', { p_user: d, p_on: true }); assert.deepEqual((await snap(a)).wishes.map((w: any) => w.from), [b]);
+  await db.query('update app.races set start_date = current_date - 5 where id = $1', [soon]); assert.equal((await snap(a)).wishes.length, 1, 'still there after the race'); await assert.rejects(wish(b), /not_race_week/);
+  await db.query('update app.races set start_date = current_date - 20 where id = $1', [soon]); assert.equal((await snap(a)).wishes.length, 0);
 });

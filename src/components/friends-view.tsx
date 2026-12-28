@@ -9,6 +9,7 @@ import { useStore } from '@/lib/store';
 import { Challenges, Invites } from './challenge-bits';
 import { ActRow, AskCard, openPerson, PlanCard, WeekRow } from './friend-bits';
 import { SampleNote } from './race-bits';
+import { MyRaceCards, RacingFriends } from './race-week';
 import { NudgeButton } from './training';
 import { Avatar, Button, FIXED, Row, s, Screen, T } from './ui';
 
@@ -42,6 +43,8 @@ export function FriendsView({ top }: { top: ReactNode }) {
       {state.asks.map((a) => <AskCard key={a.id} ask={a} />)}
       {state.plans.map((p) => <PlanCard key={p.from + p.race} plan={p} />)}
       <Invites />
+      <MyRaceCards />
+      <RacingFriends />
       {friends.length ? (
         <View>
           <T kind="heading">This week</T>

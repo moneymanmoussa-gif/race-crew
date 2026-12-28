@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { openPerson, WeekRow } from '@/components/friend-bits';
 import { NoRace } from '@/components/no-race';
+import { MyRaceCards } from '@/components/race-week';
 import { DoneRow, GoalBar, GoalPicker, NudgeButton, NudgeCard, openExtra, openSession, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
 import { Button, Chips, FIXED, s, Screen, T, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
@@ -50,8 +51,9 @@ export default function TrainScreen() {
       <Screen>
         <T kind="title">Train</T>
         {chooser}
-        <T>{race.name} is done. Mark it Finished, then pick the next one.</T>
-        <Button title="Open the race" onPress={() => router.push({ pathname: '/race/[id]', params: { id: race.id } })} />
+        <MyRaceCards />
+        <T>{race.name} is done. When you’re ready for the next one, pick it on the map.</T>
+        <Button quiet title="Open the map" onPress={() => router.navigate('/')} />
         <Extras empty />
       </Screen>
     );
@@ -92,6 +94,7 @@ export default function TrainScreen() {
         </>
       }>
       {chooser}
+      <MyRaceCards />
       {myNudges(state).map((n) => <NudgeCard key={n.from} nudge={n} />)}
 
       {resting ? (

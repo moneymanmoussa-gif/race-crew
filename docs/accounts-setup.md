@@ -25,6 +25,9 @@ select id, kind, target, evidence, reason, created_at from app.reports where not
 update app.posts set hidden = true where id = 'POST-ID';
 update app.races set hidden = true where id = 'RACE-ID' and added;
 
+-- Remove a good luck message
+delete from app.wishes where from_user = 'PERSON-ID';
+
 -- Remove a workout note
 update app.checkins set note = null where user_id = 'PERSON-ID' and note is not null;
 update app.extras set note = null where user_id = 'PERSON-ID' and note is not null;
