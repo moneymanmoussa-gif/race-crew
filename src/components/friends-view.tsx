@@ -3,20 +3,23 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { LIVE } from '@/lib/backend';
-import { friendsOf, me, ME, nextRace, weekOf } from '@/lib/select';
-import { describe } from '@/lib/social';
+import { findPerson, friendsOf, hitGoal, me, ME, nextRace, nudgeRace, weekOf } from '@/lib/select';
+import { describe, nudgeWorked } from '@/lib/social';
 import { useStore } from '@/lib/store';
 import { ActRow, AskCard, openPerson, PlanCard, WeekRow } from './friend-bits';
 import { SampleNote } from './race-bits';
-import { Button, FIXED, s, Screen, T } from './ui';
+import { NudgeButton } from './training';
+import { Avatar, Button, FIXED, Row, s, Screen, T } from './ui';
 
 export function FriendsView({ top }: { top: ReactNode }) {
   const { state, refresh } = useStore();
   const friends = friendsOf(state);
-  const board = [me(state), ...friends].map((person) => ({ person, week: weekOf(state, person) }))
+  const board = [me(state), ...friends].map((person) => ({ person, week: weekOf(state, person), hit: hitGoal(state, person), race: nudgeRace(state, person) }))
     .sort((a, b) => b.week[0] - a.week[0] || Number(b.person.id === ME) - Number(a.person.id === ME));
   const total = board.reduce((n, x) => n + x.week[0], 0);
+  const hits = board.filter((x) => x.hit).length;
   const next = nextRace(state);
+  const worked = state.nudged.flatMap((n) => { const text = nudgeWorked(state, n), who = findPerson(state, n.to); return text && who ? [{ text, who }] : []; });
   const feed = state.feed.filter((a) => describe(state, a)).slice(0, 25);
 
   return (
@@ -30,7 +33,7 @@ export function FriendsView({ top }: { top: ReactNode }) {
           </View>
           <View style={[s.between, { justifyContent: 'flex-start' }]}>
             <T kind="huge" color={FIXED.white}>{total}</T>
-            <T color={FIXED.white} style={s.flex}>{total === 1 ? 'session' : 'sessions'} done by you and your friends this week</T>
+            <T color={FIXED.white} style={s.flex}>{total === 1 ? 'session' : 'sessions'} done by you and your friends this week{hits ? `. ${hits} of ${board.length} hit their goal.` : ''}</T>
           </View>
         </>
       }>
@@ -40,12 +43,15 @@ export function FriendsView({ top }: { top: ReactNode }) {
       {friends.length ? (
         <View>
           <T kind="heading">This week</T>
-          {board.map(({ person, week }, i) => <WeekRow key={person.id} first={!i} person={person} week={week} onPress={() => openPerson(person.id)} />)}
+          {board.map(({ person, week, hit, race }, i) => (
+            <WeekRow key={person.id} first={!i} person={person} week={week} hit={hit} onPress={() => openPerson(person.id)} right={race && <NudgeButton person={person} race={race} />} />
+          ))}
+          {worked.map(({ text, who }) => <Row key={who.id} title={text} left={<Avatar person={who} />} />)}
         </View>
       ) : (
         <View style={{ gap: 12 }}>
           <T kind="heading">Train with people you know</T>
-          <T>Add friends to see their races, send them your training plan and high five every session.</T>
+          <T>Add friends to see them on your map, send them your training plan and nudge each other through the week.</T>
           <Button title="Add your first friend" onPress={() => router.push('/add-friend')} />
         </View>
       )}

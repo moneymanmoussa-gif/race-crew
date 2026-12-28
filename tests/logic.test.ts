@@ -6,18 +6,20 @@ import { CITIES } from '../src/lib/cities';
 import { daysTo, isPast, monday, toGo } from '../src/lib/dates';
 import { GEAR, TIPS } from '../src/lib/gear';
 import { arc, declutter, linesFor, pinsFor, project, USA } from '../src/lib/map-model';
-import { planWeek } from '../src/lib/plan';
+import { GUIDES } from '../src/lib/guide';
+import { planWeek, sessionDate, wholePlan } from '../src/lib/plan';
 import { RACES } from '../src/lib/races';
 import { demoState } from '../src/lib/sample';
 import { article, best, canCheck, clock, hangs, isResultLink, profileRank, readDate, typeDate, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
-import { alsoDid, committed, crewOf, doneThisWeek, friendsOf, ME, nextRace, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
-import { describe, fivesLine, listNames, planMessage } from '../src/lib/social';
+import { remindersFor } from '../src/lib/reminders';
+import { allPeople, alsoDid, committed, crewOf, doneThisWeek, friendsOf, headcount, hitGoal, lastWeeks, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
+import { describe, fivesLine, listNames, NUDGES, nudgeWorked, planMessage } from '../src/lib/social';
 import { EMPTY, TYPES, type Race, type RaceType, type State } from '../src/lib/types';
 
 const NOW = new Date(2026, 11, 25, 15, 30);
 const race = (o: Partial<Race> = {}): Race => ({ ...RACES[0], start: '2027-01-10', end: '', ...o });
 const DEMO = demoState();
-const me: State = { ...DEMO, onboarded: true, name: 'Alex', mine: { 'hx-phx': { stage: 1, level: 0, bib: '' } } };
+const me: State = { ...DEMO, onboarded: true, name: 'Alex', mine: { 'hx-phx': { stage: 1, level: 0, goal: null, bib: '' } } };
 
 test('race data is complete', () => {
   assert.equal(new Set(RACES.map((r) => r.id)).size, RACES.length);
@@ -31,7 +33,7 @@ test('race data is complete', () => {
     assert.ok(CITIES[p.home], p.id);
     for (const x of p.races) assert.ok(RACES.some((r) => r.id === x.race), `${p.id} ${x.race}`);
   }
-  for (const f of DEMO.posts) assert.ok(committed(DEMO, f.race).some((m) => m.person.id === f.who), f.id);
+  for (const f of DEMO.posts) assert.ok(DEMO.people.some((p) => p.id === f.who && p.races.some((x) => x.race === f.race && x.stage > 0)), f.id);
 });
 
 test('countdown', () => {
@@ -60,7 +62,9 @@ test('the plan peaks, then tapers', () => {
     const w = planWeek(race({ type: 'marathon', start: '2027-12-05' }), 0, new Date(2027, 11, 5 - (left - 1) * 7));
     return parseInt(w.sessions.at(-1)!.detail, 10);
   };
-  assert.equal(long(16), 6); // 7 miles, cut back in a recovery week
+  assert.equal(long(16), 7);
+  assert.ok(long(12) < long(13), 'recovery weeks are shorter');
+  for (const type of Object.keys(TYPES) as RaceType[]) assert.equal(wholePlan(race({ type, start: '2027-12-05' }), 0)[0].week.phase, 'Base', 'a plan never starts with a recovery week');
   assert.equal(long(5), 19);
   assert.ok(long(2) < long(5));
   assert.equal(planWeek(race({ type: 'marathon', start: '2027-12-05' }), 0, new Date(2027, 11, 5)).phase, 'Race week');
@@ -86,7 +90,7 @@ test('map labels never overlap and my pins always show', () => {
       const { x, y } = project(p.at, region, width);
       return { l: x - p.width / 2, r: x + p.width / 2, t: y + shapes[p.key].dy - (p.kind === 'race' ? p.height : 12), b: y + shapes[p.key].dy + (p.kind === 'race' ? 0 : 12) };
     });
-    if (zoom === 1) assert.ok(pins.filter((p) => p.kind === 'people' && shapes[p.key].shape === 'full').length >= 8);
+    if (zoom === 1) assert.ok(pins.filter((p) => p.kind === 'people' && shapes[p.key].shape === 'full').length >= 3);
     box.forEach((a, i) => box.slice(i + 1).forEach((b) => assert.ok(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t)));
     for (const p of pins.filter((x) => x.mine)) assert.notEqual(shapes[p.key].shape, 'hidden');
   }
@@ -94,7 +98,7 @@ test('map labels never overlap and my pins always show', () => {
 
 test('lines join home to race and go the short way to Tokyo', () => {
   const l = linesFor(me, 'all', { race: 'hx-phx' });
-  assert.equal(l.length, crewOf(me, 'hx-phx').length);
+  assert.equal(l.length, 4, 'me and the three friends on it, not the whole crew');
   assert.equal(l.filter((x) => x.mine).length, 1);
   const pts = arc({ latitude: 37.77, longitude: -122.42 }, { latitude: 35.68, longitude: 139.69 });
   assert.ok(Math.abs(pts.at(-1)!.longitude - 139.69) < 1e-6);
@@ -184,4 +188,98 @@ test('gold waits for a check, and what people type is read safely', () => {
   assert.equal(typeDate('0307'), '03/07'); assert.equal(typeDate('03/07/1990'), '03/07/1990'); assert.equal(typeDate('03/0'), '03/0'); assert.equal(typeDate('030719901'), '03/07/1990');
   assert.equal(readDate('03/07/1990'), '1990-03-07');
   for (const bad of ['02/30/1990', '13/01/1990', '03/07/90', '01/01/2999', '01/01/1800', '']) assert.equal(readDate(bad), '', bad);
+});
+
+test('only friends are on the map, and strangers cannot be looked up', () => {
+  const tags = pinsFor(me, 'all', {}).filter((p) => p.kind === 'people');
+  assert.equal(tags.reduce((n, p) => n + p.count, 0), 6, 'me and five friends');
+  assert.ok(!tags.some((p) => /Kenji|Marcus/.test(p.title)));
+  assert.ok(!allPeople(me).some((p) => p.id === 'kenji'), 'no race in common');
+  const marcus = allPeople(me).find((p) => p.id === 'marcus')!;
+  assert.deepEqual(marcus.races.map((r) => r.race), ['hx-phx'], 'a crewmate only shows the race we share');
+  assert.equal(linesFor(me, 'all', { person: 'marcus' }).length, 0);
+  assert.equal(headcount(me, 'hx-phx'), 6); assert.equal(headcount(me, 'ma-tyo'), 1, 'strangers still count');
+  assert.equal(committed(me, 'ma-tyo').length, 0);
+  const kenji = { ...me, people: me.people.map((p) => (p.id === 'kenji' ? { ...p, friend: true } : p)) };
+  assert.ok(pinsFor(kenji, 'all', {}).some((p) => p.title === 'Kenji'), 'adding Kenji puts Kenji on the map');
+  const crew = committed(me, 'hx-phx').filter((m) => m.person.id !== ME);
+  assert.equal(nameList(crew, 40), 'Maya, Theo and 38 more'); assert.equal(nameList([], 1), '1 person'); assert.equal(nameList([], 0), ''); assert.equal(nameList(crew.slice(0, 2)), 'Maya, Theo');
+});
+
+test('plan weeks follow the calendar, whatever day the race is on', () => {
+  for (const start of ['2027-04-19', '2027-04-20', '2027-04-21', '2027-04-22', '2027-04-23', '2027-04-24', '2027-04-25']) {
+    const r = race({ type: 'marathon', start });
+    const all = wholePlan(r, 1);
+    assert.equal(all.length, 16);
+    assert.deepEqual(all.map((w) => w.week.number), Array.from({ length: 16 }, (_, i) => i + 1), start);
+    for (const { monday: at, week } of all) {
+      const [y, m, d] = at.split('-').map(Number);
+      for (let i = 0; i < 7; i++) assert.equal(planWeek(r, 1, new Date(y, m - 1, d + i)).number, week.number, `${start}: week of ${at} changes on day ${i}`);
+      for (const q of week.sessions) assert.ok(sessionDate(r, at, q) >= at && sessionDate(r, at, q) <= start);
+    }
+    assert.equal(all.at(-1)!.week.phase, 'Race week');
+    assert.equal(sessionDate(r, all.at(-1)!.monday, all.at(-1)!.week.sessions[2]), start);
+    assert.ok(all.at(-1)!.monday <= start && planWeek(r, 1, new Date(2027, 3, Number(start.slice(8)))).phase === 'Race week');
+  }
+});
+
+test('every session in every plan has a guide', () => {
+  for (const type of Object.keys(TYPES) as RaceType[]) for (const level of [0, 1] as const)
+    for (const { week } of wholePlan(race({ type, start: '2027-12-05' }), level)) for (const q of week.sessions) {
+      const g = GUIDES[q.title];
+      assert.ok(g && g.steps.length > 2 && g.why && g.effort, `${type}: ${q.title}`);
+    }
+});
+
+test('week goals, streaks and weeks off', () => {
+  const r = RACES.find((x) => x.id === 'hx-phx')!;
+  const goal = (g: number | null, done: State['done'], rests: string[] = []): State => ({ ...me, mine: { 'hx-phx': { ...me.mine['hx-phx'], goal: g } }, done, rests });
+  const k = (w: string) => `hx-phx|${w}`;
+  const three = [0, 1, 2];
+  let s = goal(3, { [k('2026-11-30')]: three, [k('2026-12-07')]: three, [k('2026-12-14')]: three, [k('2026-12-21')]: [0] });
+  assert.deepEqual(progress(s, self(s), r, NOW), [1, 3]);
+  assert.deepEqual(lastWeeks(s, self(s), r, NOW).map((w) => w.done), [3, 3, 3, 1], 'starts with the first week of training');
+  assert.equal(streak(lastWeeks(s, self(s), r, NOW)), 3, 'this week can still be saved');
+  assert.equal(hitGoal(s, self(s), NOW), false);
+  s = { ...s, done: { ...s.done, [k('2026-12-21')]: three } };
+  assert.equal(streak(lastWeeks(s, self(s), r, NOW)), 4); assert.equal(hitGoal(s, self(s), NOW), true);
+  const { [k('2026-12-14')]: _, ...gap } = s.done;
+  assert.equal(streak(lastWeeks({ ...s, done: gap }, self({ ...s, done: gap }), r, NOW)), 1, 'a missed week ends it');
+  const off = goal(3, gap, ['2026-12-14']);
+  assert.equal(streak(lastWeeks(off, self(off), r, NOW)), 3, 'a week off does not');
+  assert.equal(progress(goal(7, {}), self(goal(7, {})), r, NOW)[1], 4, 'a goal cannot be more than the plan');
+  for (const p of friendsOf(me)) for (const x of p.races) { const at = RACES.find((q) => q.id === x.race)!; assert.ok(lastWeeks(me, p, at).length === 8, p.id); }
+});
+
+test('nudges go to friends who are behind, once a day', () => {
+  const r = RACES.find((x) => x.id === 'hx-phx')!;
+  const [maya, theo] = ['maya', 'theo'].map((id) => friendsOf(me).find((p) => p.id === id)!);
+  assert.equal(nudgeState(me, maya, r), 'ready'); assert.equal(nudgeRace(me, maya)?.id, 'hx-phx');
+  assert.equal(nudgeState(me, { ...maya, nudges: false }, r), 'no');
+  assert.equal(nudgeState(me, { ...maya, rests: [monday()] }, r), 'resting');
+  assert.equal(nudgeState(me, allPeople(me).find((p) => p.id === 'marcus')!, r), 'no', 'crewmates cannot be nudged');
+  assert.equal(nudgeState(me, { ...maya, done: { 'hx-phx': [0, 1, 2, 3] } }, r), 'no', 'the goal is done');
+  const sent = (hours: number) => ({ ...me, nudged: [{ to: 'maya', race: r.id, at: new Date(Date.now() - hours * 36e5).toISOString(), did: `${monday()}|2` }] });
+  assert.equal(nudgeState(sent(2), maya, r), 'sent'); assert.equal(nudgeState(sent(21), maya, r), 'ready');
+  assert.equal(nudgeWorked(sent(2), sent(2).nudged[0]), 'Maya did Stations after your nudge');
+  assert.deepEqual(myNudges(me).map((n) => n.from), [theo.id]); assert.deepEqual(myNudges(DEMO), [], 'not before I am on the race');
+  assert.ok(NUDGES.length <= 10, 'the server takes 0 to 9');
+});
+
+test('reminders skip what is done, weeks off and goals already hit', () => {
+  // Friday afternoon. The beginner plan has Mon, Wed, Fri and Sun.
+  const on: State = { ...me, remind: 7 };
+  assert.deepEqual(remindersFor(me, NOW), []);
+  const list = remindersFor(on, NOW);
+  assert.deepEqual(list.map((x) => x.at.getDay()), [0, 1, 3, 5, 0, 1, 3]);
+  assert.ok(list.every((x) => x.at > NOW && x.at.getHours() === 7 && !/undefined|NaN/.test(x.title + x.body)));
+  assert.equal(list[0].title, 'Easy run today');
+  assert.equal(remindersFor({ ...on, remind: 18 }, NOW)[0].at.getDay(), 5, 'tonight still counts');
+  assert.equal(remindersFor({ ...on, done: { [weekKey('hx-phx', NOW)]: [3] } }, NOW)[0].at.getDay(), 1, 'Sunday is done');
+  assert.equal(remindersFor({ ...on, rests: ['2026-12-28'] }, NOW).length, 3);
+  const three = { ...on, mine: { 'hx-phx': { ...on.mine['hx-phx'], goal: 3 } }, done: { [weekKey('hx-phx', NOW)]: [0, 1, 2] } };
+  assert.equal(remindersFor(three, NOW)[0].at.getDay(), 1, 'goal hit, so Sunday is free');
+  const phx = RACES.find((x) => x.id === 'hx-phx')!, [y, m, d] = phx.start.split('-').map(Number);
+  const eve = remindersFor(on, new Date(y, m - 1, d - 1, 20));
+  assert.deepEqual([eve[0].title, eve.length], ['Race day', 1]);
 });

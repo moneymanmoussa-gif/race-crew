@@ -6,11 +6,12 @@ import { FriendButton, WeekRow } from '@/components/friend-bits';
 import { Cabinet, GearUsed } from '@/components/medals';
 import { Close, DateTile } from '@/components/race-bits';
 import { useSafety } from '@/components/safety';
+import { PlanProgress } from '@/components/training';
 import { Avatar, Button, Row, s, Screen, T } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
-import { allPeople, byDate, findPerson, findRace, ME, nextRace, weekOf } from '@/lib/select';
+import { byDate, findPerson, findRace, hitGoal, mapPeople, ME, nextRace, training, weekOf } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES } from '@/lib/types';
 
@@ -30,9 +31,11 @@ export default function PersonSheet() {
     .flatMap((x) => { const race = findRace(state, x.race); return race ? [{ race, stage: x.stage }] : []; })
     .sort((a, b) => byDate(a.race, b.race));
   const both = person.id === ME ? [] : races.filter((x) => state.mine[x.race.id]).map((x) => x.race.name);
-  const neighbours = allPeople(state).filter((p) => p.home === person.home && p.id !== person.id);
+  const plans = training(state, person);
+  const neighbours = mapPeople(state).filter((p) => p.home === person.home && p.id !== person.id);
 
   const next = nextRace(state);
+  const together = person.races.some((x) => x.race === next?.id && x.stage > 0);
   const remove = () => ask(`Remove ${person.name}?`, 'You stop seeing each other’s races and check-ins, unless you share a race. They are not told.', [{ text: 'Remove friend', danger: true, onPress: () => { removeFriend(person.id); router.back(); } }]);
 
   return (
@@ -46,10 +49,16 @@ export default function PersonSheet() {
         <Close />
       </View>
       <FriendButton person={person} />
-      {person.friend && next && <Button title={`Send my ${next.label} plan`} onPress={() => router.push({ pathname: '/send-plan', params: { race: next.id, to: person.id } })} />}
+      {person.friend && next && !together && <Button title={`Send my ${next.label} plan`} onPress={() => router.push({ pathname: '/send-plan', params: { race: next.id, to: person.id } })} />}
       {!!both.length && <T>You’re both on {both.join(' and ')}.</T>}
       <Cabinet person={person} />
-      {(person.friend || person.id === ME) && <WeekRow first person={person} week={weekOf(state, person)} />}
+      {person.id === ME && <WeekRow first person={person} week={weekOf(state, person)} hit={hitGoal(state, person)} />}
+      {person.friend && !!plans.length && (
+        <View style={{ gap: 10 }}>
+          <T kind="heading">How training is going</T>
+          {plans.map((race) => <PlanProgress key={race.id} person={person} race={race} />)}
+        </View>
+      )}
       <View>
         {races.map((x, i) => (
           <Row

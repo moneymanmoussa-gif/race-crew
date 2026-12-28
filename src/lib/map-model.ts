@@ -1,6 +1,6 @@
 import { CITIES } from './cities';
 import { isPast } from './dates';
-import { allPeople, allRaces, crewOf, findRace, firstName, headcount, matches, ME } from './select';
+import { allRaces, findRace, firstName, headcount, mapPeople, matches, ME } from './select';
 import { TYPES, type Filter, type Person, type RaceType, type State } from './types';
 
 export type Focus = { race?: string; person?: string };
@@ -30,7 +30,7 @@ export const homeOf = (p: Person) => at(...(CITIES[p.home] ?? CITIES.Denver));
 
 /** Every race bib and name tag for the map, most important first. */
 export function pinsFor(s: State, filter: Filter, focus: Focus): Pin[] {
-  const people = allPeople(s);
+  const people = mapPeople(s);
   const person = people.find((p) => p.id === focus.person);
   const focused = !!focus.race || !!person;
   const races = focus.race ? [focus.race] : person?.races.map((r) => r.race);
@@ -60,7 +60,7 @@ export function pinsFor(s: State, filter: Filter, focus: Focus): Pin[] {
       ? all.filter((p) => p.races.some((x) => x.race === focus.race))
       : person
         ? all.filter((p) => p.id === person.id)
-        : all.filter((p) => p.id === ME || (filter === 'friends' ? p.friend : p.races.some((x) => shows(x.race))));
+        : all.filter((p) => p.id === ME || filter === 'all' || filter === 'friends' || p.races.some((x) => shows(x.race)));
     if (!who.length && !focused) continue;
     const list = who.length ? who : all;
     const title = list.slice(0, 2).map(firstName).join(', ') + (list.length > 2 ? ` +${list.length - 2}` : '');
@@ -91,11 +91,11 @@ export function arc(a: LatLon, b: LatLon, steps = 24): LatLon[] {
 
 export function linesFor(s: State, filter: Filter, focus: Focus): Line[] {
   const focused = !!focus.race || !!focus.person;
-  return allPeople(s).flatMap((p) =>
+  return mapPeople(s).flatMap((p) =>
     p.races.flatMap(({ race, stage }) => {
       const r = findRace(s, race);
       if (!r) return [];
-      const on = focused ? focus.race === race || focus.person === p.id : filter === 'friends' ? p.friend || p.id === ME : matches(s, r, filter);
+      const on = focused ? focus.race === race || focus.person === p.id : filter === 'friends' || matches(s, r, filter);
       if (!on) return [];
       return [{ key: `${p.id}-${race}`, points: arc(homeOf(p), at(r.lat, r.lon)), mine: p.id === ME, dashed: stage === 0, focused }];
     }),
@@ -104,8 +104,8 @@ export function linesFor(s: State, filter: Filter, focus: Focus): Line[] {
 
 export function focusPoints(s: State, focus: Focus): LatLon[] {
   const race = findRace(s, focus.race);
-  if (race) return [at(race.lat, race.lon), ...crewOf(s, race.id).map((m) => homeOf(m.person))];
-  const p = allPeople(s).find((x) => x.id === focus.person);
+  if (race) return [at(race.lat, race.lon), ...mapPeople(s).filter((p) => p.races.some((x) => x.race === race.id)).map(homeOf)];
+  const p = mapPeople(s).find((x) => x.id === focus.person);
   if (!p) return [];
   return [homeOf(p), ...p.races.flatMap((x) => { const r = findRace(s, x.race); return r ? [at(r.lat, r.lon)] : []; })];
 }

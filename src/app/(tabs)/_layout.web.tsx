@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 
 import { Icon, useColors } from '@/components/ui';
+import { myNudges } from '@/lib/select';
 import { useStore } from '@/lib/store';
 
 const TABS = [['index', 'Map', 'map'], ['races', 'Races', 'flag'], ['friends', 'Friends', 'group'], ['train', 'Train', 'checklist'], ['you', 'You', 'account_circle']];
@@ -13,7 +14,7 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.red, tabBarStyle: { position: 'absolute', height: 62, backgroundColor: c.bg } }}>
       {TABS.map(([name, title, web]) => (
-        <Tabs.Screen key={name} name={name} options={{ title, tabBarBadge: (name === 'friends' ? waiting : name === 'you' ? state.toCheck : 0) || undefined, tabBarIcon: ({ color }) => <Icon ios="" web={web} color={String(color)} /> }} />
+        <Tabs.Screen key={name} name={name} options={{ title, tabBarBadge: (name === 'friends' ? waiting : name === 'train' ? myNudges(state).length : name === 'you' ? state.toCheck : 0) || undefined, tabBarIcon: ({ color }) => <Icon ios="" web={web} color={String(color)} /> }} />
       ))}
     </Tabs>
   );

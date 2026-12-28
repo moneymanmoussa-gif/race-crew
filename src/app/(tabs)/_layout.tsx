@@ -1,12 +1,16 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { useColors } from '@/components/ui';
+import { useReminders } from '@/lib/remind';
+import { myNudges } from '@/lib/select';
 import { useStore } from '@/lib/store';
 
 export default function TabsLayout() {
   const c = useColors();
   const { state } = useStore();
   const waiting = state.asks.length + state.plans.length;
+  const nudges = myNudges(state).length;
+  useReminders(state);
   return (
     <NativeTabs tintColor={c.red}>
       <NativeTabs.Trigger name="index">
@@ -25,6 +29,7 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="train">
         <NativeTabs.Trigger.Label>Train</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="checklist" md="checklist" />
+        {nudges > 0 && <NativeTabs.Trigger.Badge>{String(nudges)}</NativeTabs.Trigger.Badge>}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="you">
         <NativeTabs.Trigger.Label>You</NativeTabs.Trigger.Label>

@@ -27,8 +27,10 @@ export default function RaceSheet() {
 
   const mine = state.mine[race.id];
   const crew = crewOf(state, race.id);
-  // People who only show themselves to others on the race
-  const unseen = mine ? 0 : headcount(state, race.id) - committed(state, race.id).length;
+  // On a race you see the crew by name. Off it, only friends.
+  const unseen = Math.max(0, headcount(state, race.id) - committed(state, race.id).length);
+  const total = crew.length + unseen;
+  const shown = crew.slice(0, 30), more = total - shown.length;
   const n = daysTo(race);
   const past = isPast(race);
   const medal = state.medals.find((m) => m.race === race.id);
@@ -97,14 +99,14 @@ export default function RaceSheet() {
       )}
 
       <View>
-        <T kind="sub">{crew.length + unseen ? `${crew.length + unseen} ${crew.length + unseen === 1 ? 'person' : 'people'} on this race` : 'Nobody yet. Be the first.'}</T>
-        {crew.map((m, i) => (
+        <T kind="sub">{total ? `${total} ${total === 1 ? 'person' : 'people'} on this race` : 'Nobody yet. Be the first.'}</T>
+        {shown.map((m, i) => (
           <Row
             key={m.person.id} first={!i} title={m.person.id === ME ? `${m.person.name} (you)` : m.person.name} sub={`${m.person.friend ? 'Friend · ' : ''}${STAGES[m.stage]} · from ${m.person.home}`} left={<Avatar person={m.person} />}
             onPress={() => router.replace({ pathname: '/person/[id]', params: { id: m.person.id } })}
           />
         ))}
-        {unseen > 0 && <T kind="small" style={{ paddingTop: 8 }}>{crew.length ? `${unseen} more you can see` : 'You can see who they are'} once you’re on this race too.</T>}
+        {more > 0 && <T kind="small" style={{ paddingTop: 8 }}>{mine ? `And ${more} more.` : shown.length ? `And ${more} more. Join the race to meet the crew.` : 'Join the race to meet the crew.'}</T>}
       </View>
       <GearSummary race={race} />
       <T kind="small">

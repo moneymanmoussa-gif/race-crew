@@ -4,10 +4,10 @@ import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RaceMap } from '@/components/race-map';
-import { Chips, Icon, Row, s, T, TAB_BAR, tap, useColors } from '@/components/ui';
+import { Button, Chips, Icon, Row, s, T, TAB_BAR, tap, useColors } from '@/components/ui';
 import { daysTo, format, parse } from '@/lib/dates';
 import type { Pin } from '@/lib/map-model';
-import { allPeople, committed, ME, nameList, nextRace, upcoming } from '@/lib/select';
+import { committed, friendsOf, headcount, mapPeople, nameList, nextRace, upcoming } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { FILTERS, TYPES } from '@/lib/types';
 
@@ -27,7 +27,7 @@ export default function MapScreen() {
         ...upcoming(state)
           .filter((r) => `${r.name} ${r.city} ${TYPES[r.type].name}`.toLowerCase().includes(find))
           .map((r) => ({ key: r.id, title: r.name, sub: `${format(parse(r.start))} · ${r.city}`, go: () => openRace(r.id) })),
-        ...allPeople(state)
+        ...mapPeople(state)
           .filter((p) => `${p.name} ${p.home}`.toLowerCase().includes(find))
           .map((p) => ({ key: p.id, title: p.name, sub: p.home, go: () => openPerson(p.id) })),
       ].slice(0, 5)
@@ -46,7 +46,7 @@ export default function MapScreen() {
         <View style={[m.search, s.shadow, { backgroundColor: c.bg }]}>
           <Icon ios="magnifyingglass" web="search" color={c.dim} />
           <TextInput
-            value={q} onChangeText={setQ} placeholder="Find a race, city or person" placeholderTextColor={c.dim} accessibilityLabel="Find a race, city or person"
+            value={q} onChangeText={setQ} placeholder="Find a race, city or friend" placeholderTextColor={c.dim} accessibilityLabel="Find a race, city or friend"
             autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" style={[m.input, { color: c.ink }]}
           />
         </View>
@@ -60,15 +60,17 @@ export default function MapScreen() {
         )}
         {!find && <Chips raised items={FILTERS} value={filter} onChange={setFilter} />}
       </View>
+      <View style={[m.bottom, { bottom: inset.bottom + TAB_BAR + 12 }]} pointerEvents="box-none">
+      {!friendsOf(state).length && <Button quiet title="Add friends to see them here" style={[s.shadow, { backgroundColor: c.bg, alignSelf: 'center' }]} onPress={() => router.push('/add-friend')} />}
       <Pressable
         accessibilityRole="button" onPress={() => { tap(); if (next) openRace(next.id); else router.navigate('/races'); }}
-        style={[m.next, s.shadow, { backgroundColor: c.bg, bottom: inset.bottom + TAB_BAR + 12 }]}>
+        style={[m.next, s.shadow, { backgroundColor: c.bg }]}>
         {next ? (
           <>
             <T kind="huge" color={c.red}>{Math.max(0, daysTo(next))}</T>
             <View style={s.flex}>
               <T kind="bold">{daysTo(next) === 1 ? 'day' : 'days'} to {next.name}</T>
-              <T kind="small">With {nameList(committed(state, next.id).filter((x) => x.person.id !== ME)) || 'nobody else yet'}</T>
+              <T kind="small">With {nameList(committed(state, next.id).filter((x) => x.person.friend), headcount(state, next.id) - 1) || 'nobody else yet'}</T>
             </View>
           </>
         ) : (
@@ -79,6 +81,7 @@ export default function MapScreen() {
         )}
         <Icon ios="chevron.right" web="chevron_right" size={16} color={c.dim} />
       </Pressable>
+      </View>
     </View>
   );
 }
@@ -88,5 +91,6 @@ const m = StyleSheet.create({
   search: { height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 15 },
   input: { flex: 1, height: 48, fontSize: 16, minWidth: 0 },
   hits: { borderRadius: 18, paddingHorizontal: 15 },
-  next: { position: 'absolute', left: 16, right: 16, borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  bottom: { position: 'absolute', left: 16, right: 16, gap: 10 },
+  next: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14 },
 });

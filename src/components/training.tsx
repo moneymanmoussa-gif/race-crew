@@ -1,0 +1,162 @@
+import { router } from 'expo-router';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import { ask } from '@/lib/ask';
+import { format, monday, parse, timeAgo } from '@/lib/dates';
+import { planWeek } from '@/lib/plan';
+import { findPerson, findRace, firstName, isResting, lastWeeks, levelOn, ME, nudgeState, progress, streak, type WeekStat } from '@/lib/select';
+import { listNames, NUDGES } from '@/lib/social';
+import { useStore } from '@/lib/store';
+import type { Level, Nudge, Person, Race } from '@/lib/types';
+import type { Session } from '@/lib/plan';
+import { Avatar, Button, Check, FIXED, IconButton, Row, s, success, T, tap, useColors } from './ui';
+
+export const openSession = (race: Race, level: Level, week: string, i: number) =>
+  router.push({ pathname: '/session', params: { race: race.id, level: String(level), week, i: String(i) } });
+
+/** One session of my week: tap to tick it off, or open how to do it. */
+export function SessionRow({ session, on, others, first, onToggle, onInfo }: {
+  session: Session; on: boolean; others: Person[]; first?: boolean; onToggle: () => void; onInfo: () => void;
+}) {
+  const c = useColors();
+  return (
+    <View style={[s.row, { borderTopColor: c.rule, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth }]}>
+      <Pressable
+        accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { tap(); onToggle(); }}
+        style={({ pressed }) => [s.flex, { flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.6 }]}>
+        <Check on={on} />
+        <View style={s.flex}>
+          <T kind="bold">{session.title}</T>
+          <T kind="small">{session.day} · {session.detail}</T>
+          {!!others.length && <T kind="small">{listNames(others.map(firstName))} did this</T>}
+        </View>
+        {!!others.length && <View style={{ flexDirection: 'row' }}>{others.slice(0, 3).map((p, n) => <View key={p.id} style={{ marginLeft: n ? -8 : 0 }}><Avatar person={p} size={26} /></View>)}</View>}
+      </Pressable>
+      <IconButton ios="info" web="info" label={`How to do ${session.title}`} onPress={onInfo} />
+    </View>
+  );
+}
+
+const BAR = 58;
+/** Sessions done in each of the last weeks. A full bar reached the goal. */
+export function WeekBars({ weeks, mine }: { weeks: WeekStat[]; mine: boolean }) {
+  const c = useColors();
+  const tone = mine ? c.red : c.blue;
+  return (
+    <View style={{ flexDirection: 'row', gap: 6 }}>
+      {weeks.map((w) => {
+        const hit = w.done >= w.goal;
+        return (
+          <View
+            key={w.week} accessible style={{ flex: 1, maxWidth: 56, gap: 4, alignItems: 'center' }}
+            accessibilityLabel={`${w.current ? 'This week' : `Week of ${format(parse(w.week), { month: 'long', day: 'numeric' })}`}: ${w.rest ? 'week off' : `${w.done} of ${w.goal} sessions`}`}>
+            <View style={{ height: BAR, alignSelf: 'stretch', borderRadius: 6, backgroundColor: c.soft, justifyContent: 'flex-end', overflow: 'hidden' }}>
+              <View style={{ height: Math.min(1, w.done / Math.max(1, w.goal)) * BAR, backgroundColor: tone, opacity: hit ? 1 : 0.45 }} />
+            </View>
+            <T kind="small" style={{ fontSize: 12, lineHeight: 15 }} numberOfLines={1}>{w.current ? 'Now' : w.rest ? 'Off' : `${w.done}/${w.goal}`}</T>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** "3 weeks in a row", and what keeps it going. */
+export function streakLine(weeks: WeekStat[], name?: string) {
+  const n = streak(weeks), now = weeks.at(-1)!;
+  if (!n) return name ? '' : now.rest ? '' : 'Hit your goal this week to start a streak.';
+  const run = n === 1 ? '1 week on goal' : `${n} weeks in a row on goal`;
+  if (name || now.done >= now.goal || now.rest) return `${run}.`;
+  return `${run}. ${now.goal - now.done} more to make it ${n + 1}.`;
+}
+
+export function NudgeButton({ person, race }: { person: Person; race: Race }) {
+  const { state, nudge } = useStore();
+  const how = nudgeState(state, person, race);
+  // The row already says when someone has the week off.
+  if (how === 'no' || how === 'resting') return null;
+  const send = () =>
+    ask(`Nudge ${firstName(person)}`, `About ${race.name}. They see it in their Train tab.`, NUDGES.map((text, note) => ({ text, onPress: () => { nudge(person.id, race.id, note); success(); } })));
+  return <Button quiet disabled={how === 'sent'} title={how === 'sent' ? 'Nudged' : 'Nudge'} onPress={send} />;
+}
+
+/** A friend asking me to train. */
+export function NudgeCard({ nudge }: { nudge: Nudge }) {
+  const { state, closeNudge } = useStore();
+  const c = useColors();
+  const from = findPerson(state, nudge.from), race = findRace(state, nudge.race);
+  if (!from || !race) return null;
+  return (
+    <View style={[s.card, { backgroundColor: c.soft, flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+      <Avatar person={from} />
+      <View style={s.flex}>
+        <T kind="bold">{NUDGES[nudge.note] ?? NUDGES[0]}</T>
+        <T kind="small">{firstName(from)} nudged you about {race.name} · {timeAgo(nudge.at)}</T>
+      </View>
+      <View style={{ borderRadius: 20, backgroundColor: c.bg }}><IconButton ios="xmark" web="close" label={`Close ${firstName(from)}’s nudge`} onPress={() => { closeNudge(nudge.from); }} /></View>
+    </View>
+  );
+}
+
+/** How a friend is doing on one plan: where they are, this week's sessions, and the weeks before. */
+export function PlanProgress({ person, race }: { person: Person; race: Race }) {
+  const { state } = useStore();
+  const c = useColors();
+  const level = levelOn(person, race.id), week = planWeek(race, level);
+  const [x, y] = progress(state, person, race);
+  const weeks = lastWeeks(state, person, race);
+  const done = person.done[race.id] ?? [];
+  const line = streakLine(weeks, person.name);
+  return (
+    <View style={[s.card, { backgroundColor: c.bg, borderWidth: 1.5, borderColor: c.rule, gap: 12 }]}>
+      <View style={s.between}>
+        <View style={s.flex}>
+          <T kind="sub">{race.name}</T>
+          <T kind="small">{week.waiting ? 'Getting ready' : week.left === 1 ? 'Race week' : `Week ${week.number} of ${week.length}`} · {isResting(person) ? 'taking this week off' : x >= y ? `goal hit, ${x} done` : `${x} of ${y} this week`}</T>
+        </View>
+        {person.id !== ME && !isResting(person) && <NudgeButton person={person} race={race} />}
+      </View>
+      {weeks.length > 1 && <WeekBars weeks={weeks} mine={person.id === ME} />}
+      {!!line && <T kind="bold">{line}</T>}
+      <View>
+        {week.sessions.map((session, i) => (
+          <Row
+            key={session.day + session.title} first={!i} title={session.title} sub={`${session.day} · ${session.detail}`}
+            left={<View accessible accessibilityLabel={done.includes(i) ? 'Done' : 'Not done yet'}><Check on={done.includes(i)} /></View>}
+            onPress={() => openSession(race, level, monday(), i)}
+          />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+/** A row of steps, minus and plus, for how many sessions a week to aim for. */
+export function GoalPicker({ race, planned }: { race: Race; planned: number }) {
+  const { state, setGoal } = useStore();
+  const goal = Math.min(state.mine[race.id].goal ?? planned, planned);
+  const set = (n: number) => { setGoal(race.id, n >= planned ? null : n); };
+  return (
+    <View style={s.between}>
+      <View style={s.flex}>
+        <T kind="bold">Week goal</T>
+        <T kind="small">{goal === planned ? `Every session, ${planned} a week` : `${goal} of ${planned} sessions. Friends see you hit it.`}</T>
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ opacity: goal > 1 ? 1 : 0.35 }}><IconButton ios="minus" web="remove" label="Fewer sessions a week" onPress={() => { if (goal > 1) set(goal - 1); }} /></View>
+        <T kind="heading" style={{ minWidth: 16, textAlign: 'center' }}>{goal}</T>
+        <View style={{ opacity: goal < planned ? 1 : 0.35 }}><IconButton ios="plus" web="add" label="More sessions a week" onPress={() => { if (goal < planned) set(goal + 1); }} /></View>
+      </View>
+    </View>
+  );
+}
+
+/** The week goal as one block per session, filled as you go. */
+export function GoalBar({ done, goal }: { done: number; goal: number }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', gap: 4 }} accessible accessibilityLabel={`${done} of ${goal} sessions done`}>
+      {Array.from({ length: goal }, (_, i) => <View key={i} style={{ flex: 1, height: 12, borderRadius: 6, backgroundColor: i < done ? FIXED.red : c.rule }} />)}
+    </View>
+  );
+}

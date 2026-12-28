@@ -1,9 +1,9 @@
-import { dateRange, timeAgo } from './dates';
+import { dateRange, parse, timeAgo } from './dates';
 import { GEAR } from './gear';
 import { article, clock, RANKS } from './medals';
 import { planWeek } from './plan';
 import { findPerson, findRace, firstName, levelOn, ME } from './select';
-import { LEVELS, TYPES, type Act, type Level, type Race, type RaceType, type State } from './types';
+import { LEVELS, TYPES, type Act, type Level, type Nudged, type Race, type RaceType, type State } from './types';
 
 /** "Maya", "Maya and Theo", "Maya, Theo and 2 more" */
 export const listNames = (n: string[]) =>
@@ -32,8 +32,20 @@ export function describe(s: State, act: Act): { title: string; sub: string } | n
   const race = findRace(s, a);
   if (!race) return null;
   if (kind === 'race') return { title: `${who} ${VERBS[Number(b)]} ${race.name}`, sub: `${dateRange(race)} · ${when}` };
-  const session = planWeek(race, levelOn(person, race.id), new Date(act.at)).sessions[Number(rest[0])];
+  const session = planWeek(race, levelOn(person, race.id), parse(b)).sessions[Number(rest[0])];
   return session ? { title: `${who} checked off ${session.title}`, sub: `${race.name} · ${when}` } : null;
+}
+
+/** What a nudge can say. The server only stores the number, so keep the order and add new ones at the end. */
+export const NUDGES = ['Time to get a session in', 'I’m training today. Join me?', 'You’re close to your goal. Finish it', 'We miss you out there. Start small'] as const;
+
+/** "Maya did Long run after your nudge", or null while we wait. */
+export function nudgeWorked(s: State, n: Nudged) {
+  const person = findPerson(s, n.to), race = findRace(s, n.race);
+  if (!n.did || !person || !race) return null;
+  const [week, i] = n.did.split('|');
+  const session = planWeek(race, levelOn(person, race.id), parse(week)).sessions[Number(i)];
+  return `${firstName(person)} did ${session ? session.title : 'a session'} after your nudge`;
 }
 
 export const fivesLine = (s: State, act: Act) => {

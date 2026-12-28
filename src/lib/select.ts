@@ -1,4 +1,4 @@
-import { isPast, monday } from './dates';
+import { iso, isPast, monday, parse } from './dates';
 import { GEAR } from './gear';
 import { planWeek } from './plan';
 import { RACES } from './races';
@@ -21,14 +21,27 @@ export const me = (s: State): Person => ({
   id: ME,
   name: s.name || 'You',
   home: s.home,
-  races: Object.entries(s.mine).map(([race, m]) => ({ race, stage: m.stage, level: m.level })),
+  races: Object.entries(s.mine).map(([race, m]) => ({ race, stage: m.stage, level: m.level, goal: m.goal })),
   done: {},
   friend: false,
   gear: s.picks,
   medals: s.medals.filter((m) => m.shown),
+  history: {},
+  rests: s.rests,
+  nudges: false,
 });
 export const friendsOf = (s: State) => s.people.filter((p) => p.friend);
-export const allPeople = (s: State) => [me(s), ...s.people];
+/** Who goes on the map: me and my friends, nobody else. */
+export const mapPeople = (s: State) => [me(s), ...friendsOf(s)];
+/** Everyone I can look at: friends with all their races, and crewmates with the races we share. */
+export const allPeople = (s: State): Person[] => [
+  me(s),
+  ...s.people.flatMap((p) => {
+    if (p.friend) return [p];
+    const races = p.races.filter((x) => s.mine[x.race]);
+    return races.length ? [{ ...p, races }] : [];
+  }),
+];
 export const findPerson = (s: State, id?: string) => allPeople(s).find((p) => p.id === id);
 export const firstName = (p: Person) => (p.id === ME ? 'You' : p.name.split(' ')[0]);
 
@@ -43,9 +56,11 @@ export const committed = (s: State, race: string) => crewOf(s, race).filter((m) 
 /** How many have committed, including people whose names I cannot see. */
 export const headcount = (s: State, race: string) => Math.max(s.counts[race] ?? 0, committed(s, race).length);
 
-export const nameList = (m: Member[]) => {
+/** `total` counts people whose names I do not have. */
+export const nameList = (m: Member[], total = m.length) => {
   const n = m.map((x) => firstName(x.person));
-  return n.length > 3 ? `${n.slice(0, 2).join(', ')} and ${n.length - 2} more` : n.join(', ');
+  if (!n.length) return total ? `${total} ${total === 1 ? 'person' : 'people'}` : '';
+  return total > 3 || total > n.length ? `${n.slice(0, 2).join(', ')} and ${total - Math.min(2, n.length)} more` : n.join(', ');
 };
 
 export const myRaces = (s: State) =>
@@ -62,12 +77,65 @@ export const doneThisWeek = (s: State, race: Race, now?: Date) => {
   const n = planWeek(race, levelOn(me(s), race.id), now).sessions.length;
   return (s.done[weekKey(race.id, now)] ?? []).filter((i) => i < n);
 };
+/** Sessions someone aims for in a week: their goal, or the whole plan when it is shorter. */
+export const goalOn = (p: Person, race: Race, now?: Date) => {
+  const planned = planWeek(race, levelOn(p, race.id), now).sessions.length;
+  return Math.min(p.races.find((x) => x.race === race.id)?.goal ?? planned, planned);
+};
+/** Sessions done this week, and the goal. */
 export const progress = (s: State, p: Person, race: Race, now?: Date): [number, number] => {
   const planned = planWeek(race, levelOn(p, race.id), now).sessions.length;
   const done = p.id === ME ? doneThisWeek(s, race, now) : (p.done[race.id] ?? []).filter((i) => i < planned);
-  return [done.length, planned];
+  return [done.length, goalOn(p, race, now)];
 };
-/** Everything someone has planned and done this week, over all the races they committed to. */
+export const isResting = (p: Person, now?: Date) => p.rests.includes(monday(now));
+/** Races someone is training for right now, soonest first. */
+export const training = (s: State, p: Person, now?: Date) =>
+  p.races.flatMap((x) => { const race = x.stage > 0 && x.stage < 3 && findRace(s, x.race); return race && !isPast(race, now) ? [race] : []; }).sort(byDate);
+/** Has someone reached their goal on every race they are training for? */
+export const hitGoal = (s: State, p: Person, now?: Date) => {
+  const races = training(s, p, now);
+  return races.length > 0 && races.every((r) => { const [x, y] = progress(s, p, r, now); return x >= y; });
+};
+
+export type WeekStat = { week: string; done: number; goal: number; rest: boolean; current: boolean };
+/** The last eight weeks on a race, oldest first, starting with the first week they trained. */
+export function lastWeeks(s: State, p: Person, race: Race, now?: Date): WeekStat[] {
+  const all = Array.from({ length: 8 }, (_, i) => {
+    const at = parse(monday(now));
+    at.setDate(at.getDate() - (7 - i) * 7);
+    const week = iso(at), current = i === 7;
+    const done = current ? progress(s, p, race, now)[0] : p.id === ME ? (s.done[`${race.id}|${week}`] ?? []).length : (p.history[race.id]?.[week] ?? 0);
+    return { week, done, goal: goalOn(p, race, at), rest: p.rests.includes(week), current };
+  });
+  const first = all.findIndex((w) => w.done > 0 || w.current);
+  return all.slice(first);
+}
+/** Weeks in a row that reached the goal. A week off does not break it, and this week only counts once it is there. */
+export function streak(weeks: WeekStat[]) {
+  let n = 0;
+  for (const w of [...weeks].reverse()) {
+    if (w.done >= w.goal) n++;
+    else if (!w.rest && !w.current) break;
+  }
+  return n;
+}
+
+const DAY = 864e5;
+/** Can I nudge this friend about a race? Mirrors send_nudge on the server. */
+export function nudgeState(s: State, p: Person, race: Race, now?: Date): 'no' | 'resting' | 'sent' | 'ready' {
+  if (!p.friend || !p.nudges || !training(s, p, now).some((r) => r.id === race.id)) return 'no';
+  if (isResting(p, now)) return 'resting';
+  const [x, y] = progress(s, p, race, now);
+  if (x >= y) return 'no';
+  return s.nudged.some((n) => n.to === p.id && +(now ?? new Date()) - +new Date(n.at) < (DAY * 20) / 24) ? 'sent' : 'ready';
+}
+/** The race to nudge a friend about: the soonest one where they are short of their goal. */
+export const nudgeRace = (s: State, p: Person, now?: Date) => training(s, p, now).find((r) => nudgeState(s, p, r, now) !== 'no');
+/** Nudges for me, about races I am training for. */
+export const myNudges = (s: State, now?: Date) => s.nudges.filter((n) => training(s, me(s), now).some((r) => r.id === n.race) && s.people.some((p) => p.id === n.from));
+
+/** Everything someone aims for and has done this week, over all the races they committed to. */
 export const weekOf = (s: State, p: Person, now?: Date): [number, number] =>
   p.races.reduce<[number, number]>(([x, y], r) => {
     const race = r.stage > 0 && findRace(s, r.race);
@@ -87,7 +155,7 @@ export const gearFor = (s: State, race: Race) => [...GEAR[race.type].map((g) => 
 /** What people I can see use for one slot, most popular first. */
 export const usedBy = (s: State, type: RaceType, slot: string): [string, Person[]][] => {
   const by = new Map<string, Person[]>();
-  for (const p of [...friendsOf(s), ...s.people.filter((x) => !x.friend)]) {
+  for (const p of [...friendsOf(s), ...allPeople(s).filter((x) => !x.friend && x.id !== ME)]) {
     const item = p.gear[`${type}|${slot}`];
     if (item) by.set(item, [...(by.get(item) ?? []), p]);
   }

@@ -1,13 +1,16 @@
 import { ME, weekKey } from './select';
-import type { Act, Division, Level, Medal, Person, Race, RaceType, SentPlan, Stage, State } from './types';
+import type { Act, Division, Entry, Level, Medal, Nudge, Nudged, Person, Race, RaceType, SentPlan, State } from './types';
 
 /** What the server's snapshot function returns. */
 export type Snapshot = {
-  me: { name: string; home: string; level: Level; open: boolean; code: string; reviewer: boolean } | null;
+  me: { name: string; home: string; level: Level; nudges: boolean; code: string; reviewer: boolean } | null;
   to_check: number;
   private: { entries?: Record<string, { bib?: string }>; gear?: Record<string, boolean>; extraGear?: Record<string, string[]>; division?: Division } | null;
-  entries: { race: string; stage: Stage; level: Level }[];
-  checkins: { race: string; session: number }[];
+  entries: Entry[];
+  checkins: { race: string; week: string; session: number }[];
+  rests: string[];
+  nudges: Nudge[];
+  nudged: Nudged[];
   cheers: { to: string; race: string }[];
   cheered: number;
   people: Person[];
@@ -29,15 +32,15 @@ export const cheerKey = (person: string, race: string, now?: Date) => `${person}
 /** Replace what we show with what the server says. */
 export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): State {
   const mine: State['mine'] = {};
-  for (const e of x.entries) mine[e.race] = { stage: e.stage, level: e.level, bib: x.private?.entries?.[e.race]?.bib ?? '' };
+  for (const e of x.entries) mine[e.race] = { stage: e.stage, level: e.level, goal: e.goal, bib: x.private?.entries?.[e.race]?.bib ?? '' };
   const done: State['done'] = {};
-  for (const c of x.checkins) (done[weekKey(c.race, now)] ??= []).push(c.session);
+  for (const c of x.checkins) (done[`${c.race}|${c.week}`] ??= []).push(c.session);
   return {
     onboarded: !!x.me,
     name: x.me?.name ?? s.name,
     home: x.me?.home ?? s.home,
     level: x.me?.level ?? s.level,
-    open: x.me?.open ?? s.open,
+    nudgeable: x.me?.nudges ?? s.nudgeable,
     mine,
     done,
     gear: x.private?.gear ?? {},
@@ -60,6 +63,10 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     division: x.private?.division ?? '',
     reviewer: x.me?.reviewer ?? false,
     toCheck: x.to_check,
+    rests: x.rests,
+    nudges: x.nudges,
+    nudged: x.nudged,
+    remind: s.remind,
   };
 }
 

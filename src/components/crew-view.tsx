@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { ask } from '@/lib/ask';
 import { LIVE } from '@/lib/backend';
 import { dateRange, isPast, timeAgo, toGo } from '@/lib/dates';
-import { committed, findPerson, ME, myCommitted, progress } from '@/lib/select';
+import { committed, findPerson, headcount, ME, myCommitted, nudgeState, progress } from '@/lib/select';
 import { cheerKey } from '@/lib/snapshot';
 import { useStore } from '@/lib/store';
 import { STAGES } from '@/lib/types';
@@ -13,7 +13,10 @@ import { openPerson, WeekRow } from './friend-bits';
 import { NoRace } from './no-race';
 import { SampleNote } from './race-bits';
 import { useSafety } from './safety';
+import { NudgeButton } from './training';
 import { Avatar, Button, Chips, Field, FIXED, IconButton, Row, s, Screen, success, T, useColors } from './ui';
+
+const SHOWN = 30;
 
 export function CrewView({ top, pick, setPick }: { top: ReactNode; pick: string; setPick: (race: string) => void }) {
   const { state, cheer, post, deletePost, refresh } = useStore();
@@ -28,6 +31,8 @@ export function CrewView({ top, pick, setPick }: { top: ReactNode; pick: string;
   const done = crew.reduce((n, m) => n + m.week[0], 0);
   const planned = crew.reduce((n, m) => n + m.week[1], 0);
   const posts = state.posts.filter((p) => p.race === race.id).flatMap((p) => { const who = findPerson(state, p.who); return who ? [{ ...p, who }] : []; });
+  // Long lists are cut short. Friends and the most committed come first.
+  const shown = crew.slice(0, SHOWN), more = headcount(state, race.id) - shown.length;
   const send = () => {
     const body = text.trim();
     if (!body) return;
@@ -55,17 +60,20 @@ export function CrewView({ top, pick, setPick }: { top: ReactNode; pick: string;
       {top}
       {mine.length > 1 && <Chips items={mine.map((r) => [r.id, r.label] as const)} value={race.id} onChange={setPick} />}
       <View>
-        {crew.map(({ person, stage, week }, i) => {
+        {shown.map(({ person, stage, week }, i) => {
           const sent = !!state.cheers[cheerKey(person.id, race.id)];
           return (
             <WeekRow
               key={person.id} first={!i} person={person} week={week} note={STAGES[stage]} onPress={() => openPerson(person.id)}
               right={person.id === ME
                 ? <Button title="Check in" onPress={() => router.navigate({ pathname: '/train', params: { race: race.id } })} />
-                : <Button quiet disabled={sent} title={sent ? 'Sent' : week[0] / week[1] < 0.5 ? 'Nudge' : 'Cheer'} onPress={() => { cheer(person.id, race.id); success(); }} />}
+                : nudgeState(state, person, race) !== 'no'
+                ? <NudgeButton person={person} race={race} />
+                : <Button quiet disabled={sent} title={sent ? 'Sent' : 'Cheer'} onPress={() => { cheer(person.id, race.id); success(); }} />}
             />
           );
         })}
+        {more > 0 && <T kind="small" style={{ paddingTop: 8 }}>And {more} more on this race.</T>}
       </View>
       {state.cheered > 0 && <T kind="bold" color={c.red}>{state.cheered === 1 ? 'Someone' : `${state.cheered} people`} cheered you on this week.</T>}
       <Button quiet title="Send this plan to friends" onPress={() => router.push({ pathname: '/send-plan', params: { race: race.id } })} />

@@ -35,6 +35,12 @@
       "expo-router",
       "expo-font",
       [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#1f4fe0",

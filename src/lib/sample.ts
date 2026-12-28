@@ -1,4 +1,6 @@
-import { monday } from './dates';
+import { iso, monday, parse } from './dates';
+import { planWeek } from './plan';
+import { RACES } from './races';
 import { EMPTY, type Act, type Level, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State } from './types';
 
 // Made-up people for the demo, which is what runs when no server is set up. The real app never shows them.
@@ -50,9 +52,23 @@ const MEDALS: Record<string, Medal[]> = {
   maya: [medal('half', 'Austin Half', '2026-02-15', 8890, 1)],
   sofia: [medal('hyrox', 'HYROX Los Angeles', '2026-12-05', 5640, 2), medal('obstacle', 'Spartan Big Bear', '2026-06-06', null, 1)],
 };
+/** Seven earlier weeks for a friend: mostly on plan, with a dip here and there. */
+const pastWeeks = (id: string, level: Level, races: Raw['races']) =>
+  Object.fromEntries(races.flatMap(({ race: rid }) => {
+    const race = RACES.find((r) => r.id === rid);
+    return race ? [[rid, Object.fromEntries(Array.from({ length: 7 }, (_, i) => {
+      const at = parse(monday());
+      at.setDate(at.getDate() - (i + 1) * 7);
+      return [iso(at), Math.max(0, planWeek(race, level, at).sessions.length - ((i * 3 + id.length + rid.length) % 5 === 0 ? 2 : 0))];
+    }))]] : [];
+  }));
+const GOALS: Record<string, number> = { maya: 4, priya: 3 };
 const PEOPLE: Person[] = RAW.map(({ level, ...p }) => ({
   ...p,
-  races: p.races.map((r) => ({ ...r, level })),
+  races: p.races.map((r) => ({ ...r, level, goal: GOALS[p.id] ?? null })),
+  history: pastWeeks(p.id, level, p.races),
+  rests: p.id === 'ben' ? [monday()] : [],
+  nudges: true,
   done: Object.fromEntries(Object.entries(p.done).map(([race, n]) => [race, Array.from({ length: n }, (_, i) => i)])),
   friend: FRIENDS.includes(p.id),
   gear: GEAR[p.id] ?? {},
@@ -89,6 +105,8 @@ const POSTS: (Omit<Post, 'at'> & { hours: number })[] = [
 export const demoState = (): State => ({
   ...EMPTY,
   people: PEOPLE,
+  counts: Object.fromEntries(RACES.map((r) => [r.id, PEOPLE.filter((p) => p.races.some((x) => x.race === r.id && x.stage > 0)).length])),
+  nudges: [{ from: 'theo', race: 'hx-phx', note: 1, at: ago(1).toISOString() }],
   code: 'RCDM42',
   asks: [{ id: 'priya', name: 'Priya S.', home: 'Dallas' }],
   plans: [{ from: 'sofia', race: 'hx-san', level: 1 }],

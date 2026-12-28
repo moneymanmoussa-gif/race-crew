@@ -1,4 +1,4 @@
-import { daysTo, format, parse } from './dates';
+import { format, iso, monday, parse } from './dates';
 import { TYPES, type Level, type Race, type RaceType } from './types';
 
 export type Session = { day: string; title: string; detail: string };
@@ -78,14 +78,41 @@ const NOTES: Record<string, string> = {
   'Race week': 'Trust the work. Stay off your feet.',
 };
 
-/** This week's sessions for a race, worked back from race day. */
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+
+/** The Monday of race week. For a race on a Monday or Tuesday that is the week before, so the last easy runs still fit. */
+const raceWeek = (race: Race) => {
+  const d = parse(race.start);
+  return monday(d.getDay() === 1 || d.getDay() === 2 ? addDays(d, -3) : d);
+};
+
+/** The date of a session in the week that starts on `week`, a Monday. */
+export function sessionDate(race: Race, week: string, session: Session): string {
+  const start = parse(week);
+  if (DAYS.includes(session.day)) return iso(addDays(start, DAYS.indexOf(session.day)));
+  const day = addDays(parse(race.start), session.day === 'Race' ? 0 : session.day === 'Mid' ? -2 : -4);
+  return iso(day < start ? start : day);
+}
+
+/** Every week of the plan, first to last, with the Monday it starts on. */
+export function wholePlan(race: Race, level: Level): { monday: string; week: Week }[] {
+  const last = parse(raceWeek(race)), length = TYPES[race.type].weeks;
+  return Array.from({ length }, (_, i) => {
+    const at = addDays(last, (i + 1 - length) * 7);
+    return { monday: iso(at), week: planWeek(race, level, at) };
+  });
+}
+
+/** This week's sessions for a race, worked back from race week. Weeks run Monday to Sunday, like check-ins. */
 export function planWeek(race: Race, level: Level, now?: Date): Week {
   const length = TYPES[race.type].weeks;
-  const left = Math.max(1, Math.ceil((daysTo(race, now) + 1) / 7));
+  const last = raceWeek(race);
+  const left = Math.max(1, Math.round((+parse(last) - +parse(monday(now))) / (7 * 864e5)) + 1);
   const taperWeeks = ['marathon', 'full', 'ultra'].includes(race.type) ? 3 : 2;
   const waiting = left > length;
   const taper = left <= taperWeeks && left > 1;
-  const recovery = !waiting && !taper && left % 4 === 0;
+  const recovery = left < length && !taper && left % 4 === 0;
   const p = waiting ? 0 : Math.min(1, Math.max(0, (length - left) / (length - taperWeeks - 1)));
   const v: Scale = (a, b) => Math.max(1, Math.round((a + (b - a) * p) * (taper ? 0.6 : recovery ? 0.8 : 1)));
 
@@ -111,8 +138,7 @@ export function planWeek(race: Race, level: Level, now?: Date): Week {
             : p < 0.75
               ? 'Build'
               : 'Peak';
-  const starts = parse(race.start);
-  starts.setDate(starts.getDate() - length * 7 + 1);
+  const starts = addDays(parse(last), (1 - length) * 7);
   return {
     length,
     left,

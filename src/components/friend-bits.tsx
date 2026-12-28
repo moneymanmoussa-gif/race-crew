@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { toGo } from '@/lib/dates';
-import { findPerson, findRace, firstName, ME } from '@/lib/select';
+import { findPerson, findRace, firstName, isResting, ME } from '@/lib/select';
 import { describe, fivesLine } from '@/lib/social';
 import { useStore } from '@/lib/store';
 import { LEVELS, type Act, type Person, type SentPlan } from '@/lib/types';
@@ -11,15 +11,15 @@ import { Avatar, Bib, Button, FIXED, IconButton, Row, s, success, T, tap, useCol
 
 export const openPerson = (id: string) => router.push({ pathname: '/person/[id]', params: { id } });
 
-/** A person with how much of their week is done. */
-export function WeekRow({ person, week: [x, y], note, right, first, onPress }: {
-  person: Person; week: [number, number]; note?: string; right?: ReactNode; first?: boolean; onPress?: () => void;
+/** A person with how much of their week goal is done. `hit` when that is not simply done against goal, as with several races. */
+export function WeekRow({ person, week: [x, y], hit = y > 0 && x >= y, note, right, first, onPress }: {
+  person: Person; week: [number, number]; hit?: boolean; note?: string; right?: ReactNode; first?: boolean; onPress?: () => void;
 }) {
   const c = useColors();
   const text = (
     <View style={s.flex}>
       <T kind="bold">{person.name}{person.id === ME ? ' (you)' : ''}</T>
-      <T kind="small">{y ? `${x} of ${y} this week` : 'No race yet'}{note ? ` · ${note}` : ''}</T>
+      <T kind="small">{!y ? 'No race yet' : isResting(person) ? 'Taking this week off' : hit ? `${x} this week, goal hit` : `${x} of ${y} this week`}{note ? ` · ${note}` : ''}</T>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: c.rule, marginTop: 5, overflow: 'hidden' }}>
         <View style={{ height: 8, width: `${Math.min(100, (x / Math.max(1, y)) * 100)}%`, backgroundColor: person.id === ME ? FIXED.red : c.blue }} />
       </View>

@@ -9,12 +9,13 @@ import { db, explain, LIVE, rpc } from './backend';
 import { monday } from './dates';
 import type { Focus } from './map-model';
 import { hangs } from './medals';
+import { allowReminders, clearReminders } from './remind';
 import { demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, type Snapshot } from './snapshot';
 import { EMPTY, type Claim, type Division, type Filter, type Level, type Medal, type Race, type RaceType, type Rank, type Stage, type State } from './types';
 
-const CACHE = 'race-crew/v3/';
+const CACHE = 'race-crew/v4/';
 const DEMO_USER = 'demo';
 const blank = () => (LIVE ? EMPTY : demoState());
 
@@ -27,7 +28,7 @@ const log = (s: State, prefix: string, item?: string): State => ({
   ],
 });
 
-type Profile = { name: string; home: string; level: Level; open: boolean };
+type Profile = { name: string; home: string; level: Level };
 
 function useStoreValue() {
   const [state, setState] = useState<State>(blank);
@@ -144,17 +145,32 @@ function useStoreValue() {
         const s = { ...now.current.state, ...p };
         return act(
           (x) => ({ ...x, ...p, onboarded: LIVE ? x.onboarded : true }),
-          () => rpc('save_profile', { p_name: s.name, p_home: s.home, p_level: s.level, p_open: s.open }),
+          () => rpc('save_profile', { p_name: s.name, p_home: s.home, p_level: s.level }),
           true,
         );
       },
       setStage: (race: string, stage: Stage) =>
         act(
-          (s) => log({ ...s, mine: { ...s.mine, [race]: { ...(s.mine[race] ?? { level: s.level, bib: '' }), stage } } }, `race|${race}|`, stage ? `race|${race}|${stage}` : undefined),
+          (s) => log({ ...s, mine: { ...s.mine, [race]: { ...(s.mine[race] ?? { level: s.level, goal: null, bib: '' }), stage } } }, `race|${race}|`, stage ? `race|${race}|${stage}` : undefined),
           () => rpc('set_stage', { p_race: race, p_stage: stage }), true,
         ),
       setLevel: (race: string, level: Level) =>
         act((s) => (s.mine[race] ? { ...s, mine: { ...s.mine, [race]: { ...s.mine[race], level } } } : s), () => rpc('set_level', { p_race: race, p_level: level })),
+      /** Sessions a week to aim for. Null means all of them. */
+      setGoal: (race: string, goal: number | null) =>
+        act((s) => (s.mine[race] ? { ...s, mine: { ...s.mine, [race]: { ...s.mine[race], goal } } } : s), () => rpc('set_goal', { p_race: race, p_goal: goal })),
+      /** Take this week off, or start it again. */
+      setRest: (on: boolean) =>
+        act((s) => ({ ...s, rests: on ? [...s.rests, week()] : s.rests.filter((w) => w !== week()) }), () => rpc('set_rest', { p_week: week(), p_on: on })),
+      setNudgeable: (on: boolean) => act((s) => ({ ...s, nudgeable: on }), () => rpc('set_nudges', { p_on: on })),
+      nudge: (to: string, race: string, note: number) =>
+        act((s) => ({ ...s, nudged: [{ to, race, at: new Date().toISOString(), did: null }, ...s.nudged.filter((n) => n.to !== to)] }), () => rpc('send_nudge', { p_to: to, p_race: race, p_note: note })),
+      closeNudge: (from: string) => act((s) => ({ ...s, nudges: s.nudges.filter((n) => n.from !== from) }), () => rpc('close_nudge', { p_from: from })),
+      /** Remind me at this hour on training days. Kept on this phone only. */
+      setRemind: async (hour: number | null) => {
+        if (hour !== null && !(await allowReminders())) return tell('Reminders are off', 'Turn on notifications for Race Crew in your iPhone’s Settings, then try again.');
+        setState((s) => ({ ...s, remind: hour }));
+      },
       setEntry: (race: string, e: { bib: string }) => {
         setState((s) => (s.mine[race] ? { ...s, mine: { ...s.mine, [race]: { ...s.mine[race], ...e } } } : s));
         savePrivate();
@@ -171,7 +187,8 @@ function useStoreValue() {
         const k = weekKey(race);
         const on = !(now.current.state.done[k] ?? []).includes(i);
         return act(
-          (s) => log({ ...s, done: { ...s.done, [k]: on ? [...(s.done[k] ?? []), i] : (s.done[k] ?? []).filter((x) => x !== i) } }, `done|${race}|${week()}|${i}`, on ? `done|${race}|${week()}|${i}` : undefined),
+          // Training answers any nudge about this race.
+          (s) => log({ ...s, nudges: on ? s.nudges.filter((n) => n.race !== race) : s.nudges, done: { ...s.done, [k]: on ? [...(s.done[k] ?? []), i] : (s.done[k] ?? []).filter((x) => x !== i) } }, `done|${race}|${week()}|${i}`, on ? `done|${race}|${week()}|${i}` : undefined),
           () => rpc('set_checkin', { p_race: race, p_week: week(), p_session: i, p_done: on }),
         );
       },
@@ -193,7 +210,7 @@ function useStoreValue() {
       addRace: (race: Omit<Race, 'id'>) => {
         const id = `added-${Crypto.randomUUID()}`;
         const sent = act(
-          (s) => ({ ...s, added: [...s.added, { ...race, id }], mine: { ...s.mine, [id]: { stage: 1, level: s.level, bib: '' } } }),
+          (s) => ({ ...s, added: [...s.added, { ...race, id }], mine: { ...s.mine, [id]: { stage: 1, level: s.level, goal: null, bib: '' } } }),
           () => rpc('add_race', { p_id: id, p_type: race.type, p_name: race.name, p_city: race.city, p_start: race.start, p_lat: race.lat, p_lon: race.lon }),
           true,
         );
@@ -209,7 +226,7 @@ function useStoreValue() {
       setBlock: (id: string, name: string, on: boolean) =>
         act(
           (s) => on
-            ? { ...s, people: s.people.filter((p) => p.id !== id), asks: s.asks.filter((p) => p.id !== id), plans: s.plans.filter((p) => p.from !== id), feed: s.feed.filter((f) => f.who !== id), posts: s.posts.filter((p) => p.who !== id), blocked: [...s.blocked, { id, name }] }
+            ? { ...s, people: s.people.filter((p) => p.id !== id), asks: s.asks.filter((p) => p.id !== id), plans: s.plans.filter((p) => p.from !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: s.feed.filter((f) => f.who !== id), posts: s.posts.filter((p) => p.who !== id), blocked: [...s.blocked, { id, name }] }
             : { ...s, blocked: s.blocked.filter((b) => b.id !== id) },
           () => rpc('set_block', { p_user: id, p_on: on }), true,
         ),
@@ -270,7 +287,7 @@ function useStoreValue() {
         ),
       removeFriend: (id: string) =>
         act(
-          (s) => ({ ...s, people: s.people.map((p) => (p.id === id ? { ...p, friend: false } : p)), plans: s.plans.filter((p) => p.from !== id), sent: s.sent.filter((p) => p.to !== id), feed: s.feed.filter((f) => f.who !== id) }),
+          (s) => ({ ...s, people: s.people.map((p) => (p.id === id ? { ...p, friend: false } : p)), plans: s.plans.filter((p) => p.from !== id), sent: s.sent.filter((p) => p.to !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: s.feed.filter((f) => f.who !== id) }),
           () => rpc('remove_friend', { p_user: id }), true,
         ),
       sendPlan: (race: string, to: string[]) =>
@@ -283,7 +300,7 @@ function useStoreValue() {
             const rest = { ...s, plans: s.plans.filter((p) => p !== plan) };
             if (!yes || !plan) return rest;
             const was = s.mine[race];
-            const next = { ...rest, mine: { ...s.mine, [race]: { ...(was ?? { bib: '' }), stage: Math.max(1, was?.stage ?? 0) as Stage, level: plan.level } } };
+            const next = { ...rest, mine: { ...s.mine, [race]: { ...(was ?? { goal: null, bib: '' }), stage: Math.max(1, was?.stage ?? 0) as Stage, level: plan.level } } };
             return was?.stage ? next : log(next, `race|${race}|`, `race|${race}|1`);
           },
           () => rpc('answer_plan', { p_from: from, p_race: race, p_yes: yes }), true,
@@ -299,6 +316,7 @@ function useStoreValue() {
         clearTimeout(timer.current);
         timer.current = undefined;
         const id = now.current.uid;
+        clearReminders();
         await line.current;
         await db?.auth.signOut({ scope: 'local' });
         if (id) await AsyncStorage.removeItem(CACHE + id);
@@ -317,6 +335,7 @@ function useStoreValue() {
           tell('Your account was not deleted', explain(e).replace('That was not saved.', 'Please try again.'));
           return;
         }
+        clearReminders();
         await db?.auth.signOut({ scope: 'local' });
         if (id) await AsyncStorage.removeItem(CACHE + id);
         tell('Account deleted', 'Your profile, races, check-ins and posts are gone.');

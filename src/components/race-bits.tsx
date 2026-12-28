@@ -26,8 +26,7 @@ export function RaceRow({ race, first }: { race: Race; first?: boolean }) {
   const { state } = useStore();
   const c = useColors();
   const mine = state.mine[race.id];
-  const n = headcount(state, race.id);
-  const crew = nameList(committed(state, race.id)) || (n ? `${n} committed` : '');
+  const crew = nameList(committed(state, race.id), headcount(state, race.id));
   return (
     <Row
       first={first} title={race.name} sub={race.city + (crew ? ` · ${crew}` : '')} left={<DateTile race={race} mine={!!mine} />}

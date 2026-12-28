@@ -43,6 +43,8 @@ const MESSAGES: [string, string][] = [
   ['claim_changed', 'They changed or removed this since you opened it. Look at it again.'],
   ['no_check_needed', 'Only gold and elite medals need a check.'],
   ['not_allowed', 'Only reviewers can do that.'],
+  ['nudged_already', 'You already nudged them today. Try again tomorrow.'],
+  ['no_nudge', 'They’re not taking nudges right now.'],
   ['race_gone', 'This race is no longer listed.'],
   ['gone', 'That has already been removed.'],
   ['bad_date', 'Pick a race date that is still to come, within the next four years.'],

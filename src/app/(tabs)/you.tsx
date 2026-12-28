@@ -5,8 +5,7 @@ import { View } from 'react-native';
 import { shareCode } from '@/components/friend-bits';
 import { Cabinet, GearUsed } from '@/components/medals';
 import { GearSummary, RaceRow, SampleNote } from '@/components/race-bits';
-import { Bib, Button, CityField, Field, Row, Screen, T, useColors } from '@/components/ui';
-import { VisibilityChoice } from '@/components/visibility';
+import { Bib, Button, Chips, CityField, Field, Row, Screen, T, useColors } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
@@ -15,7 +14,7 @@ import { friendsOf, me, myRaces, nextRace } from '@/lib/select';
 import { useStore } from '@/lib/store';
 
 export default function YouScreen() {
-  const { state, saveProfile, setBlock, signOut, deleteAccount, refresh } = useStore();
+  const { state, saveProfile, setNudgeable, setBlock, signOut, deleteAccount, refresh } = useStore();
   const c = useColors();
   const [draft, setDraft] = useState(state.name);
   useEffect(() => setDraft(state.name), [state.name]);
@@ -56,7 +55,11 @@ export default function YouScreen() {
       <T kind="heading">Your details</T>
       <Field label="Your name" value={draft} onChangeText={setDraft} onBlur={saveName} maxLength={24} autoComplete="given-name" returnKeyType="done" />
       <CityField label="Home city" value={state.home} onChange={(home) => { saveProfile({ home }); }} />
-      {LIVE && <VisibilityChoice open={state.open} onChange={(open) => { saveProfile({ open }); }} />}
+      <View style={{ gap: 8 }}>
+        <T kind="bold" style={{ fontSize: 15 }}>Friends can nudge me to train</T>
+        <Chips items={[['yes', 'Yes'], ['no', 'No']] as const} value={state.nudgeable ? 'yes' : 'no'} onChange={(v) => { setNudgeable(v === 'yes'); }} />
+      </View>
+      <T kind="small">Only friends see you on the map. People on your races see your name in the race crew.</T>
       {!!state.blocked.length && (
         <View>
           <T kind="heading">Blocked people</T>

@@ -2,8 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { Close } from '@/components/race-bits';
+import { openSession } from '@/components/training';
 import { Bib, Button, Row, s, Screen, success, T } from '@/components/ui';
-import { dateRange, toGo } from '@/lib/dates';
+import { dateRange, monday, toGo } from '@/lib/dates';
 import { planWeek } from '@/lib/plan';
 import { findPerson, findRace, firstName } from '@/lib/select';
 import { useStore } from '@/lib/store';
@@ -42,7 +43,7 @@ export default function PlanPreview() {
       </View>
       <View>
         <T kind="heading">This week</T>
-        {week.sessions.map((x, i) => <Row key={x.day + x.title} first={!i} title={x.title} sub={x.detail} right={<T kind="small">{x.day}</T>} />)}
+        {week.sessions.map((x, i) => <Row key={x.day + x.title} first={!i} title={x.title} sub={`${x.day} · ${x.detail}`} onPress={() => openSession(race, plan.level, monday(), i)} />)}
       </View>
       <T kind="small">Example plan, not written by a coach. Skip a session if something hurts, and check with a doctor before you start if you have a health condition.</T>
     </Screen>

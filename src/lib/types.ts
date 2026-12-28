@@ -24,7 +24,7 @@ export type Person = {
   id: string;
   name: string;
   home: string;
-  races: { race: string; stage: Stage; level: Level }[];
+  races: Entry[];
   /** Session numbers done this week, by race */
   done: Record<string, number[]>;
   friend: boolean;
@@ -32,7 +32,20 @@ export type Person = {
   gear: Record<string, string>;
   /** Races they finished and chose to show, newest first */
   medals: Medal[];
+  /** Friends only: sessions done in earlier weeks, by race and Monday */
+  history: Record<string, Record<string, number>>;
+  /** Friends only: Mondays of weeks they took off */
+  rests: string[];
+  /** Is this a friend who takes nudges? */
+  nudges: boolean;
 };
+/** `goal` is how many sessions a week they aim for. Empty means all of them. */
+export type Entry = { race: string; stage: Stage; level: Level; goal: number | null };
+
+/** A friend asking me to train. `note` picks the words from NUDGES. */
+export type Nudge = { from: string; race: string; note: number; at: string };
+/** A nudge I sent. `did` is the first session they did after it, as week|session. */
+export type Nudged = { to: string; race: string; at: string; did: string | null };
 
 /** 0 none, 1 finisher, 2 silver, 3 gold, 4 elite */
 export type Rank = 0 | 1 | 2 | 3 | 4;
@@ -71,9 +84,9 @@ export type State = {
   name: string;
   home: string;
   level: Level;
-  /** Everyone can see me on the map, or only people on my races */
-  open: boolean;
-  mine: Record<string, { stage: Stage; level: Level; bib: string }>;
+  /** Friends may nudge me */
+  nudgeable: boolean;
+  mine: Record<string, { stage: Stage; level: Level; goal: number | null; bib: string }>;
   /** Ticked session numbers, keyed by race id and the Monday of that week */
   done: Record<string, number[]>;
   gear: Record<string, boolean>;
@@ -105,6 +118,12 @@ export type State = {
   /** I may check other people's results, and how many are waiting */
   reviewer: boolean;
   toCheck: number;
+  /** Mondays of weeks I took off */
+  rests: string[];
+  nudges: Nudge[];
+  nudged: Nudged[];
+  /** The hour this phone reminds me on training days. Never leaves the phone. */
+  remind: number | null;
 };
 
 /** Someone's result to compare with the official one. Reviewers only. */
@@ -120,7 +139,7 @@ export const EMPTY: State = {
   name: '',
   home: 'Denver',
   level: 0,
-  open: false,
+  nudgeable: true,
   mine: {},
   done: {},
   gear: {},
@@ -143,6 +162,10 @@ export const EMPTY: State = {
   division: '',
   reviewer: false,
   toCheck: 0,
+  rests: [],
+  nudges: [],
+  nudged: [],
+  remind: null,
 };
 
 export const LEVELS = ['Beginner', 'Intermediate'] as const;
