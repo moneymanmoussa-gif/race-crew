@@ -1,13 +1,17 @@
 # Turning on accounts
 
-Until these steps are done the app runs as a demo with made-up people.
+## Done
 
-1. **Create a Supabase project** and run the two files in `supabase/migrations` in order. They create the private tables, the rules and the race list.
-2. **Give the app the project's address.** Copy `.env.example` to `.env` and fill in the project URL and the publishable key. Add the same two values to the Expo project for real builds. Never use a secret key.
-3. **Turn on Apple sign-in in Supabase.** Under Authentication, Providers, Apple, add the app's bundle ID (`com.racecrew.app`) as a client ID.
-4. **Let deleted accounts be unlinked from Apple.** In the Apple Developer account, create a Sign in with Apple key. Deploy `supabase/functions/revoke-apple` and set its secrets: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` and `APPLE_CLIENT_ID`.
+- **The live database** is the Supabase project `race-crew` (`pcvpsdezmhnqcmkelamo`, US East, free plan). All the files in `supabase/migrations` have been run on it.
+- **iPhone builds use it.** Its address and publishable key are in `eas.json`. Both are safe to ship in the app. Never put a secret key there.
 
-Steps 3 and 4 need the Apple Developer membership.
+On your own computer the app still runs as a demo with made-up people. To use the live database there, copy `.env.example` to `.env` and fill in the same two values.
+
+## Still to do
+
+1. **Turn on Apple sign-in in Supabase.** Under Authentication, Providers, Apple, add the app's bundle ID (`com.racecrew.app`) as a client ID. On the same page, turn off Email, because the app only uses Apple.
+2. **Let deleted accounts be unlinked from Apple.** In the Apple Developer account, create a Sign in with Apple key. Deploy `supabase/functions/revoke-apple` and set its secrets: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` and `APPLE_CLIENT_ID`. This needs the Apple Developer membership.
+3. **Move to a paid plan before launch.** Free projects pause after about a week without use.
 
 ## Looking after the community
 

@@ -13,14 +13,15 @@
 - [x] Delete my account, inside the app
 - [x] Report, block, a filter for offensive words, and community rules
 - [x] A choice of who can see you on the map
+- [x] The live database, linked to the iPhone builds
 
 ## Still to build
-- [ ] Turn accounts on: see `docs/accounts-setup.md`
+- [ ] Finish turning on Apple sign-in: see `docs/accounts-setup.md`
 - [ ] Reminders for training days and race week
 - [ ] A way to alert the owner when a report comes in
 
 ## Check before submitting
-- [ ] Fill in the Supabase settings for the App Store build. Without them it ships as a demo
+- [ ] Move Supabase to a paid plan. Free projects pause after about a week without use
 - [ ] Confirm every race date with its organiser
 - [ ] Have a coach review the training plans in `src/lib/plan.ts`
 - [ ] Use race brands such as HYROX and IRONMAN only to name the events. No logos, and no suggestion of a partnership
