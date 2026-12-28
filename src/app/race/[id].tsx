@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
-import { Close, GearList } from '@/components/race-bits';
+import { addMedal, MedalRow } from '@/components/medals';
+import { Close, GearSummary } from '@/components/race-bits';
 import { useSafety } from '@/components/safety';
 import { Avatar, Button, Field, FIXED, Row, s, Screen, success, T, tap, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
@@ -30,9 +31,17 @@ export default function RaceSheet() {
   const unseen = mine ? 0 : headcount(state, race.id) - committed(state, race.id).length;
   const n = daysTo(race);
   const past = isPast(race);
-  const join = (stage: Stage) => { setStage(race.id, stage); success(); };
+  const medal = state.medals.find((m) => m.race === race.id);
+  const join = (stage: Stage) => {
+    setStage(race.id, stage);
+    success();
+    if (stage === 3 && !medal) addMedal(race.id);
+  };
   // Close the sheet first so the tab underneath is what you land on.
-  const goTo = (tab: '/train' | '/crew') => { if (!mine?.stage) setStage(race.id, 1); router.dismissTo(tab); };
+  const goTo = (tab: 'train' | 'crew') => {
+    if (!mine?.stage) setStage(race.id, 1);
+    router.dismissTo(tab === 'train' ? { pathname: '/train', params: { race: race.id } } : { pathname: '/friends', params: { crew: race.id } });
+  };
 
   return (
     <Screen sheet>
@@ -71,11 +80,14 @@ export default function RaceSheet() {
           {mine.stage === 1 && !past && <T kind="small">Tap Registered once you have paid for your entry.</T>}
           {mine.stage === 0 && <T kind="small">Tap Committed to join the crew and start the plan.</T>}
           {mine.stage >= 2 && <Field label="Your bib or entry number" value={mine.bib} onChangeText={(bib) => setEntry(race.id, { bib })} maxLength={8} autoCorrect={false} placeholder="Shows on your bib" />}
-          {mine.stage === 3 && <Field label="Your finish time" value={mine.time} onChangeText={(time) => setEntry(race.id, { time })} maxLength={10} placeholder="1:24:30" />}
+          {mine.stage === 3 && (medal
+            ? <MedalRow first medal={medal} all={state.medals} onPress={() => addMedal(race.id)} />
+            : <Button title="Add your time and medal" onPress={() => addMedal(race.id)} />)}
           <View style={s.pair}>
-            <Button style={s.flex} title="Training plan" onPress={() => goTo('/train')} />
-            <Button style={s.flex} quiet title="Crew" onPress={() => goTo('/crew')} />
+            {!past && <Button style={s.flex} title="Training plan" onPress={() => goTo('train')} />}
+            <Button style={s.flex} quiet title="Crew" onPress={() => goTo('crew')} />
           </View>
+          {mine.stage > 0 && !past && <Button quiet title="Send my plan to friends" onPress={() => router.push({ pathname: '/send-plan', params: { race: race.id } })} />}
         </>
       ) : (
         <View style={s.pair}>
@@ -88,16 +100,13 @@ export default function RaceSheet() {
         <T kind="sub">{crew.length + unseen ? `${crew.length + unseen} ${crew.length + unseen === 1 ? 'person' : 'people'} on this race` : 'Nobody yet. Be the first.'}</T>
         {crew.map((m, i) => (
           <Row
-            key={m.person.id} first={!i} title={m.person.id === ME ? `${m.person.name} (you)` : m.person.name} sub={`${STAGES[m.stage]} · from ${m.person.home}`} left={<Avatar person={m.person} />}
+            key={m.person.id} first={!i} title={m.person.id === ME ? `${m.person.name} (you)` : m.person.name} sub={`${m.person.friend ? 'Friend · ' : ''}${STAGES[m.stage]} · from ${m.person.home}`} left={<Avatar person={m.person} />}
             onPress={() => router.replace({ pathname: '/person/[id]', params: { id: m.person.id } })}
           />
         ))}
         {unseen > 0 && <T kind="small" style={{ paddingTop: 8 }}>{crew.length ? `${unseen} more you can see` : 'You can see who they are'} once you’re on this race too.</T>}
       </View>
-      <View>
-        <T kind="sub">Gear for this race</T>
-        <GearList race={race} />
-      </View>
+      <GearSummary race={race} />
       <T kind="small">
         {race.mine ? 'You added this race.' : race.id.startsWith('added-') ? 'Someone on Race Crew added this race. Check it’s real before you book.' : 'Date from public listings. Confirm it before you book.'} The {TYPES[race.type].name} plan runs {TYPES[race.type].weeks} weeks.
       </T>

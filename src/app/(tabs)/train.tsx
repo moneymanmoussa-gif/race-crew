@@ -1,18 +1,29 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { Button, Check, Chips, FIXED, Row, s, Screen, success, T, useColors } from '@/components/ui';
+import { NoRace } from '@/components/no-race';
+import { Avatar, Button, Check, Chips, FIXED, Row, s, Screen, success, T, useColors } from '@/components/ui';
 import { isPast, toGo } from '@/lib/dates';
 import { planWeek } from '@/lib/plan';
-import { doneThisWeek, myCommitted } from '@/lib/select';
+import { LIVE } from '@/lib/backend';
+import { alsoDid, doneThisWeek, firstName, myCommitted } from '@/lib/select';
+import { listNames } from '@/lib/social';
 import { useStore } from '@/lib/store';
-import { NoRace } from './crew';
+import { LEVELS } from '@/lib/types';
 
 export default function TrainScreen() {
-  const { state, saveProfile, toggleSession } = useStore();
+  const { state, setLevel, toggleSession, refresh } = useStore();
+  // Show what friends have checked off since the last look.
+  useFocusEffect(useCallback(() => { if (LIVE) refresh(); }, [refresh]));
+  const { race: asked } = useLocalSearchParams<{ race?: string }>();
   const c = useColors();
   const [pick, setPick] = useState('');
+  useEffect(() => {
+    if (!asked) return;
+    setPick(asked);
+    router.setParams({ race: '' });
+  }, [asked]);
   const mine = myCommitted(state);
   const race = mine.find((r) => r.id === pick) ?? mine.find((r) => !isPast(r)) ?? mine[0];
   if (!race) return <NoRace title="Train" />;
@@ -27,7 +38,8 @@ export default function TrainScreen() {
       </Screen>
     );
 
-  const week = planWeek(race, state.level);
+  const level = state.mine[race.id].level;
+  const week = planWeek(race, level);
   const done = doneThisWeek(state, race);
   return (
     <Screen
@@ -46,7 +58,7 @@ export default function TrainScreen() {
         </>
       }>
       {chooser}
-      <Chips items={[['0', 'Beginner'], ['1', 'Intermediate']] as const} value={state.level ? '1' : '0'} onChange={(v) => { saveProfile({ level: v === '1' ? 1 : 0 }); }} />
+      <Chips items={[['0', LEVELS[0]], ['1', LEVELS[1]]] as const} value={level ? '1' : '0'} onChange={(v) => { setLevel(race.id, v === '1' ? 1 : 0); }} />
       <View>
         <View style={s.between}>
           <T kind="heading">This week</T>
@@ -54,14 +66,23 @@ export default function TrainScreen() {
         </View>
         {week.sessions.map((x, i) => {
           const on = done.includes(i);
+          const others = alsoDid(state, race, x);
           return (
             <Row
-              key={x.day + x.title} first={!i} title={x.title} sub={x.detail} left={<Check on={on} />} right={<T kind="small">{x.day}</T>} checked={on}
+              key={x.day + x.title} first={!i} title={x.title} left={<Check on={on} />} checked={on}
+              sub={x.detail + (others.length ? `\n${listNames(others.map(firstName))} did this` : '')}
+              right={
+                <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                  <T kind="small">{x.day}</T>
+                  {!!others.length && <View style={{ flexDirection: 'row' }}>{others.slice(0, 3).map((p, n) => <View key={p.id} style={{ marginLeft: n ? -8 : 0 }}><Avatar person={p} size={26} /></View>)}</View>}
+                </View>
+              }
               onPress={() => { toggleSession(race.id, i); if (!on) success(); }}
             />
           );
         })}
       </View>
+      <Button title="Send this plan to friends" onPress={() => router.push({ pathname: '/send-plan', params: { race: race.id } })} />
       <T kind="small">Example plan, not written by a coach. Skip a session if something hurts, and check with a doctor before you start if you have a health condition.</T>
     </Screen>
   );

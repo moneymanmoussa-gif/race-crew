@@ -1,0 +1,112 @@
+import { router } from 'expo-router';
+import type { ReactNode } from 'react';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
+
+import { toGo } from '@/lib/dates';
+import { findPerson, findRace, firstName, ME } from '@/lib/select';
+import { describe, fivesLine } from '@/lib/social';
+import { useStore } from '@/lib/store';
+import { LEVELS, type Act, type Person, type SentPlan } from '@/lib/types';
+import { Avatar, Bib, Button, FIXED, IconButton, Row, s, success, T, tap, useColors } from './ui';
+
+export const openPerson = (id: string) => router.push({ pathname: '/person/[id]', params: { id } });
+
+/** A person with how much of their week is done. */
+export function WeekRow({ person, week: [x, y], note, right, first, onPress }: {
+  person: Person; week: [number, number]; note?: string; right?: ReactNode; first?: boolean; onPress?: () => void;
+}) {
+  const c = useColors();
+  const text = (
+    <View style={s.flex}>
+      <T kind="bold">{person.name}{person.id === ME ? ' (you)' : ''}</T>
+      <T kind="small">{y ? `${x} of ${y} this week` : 'No race yet'}{note ? ` · ${note}` : ''}</T>
+      <View style={{ height: 8, borderRadius: 4, backgroundColor: c.rule, marginTop: 5, overflow: 'hidden' }}>
+        <View style={{ height: 8, width: `${Math.min(100, (x / Math.max(1, y)) * 100)}%`, backgroundColor: person.id === ME ? FIXED.red : c.blue }} />
+      </View>
+    </View>
+  );
+  const box = [s.row, { borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderTopColor: c.rule }];
+  if (!onPress) return <View style={box}><Avatar person={person} />{text}{right}</View>;
+  return (
+    <View style={box}>
+      <Pressable accessibilityRole="button" onPress={() => { tap(); onPress(); }} style={({ pressed }) => [s.flex, f.press, pressed && { opacity: 0.6 }]}>
+        <Avatar person={person} />
+        {text}
+      </Pressable>
+      {right}
+    </View>
+  );
+}
+
+/** Someone who wants to be friends. */
+export function AskCard({ ask }: { ask: { id: string; name: string; home: string } }) {
+  const { answerFriend } = useStore();
+  const c = useColors();
+  const name = ask.name.split(' ')[0];
+  return (
+    <View style={[s.card, { backgroundColor: c.soft, gap: 12 }]}>
+      <View style={f.press}>
+        <Avatar person={ask} />
+        <View style={s.flex}>
+          <T kind="bold">{ask.name} wants to be friends</T>
+          <T kind="small">From {ask.home}</T>
+        </View>
+      </View>
+      <View style={s.pair}>
+        <Button style={s.flex} title={`Add ${name}`} onPress={() => { answerFriend(ask.id, true); success(); }} />
+        <Button style={[s.flex, { backgroundColor: c.bg }]} quiet title="Not now" onPress={() => { answerFriend(ask.id, false); }} />
+      </View>
+    </View>
+  );
+}
+
+/** A training plan from a friend, shown as a race bib. */
+export function PlanCard({ plan }: { plan: SentPlan }) {
+  const { state } = useStore();
+  const c = useColors();
+  const race = findRace(state, plan.race);
+  const from = findPerson(state, plan.from);
+  if (!race || !from) return null;
+  return (
+    <View style={[s.card, { backgroundColor: c.soft, gap: 14 }]}>
+      <T kind="bold">{firstName(from)} sent you a training plan</T>
+      <Bib race={race.name} name={`Train with ${firstName(from)}`} size={40} foot={`${LEVELS[plan.level]} plan · ${toGo(race)}`} />
+      <Button title="Look at the plan" onPress={() => router.push({ pathname: '/plan', params: { from: plan.from, race: plan.race } })} />
+    </View>
+  );
+}
+
+export function ActRow({ act, first }: { act: Act; first?: boolean }) {
+  const { state, highFive } = useStore();
+  const person = findPerson(state, act.who);
+  const text = describe(state, act);
+  if (!person || !text) return null;
+  const mine = act.who === ME;
+  const on = act.fives.includes(ME);
+  return (
+    <Row
+      first={first} title={text.title} sub={[text.sub, fivesLine(state, act)].filter(Boolean).join('\n')} left={<Avatar person={person} />}
+      right={mine ? null : (
+        <IconButton
+          ios="hand.raised.fill" web="front_hand" on={on} label={`High five ${firstName(person)}`}
+          onPress={() => { highFive(act.who, act.item); if (!on) success(); }}
+        />
+      )}
+    />
+  );
+}
+
+/** Add, answer or show the state of a friendship. */
+export function FriendButton({ person, style }: { person: Person; style?: object }) {
+  const { state, askFriend, answerFriend } = useStore();
+  if (person.id === ME || person.friend) return null;
+  if (state.asks.some((a) => a.id === person.id)) return <Button style={style} title="Add back" onPress={() => { answerFriend(person.id, true); success(); }} />;
+  const asked = state.asked.includes(person.id);
+  return <Button style={style} disabled={asked} title={asked ? 'Asked' : 'Add friend'} onPress={() => { askFriend(person.id); success(); }} />;
+}
+
+export const shareCode = (code: string) => {
+  Share.share({ message: `Train with me on Race Crew. My friend code is ${code}. Open Friends, tap Add friend and type it in.` }).catch(() => {});
+};
+
+const f = StyleSheet.create({ press: { flexDirection: 'row', alignItems: 'center', gap: 12 } });

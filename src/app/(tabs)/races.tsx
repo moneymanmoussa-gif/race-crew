@@ -28,7 +28,7 @@ export default function RacesScreen() {
           {list.map((r, i) => <RaceRow key={r.id} race={r} first={!i} />)}
         </View>
       ))}
-      {!months.size && <T>No races of this type yet. Add one above.</T>}
+      {!months.size && <T>{filter === 'friends' ? 'None of your friends has picked a race yet. Send them your plan.' : 'No races of this type yet. Add one above.'}</T>}
       <T kind="small">Dates come from public listings. Confirm with the race before you book.</T>
     </Screen>
   );

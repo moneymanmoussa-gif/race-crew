@@ -11,11 +11,20 @@ import type { Focus } from './map-model';
 import { demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, type Snapshot } from './snapshot';
-import { EMPTY, type Filter, type Level, type Race, type Stage, type State } from './types';
+import { EMPTY, type Division, type Filter, type Level, type Medal, type Race, type RaceType, type Stage, type State } from './types';
 
-const CACHE = 'race-crew/v2/';
+const CACHE = 'race-crew/v3/';
 const DEMO_USER = 'demo';
 const blank = () => (LIVE ? EMPTY : demoState());
+
+/** Put something I just did at the top of the feed, in place of older items that start the same way. */
+const log = (s: State, prefix: string, item?: string): State => ({
+  ...s,
+  feed: [
+    ...(item ? [{ who: ME, item, at: new Date().toISOString(), fives: [] }] : []),
+    ...s.feed.filter((f) => f.who !== ME || !f.item.startsWith(prefix)),
+  ],
+});
 
 type Profile = { name: string; home: string; level: Level; open: boolean };
 
@@ -32,6 +41,8 @@ function useStoreValue() {
   now.current = { state, uid };
   const line = useRef(Promise.resolve());
   const waiting = useRef(0);
+  /** Set while private changes (gear ticks, bib, who I compare with) wait to be sent */
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // Who is signed in
   useEffect(() => {
@@ -49,7 +60,8 @@ function useStoreValue() {
       const snap = await rpc<Snapshot>('snapshot', { p_week: monday() });
       if (now.current.uid !== id) return;
       setUnreachable(false);
-      if (!waiting.current) setState((s) => applySnapshot(s, snap, id));
+      // What the server says is older than changes that are still on their way.
+      if (!waiting.current && !timer.current) setState((s) => applySnapshot(s, snap, id));
     } catch (e) {
       console.warn('Could not refresh', e);
       setUnreachable(true);
@@ -57,7 +69,7 @@ function useStoreValue() {
   }, []);
 
   /** Send changes one at a time, in order. If one fails, say so and go back to what the server has. */
-  const send = useCallback((job: () => Promise<unknown>, undo: State, fresh = false) => {
+  const send = useCallback((job: () => Promise<unknown>, undo: State, fresh = false, title = 'Not saved') => {
     if (!LIVE) return Promise.resolve(true);
     waiting.current++;
     const result = line.current.then(async () => {
@@ -66,7 +78,7 @@ function useStoreValue() {
         await job();
       } catch (e) {
         ok = false;
-        tell('Not saved', explain(e));
+        tell(title, explain(e));
         setState(undo);
       }
       waiting.current--;
@@ -106,12 +118,14 @@ function useStoreValue() {
     return () => sub.remove();
   }, [refresh]);
 
-  // Typing in gear, bib and time fields is saved a moment after you stop
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Typing in gear and bib fields is saved a moment after you stop
   const savePrivate = useCallback(() => {
     if (!LIVE) return;
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => send(() => rpc('save_private', { p_data: privatePart(now.current.state) }), now.current.state), 800);
+    timer.current = setTimeout(() => {
+      timer.current = undefined;
+      send(() => rpc('save_private', { p_data: privatePart(now.current.state) }), now.current.state, true);
+    }, 800);
   }, [send]);
 
   const actions = useMemo(() => {
@@ -134,8 +148,13 @@ function useStoreValue() {
         );
       },
       setStage: (race: string, stage: Stage) =>
-        act((s) => ({ ...s, mine: { ...s.mine, [race]: { ...(s.mine[race] ?? { bib: '', time: '' }), stage } } }), () => rpc('set_stage', { p_race: race, p_stage: stage }), true),
-      setEntry: (race: string, e: { bib?: string; time?: string }) => {
+        act(
+          (s) => log({ ...s, mine: { ...s.mine, [race]: { ...(s.mine[race] ?? { level: s.level, bib: '' }), stage } } }, `race|${race}|`, stage ? `race|${race}|${stage}` : undefined),
+          () => rpc('set_stage', { p_race: race, p_stage: stage }), true,
+        ),
+      setLevel: (race: string, level: Level) =>
+        act((s) => (s.mine[race] ? { ...s, mine: { ...s.mine, [race]: { ...s.mine[race], level } } } : s), () => rpc('set_level', { p_race: race, p_level: level })),
+      setEntry: (race: string, e: { bib: string }) => {
         setState((s) => (s.mine[race] ? { ...s, mine: { ...s.mine, [race]: { ...s.mine[race], ...e } } } : s));
         savePrivate();
       },
@@ -143,7 +162,7 @@ function useStoreValue() {
         act(
           (s) => {
             const { [race]: _, ...mine } = s.mine;
-            return { ...s, mine, added: s.added.filter((r) => r.id !== race || (LIVE && s.people.some((p) => p.races.some((x) => x.race === race)))) };
+            return { ...log(log(s, `race|${race}|`), `done|${race}|`), mine, added: s.added.filter((r) => r.id !== race || (LIVE && s.people.some((p) => p.races.some((x) => x.race === race)))) };
           },
           () => rpc('leave_race', { p_race: race }), true,
         ),
@@ -151,7 +170,7 @@ function useStoreValue() {
         const k = weekKey(race);
         const on = !(now.current.state.done[k] ?? []).includes(i);
         return act(
-          (s) => ({ ...s, done: { ...s.done, [k]: on ? [...(s.done[k] ?? []), i] : (s.done[k] ?? []).filter((x) => x !== i) } }),
+          (s) => log({ ...s, done: { ...s.done, [k]: on ? [...(s.done[k] ?? []), i] : (s.done[k] ?? []).filter((x) => x !== i) } }, `done|${race}|${week()}|${i}`, on ? `done|${race}|${week()}|${i}` : undefined),
           () => rpc('set_checkin', { p_race: race, p_week: week(), p_session: i, p_done: on }),
         );
       },
@@ -173,7 +192,7 @@ function useStoreValue() {
       addRace: (race: Omit<Race, 'id'>) => {
         const id = `added-${Crypto.randomUUID()}`;
         const sent = act(
-          (s) => ({ ...s, added: [...s.added, { ...race, id }], mine: { ...s.mine, [id]: { stage: 1, bib: '', time: '' } } }),
+          (s) => ({ ...s, added: [...s.added, { ...race, id }], mine: { ...s.mine, [id]: { stage: 1, level: s.level, bib: '' } } }),
           () => rpc('add_race', { p_id: id, p_type: race.type, p_name: race.name, p_city: race.city, p_start: race.start, p_lat: race.lat, p_lon: race.lon }),
           true,
         );
@@ -189,12 +208,84 @@ function useStoreValue() {
       setBlock: (id: string, name: string, on: boolean) =>
         act(
           (s) => on
-            ? { ...s, people: s.people.filter((p) => p.id !== id), posts: s.posts.filter((p) => p.who !== id), blocked: [...s.blocked, { id, name }] }
+            ? { ...s, people: s.people.filter((p) => p.id !== id), asks: s.asks.filter((p) => p.id !== id), plans: s.plans.filter((p) => p.from !== id), feed: s.feed.filter((f) => f.who !== id), posts: s.posts.filter((p) => p.who !== id), blocked: [...s.blocked, { id, name }] }
             : { ...s, blocked: s.blocked.filter((b) => b.id !== id) },
           () => rpc('set_block', { p_user: id, p_on: on }), true,
         ),
+      /** What I use for one kind of gear. Picking it again, or an empty item, clears it. */
+      setPick: (type: RaceType, slot: string, item: string) => {
+        const key = `${type}|${slot}`;
+        const next = now.current.state.picks[key] === item ? '' : item;
+        return act(
+          (s) => {
+            const { [key]: _, ...rest } = s.picks;
+            return log({ ...s, picks: next ? { ...rest, [key]: next } : rest }, `gear|${key}|`, next ? `gear|${key}|${next}` : undefined);
+          },
+          () => rpc('set_pick', { p_type: type, p_slot: slot, p_item: next }),
+        );
+      },
+      setDivision: (division: Division) => {
+        setState((s) => ({ ...s, division }));
+        savePrivate();
+      },
+      saveMedal: (m: Medal) =>
+        act(
+          (s) => {
+            const old = s.medals.find((x) => x.id === m.id);
+            const next = { ...s, medals: [m, ...s.medals.filter((x) => x.id !== m.id)].sort((a, b) => b.date.localeCompare(a.date)) };
+            const clean = old ? log(next, `medal|${old.type}|${old.rank}|${old.name}`) : m.race ? log(next, `race|${m.race}|`) : next;
+            return m.shown ? log(clean, '-', `medal|${m.type}|${m.rank}|${m.name}`) : clean;
+          },
+          () => rpc('save_medal', { p_id: m.id, p_race: m.race ?? null, p_type: m.type, p_name: m.name, p_on: m.date, p_secs: m.secs, p_rank: m.rank, p_shown: m.shown }), true,
+        ),
+      deleteMedal: (m: Medal) =>
+        act((s) => ({ ...log(s, `medal|${m.type}|${m.rank}|${m.name}`), medals: s.medals.filter((x) => x.id !== m.id) }), () => rpc('delete_medal', { p_id: m.id }), true),
+      addFriend: async (code: string) => {
+        if (!LIVE) {
+          tell('This is the demo', 'Codes work once accounts are switched on. Try saying yes to Priya instead.');
+          return false;
+        }
+        let got = '';
+        const ok = await send(async () => { got = await rpc<string>('add_friend', { p_code: code }); }, now.current.state, true, 'Not added');
+        if (ok) tell(got === 'friends' ? 'You’re friends now' : 'Request sent', got === 'friends' ? undefined : 'You’ll see each other once they say yes.');
+        return ok;
+      },
+      askFriend: (id: string) => act((s) => ({ ...s, asked: [...s.asked, id] }), () => rpc('ask_friend', { p_user: id }), true),
+      answerFriend: (id: string, yes: boolean) =>
+        act(
+          (s) => ({ ...s, asks: s.asks.filter((p) => p.id !== id), people: s.people.map((p) => (yes && p.id === id ? { ...p, friend: true } : p)) }),
+          () => rpc('answer_friend', { p_user: id, p_yes: yes }), true,
+        ),
+      removeFriend: (id: string) =>
+        act(
+          (s) => ({ ...s, people: s.people.map((p) => (p.id === id ? { ...p, friend: false } : p)), plans: s.plans.filter((p) => p.from !== id), sent: s.sent.filter((p) => p.to !== id), feed: s.feed.filter((f) => f.who !== id) }),
+          () => rpc('remove_friend', { p_user: id }), true,
+        ),
+      sendPlan: (race: string, to: string[]) =>
+        act((s) => ({ ...s, sent: [...s.sent, ...to.map((id) => ({ to: id, race }))] }), () => rpc('send_plan', { p_race: race, p_to: to }), true),
+      /** Saying yes puts me on the race with the same plan. */
+      answerPlan: (from: string, race: string, yes: boolean) =>
+        act(
+          (s) => {
+            const plan = s.plans.find((p) => p.from === from && p.race === race);
+            const rest = { ...s, plans: s.plans.filter((p) => p !== plan) };
+            if (!yes || !plan) return rest;
+            const was = s.mine[race];
+            const next = { ...rest, mine: { ...s.mine, [race]: { ...(was ?? { bib: '' }), stage: Math.max(1, was?.stage ?? 0) as Stage, level: plan.level } } };
+            return was?.stage ? next : log(next, `race|${race}|`, `race|${race}|1`);
+          },
+          () => rpc('answer_plan', { p_from: from, p_race: race, p_yes: yes }), true,
+        ),
+      highFive: (who: string, item: string) => {
+        const on = !now.current.state.feed.some((f) => f.who === who && f.item === item && f.fives.includes(ME));
+        return act(
+          (s) => ({ ...s, feed: s.feed.map((f) => (f.who === who && f.item === item ? { ...f, fives: on ? [...f.fives, ME] : f.fives.filter((id) => id !== ME) } : f)) }),
+          () => rpc('high_five', { p_to: who, p_item: item, p_on: on }),
+        );
+      },
       signOut: async () => {
         clearTimeout(timer.current);
+        timer.current = undefined;
         const id = now.current.uid;
         await line.current;
         await db?.auth.signOut({ scope: 'local' });
@@ -204,6 +295,7 @@ function useStoreValue() {
       deleteAccount: async () => {
         const id = now.current.uid;
         clearTimeout(timer.current);
+        timer.current = undefined;
         if (!LIVE) return setState(blank());
         if (!(await revokeApple())) return;
         try {

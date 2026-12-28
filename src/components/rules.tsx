@@ -11,9 +11,10 @@ const RULES = [
   ['Look after each other.', 'Do not push anyone to train through an injury.'],
 ];
 const SEEN = [
-  ['Your crew', 'People on the same race see your first name, home city, how committed you are and how many sessions you did this week.'],
-  ['Everyone else', 'They see you only if you choose “Everyone” in the You tab. Otherwise you are just a number in the race’s total.'],
-  ['Only you', 'Your gear lists, bib numbers and finish times.'],
+  ['Your friends', 'People you said yes to see your first name, home city, all your races, your check-ins, the gear you say you use, and the medals and finish times you choose to show.'],
+  ['Your crew', 'People on the same race see your first name, home city, how committed you are, which sessions you did this week the gear you use for that kind of race, and the medals and finish times you choose to show.'],
+  ['Everyone else', 'They see your name, city, races and shown medals only if you choose “Everyone” in the You tab. Otherwise you are just a number in the race’s total.'],
+  ['Only you', 'Your packing list, bib numbers, medals you keep to yourself, and whose times you compare with.'],
   ['Your location', 'We never read it. You pick a city yourself.'],
 ];
 

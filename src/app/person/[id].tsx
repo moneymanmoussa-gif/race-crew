@@ -2,18 +2,21 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
+import { FriendButton, WeekRow } from '@/components/friend-bits';
+import { Cabinet, GearUsed } from '@/components/medals';
 import { Close, DateTile } from '@/components/race-bits';
 import { useSafety } from '@/components/safety';
 import { Avatar, Button, Row, s, Screen, T } from '@/components/ui';
+import { ask } from '@/lib/ask';
 import { LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
-import { allPeople, byDate, findPerson, findRace, ME } from '@/lib/select';
+import { allPeople, byDate, findPerson, findRace, ME, nextRace, weekOf } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES } from '@/lib/types';
 
 export default function PersonSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state, setFocus, refresh } = useStore();
+  const { state, setFocus, refresh, removeFriend } = useStore();
   const { reportIt, block } = useSafety();
   const person = findPerson(state, id);
   useEffect(() => {
@@ -29,17 +32,24 @@ export default function PersonSheet() {
   const both = person.id === ME ? [] : races.filter((x) => state.mine[x.race.id]).map((x) => x.race.name);
   const neighbours = allPeople(state).filter((p) => p.home === person.home && p.id !== person.id);
 
+  const next = nextRace(state);
+  const remove = () => ask(`Remove ${person.name}?`, 'You stop seeing each other’s races and check-ins, unless you share a race. They are not told.', [{ text: 'Remove friend', danger: true, onPress: () => { removeFriend(person.id); router.back(); } }]);
+
   return (
     <Screen sheet>
       <View style={s.between}>
-        <Avatar person={person} size={48} />
+        <Avatar person={person} size={56} />
         <View style={s.flex}>
           <T kind="heading">{person.name}</T>
-          <T kind="small">{person.home}</T>
+          <T kind="small">{person.friend ? 'Friend · ' : ''}{person.home}</T>
         </View>
         <Close />
       </View>
+      <FriendButton person={person} />
+      {person.friend && next && <Button title={`Send my ${next.label} plan`} onPress={() => router.push({ pathname: '/send-plan', params: { race: next.id, to: person.id } })} />}
       {!!both.length && <T>You’re both on {both.join(' and ')}.</T>}
+      <Cabinet person={person} />
+      {(person.friend || person.id === ME) && <WeekRow first person={person} week={weekOf(state, person)} />}
       <View>
         {races.map((x, i) => (
           <Row
@@ -49,6 +59,7 @@ export default function PersonSheet() {
         ))}
         {!races.length && <T kind="small">No races yet. Tap a bib on the map.</T>}
       </View>
+      <GearUsed person={person} />
       {!!neighbours.length && (
         <View>
           <T kind="sub">Also in {person.home}</T>
@@ -57,6 +68,7 @@ export default function PersonSheet() {
           ))}
         </View>
       )}
+      {person.friend && <Button quiet title="Remove friend" onPress={remove} />}
       {LIVE && person.id !== ME && (
         <View style={s.pair}>
           <Button style={s.flex} quiet title="Report" onPress={() => reportIt('person', person.id)} />

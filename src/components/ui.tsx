@@ -8,8 +8,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CITY_NAMES } from '@/lib/cities';
+import { profileRank, RANKS } from '@/lib/medals';
 import { ME } from '@/lib/select';
-import type { Person } from '@/lib/types';
+import type { Medal, Person, Rank } from '@/lib/types';
 
 const light = {
   bg: '#ffffff', soft: '#edf1ff', ink: '#0b1333', dim: '#4b5578', rule: '#d5dcf3', blue: '#1f4fe0', red: '#d92b0b', line: '#0b1333',
@@ -19,6 +20,14 @@ const dark: typeof light = {
 };
 /** Colours that stay the same in light and dark: bibs, buttons and the blue header. */
 export const FIXED = { ink: '#0b1333', white: '#ffffff', blue: '#1f4fe0', red: '#d92b0b', onBlue: '#dbe4ff' };
+/** Medal colours by rank: none, finisher, silver, gold, elite */
+export const METALS = [
+  { fill: FIXED.red, edge: FIXED.red, on: FIXED.white },
+  { fill: '#a45f2c', edge: '#7d4419', on: '#ffffff' },
+  { fill: '#c3cad8', edge: '#8a94aa', on: '#0b1333' },
+  { fill: '#f0b51f', edge: '#b98405', on: '#0b1333' },
+  { fill: '#0b1333', edge: '#f0b51f', on: '#ffd257' },
+];
 export const useColors = () => (useColorScheme() === 'dark' ? dark : light);
 
 export const CONDENSED = 'BarlowCondensed_700Bold';
@@ -67,31 +76,42 @@ export function Button({ title, onPress, quiet, disabled, style }: {
   );
 }
 
+export function Chip({ label, on, raised, onPress }: { label: string; on: boolean; raised?: boolean; onPress: () => void }) {
+  const c = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tap(); onPress(); }}
+      style={[s.chip, { backgroundColor: on ? FIXED.ink : raised ? c.bg : c.soft, borderColor: on ? FIXED.white : 'transparent' }, raised && s.shadow]}>
+      <Text style={[type.bold, { fontSize: 15, color: on ? FIXED.white : c.ink }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export function Chips<K extends string>({ items, value, onChange, raised }: {
   items: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; raised?: boolean;
 }) {
-  const c = useColors();
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipBar} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
-      {items.map(([k, label]) => {
-        const on = k === value;
-        return (
-          <Pressable
-            key={k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tap(); onChange(k); }}
-            style={[s.chip, { backgroundColor: on ? FIXED.ink : raised ? c.bg : c.soft, borderColor: on ? FIXED.white : 'transparent' }, raised && s.shadow]}>
-            <Text style={[type.bold, { fontSize: 15, color: on ? FIXED.white : c.ink }]}>{label}</Text>
-          </Pressable>
-        );
-      })}
+      {items.map(([k, label]) => <Chip key={k} label={label} on={k === value} raised={raised} onPress={() => onChange(k)} />)}
     </ScrollView>
   );
 }
 
-export function Avatar({ person, size = 38 }: { person: Person; size?: number }) {
+/** Silver, gold and elite athletes get a ring in that metal, wherever they appear. */
+export function Avatar({ person, size = 38 }: { person: Pick<Person, 'id' | 'name'> & { medals?: Medal[] }; size?: number }) {
+  const rank = profileRank(person.medals ?? []);
   const initials = person.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
+  const metal = METALS[rank];
   return (
-    <View style={[s.avatar, { width: size, height: size, backgroundColor: person.id === ME ? FIXED.red : FIXED.ink }]}>
-      <Text style={{ fontFamily: CONDENSED, fontSize: size * 0.44, color: FIXED.white }}>{initials}</Text>
+    <View
+      accessible accessibilityLabel={rank > 1 ? `${RANKS[rank]} athlete` : undefined}
+      style={[s.avatar, { width: size, height: size, backgroundColor: person.id === ME ? FIXED.red : FIXED.ink }, rank > 1 && { borderWidth: size * 0.08, borderColor: rank === 4 ? metal.edge : metal.fill }]}>
+      <Text style={{ fontFamily: CONDENSED, fontSize: size * (rank > 1 ? 0.4 : 0.44), color: FIXED.white }}>{initials}</Text>
+      {rank > 2 && size >= 34 && (
+        <View style={{ position: 'absolute', right: -size * 0.16, bottom: -size * 0.12, width: size * 0.42, height: size * 0.42, borderRadius: size, backgroundColor: metal.fill, borderWidth: 1, borderColor: metal.edge, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon ios={rank === 4 ? 'crown.fill' : 'star.fill'} web={rank === 4 ? 'crown' : 'star'} size={size * 0.25} color={metal.on} />
+        </View>
+      )}
     </View>
   );
 }
@@ -168,25 +188,27 @@ export function CityField({ label, value, onChange }: { label: string; value: st
   );
 }
 
-export function IconButton({ ios, web, label, onPress }: { ios: string; web: string; label: string; onPress: () => void }) {
+export function IconButton({ ios, web, label, on, onPress }: { ios: string; web: string; label: string; on?: boolean; onPress: () => void }) {
   const c = useColors();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={4} onPress={() => { tap(); onPress(); }} style={[s.iconButton, { backgroundColor: c.soft }]}>
-      <Icon ios={ios} web={web} size={16} />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={on === undefined ? undefined : { selected: on }} hitSlop={4} onPress={() => { tap(); onPress(); }} style={[s.iconButton, { backgroundColor: on ? FIXED.red : c.soft }]}>
+      <Icon ios={ios} web={web} size={on === undefined ? 16 : 19} color={on ? FIXED.white : undefined} />
     </Pressable>
   );
 }
 
-export function Bib({ race, name, foot }: { race: string; name: string; foot: string }) {
+/** `rank` turns the top strip into the metal you earned. */
+export function Bib({ race, name, foot, size = 76, rank = 0 }: { race: string; name: string; foot: string; size?: number; rank?: Rank }) {
+  const metal = METALS[rank > 1 ? rank : 0];
   return (
     <View style={s.bib}>
-      <View style={s.bibTop}>
+      <View style={[s.bibTop, { backgroundColor: metal.fill }]}>
         <View style={s.hole} />
-        <Text style={[type.bold, { color: FIXED.white, fontWeight: '700', flexShrink: 1 }]} numberOfLines={1}>{race}</Text>
+        <Text style={[type.bold, { color: metal.on, fontWeight: '700', flexShrink: 1 }]} numberOfLines={1}>{race}</Text>
         <View style={s.hole} />
       </View>
-      <Text style={s.bibName} numberOfLines={1} adjustsFontSizeToFit>{name}</Text>
-      <Text style={[type.bold, { color: FIXED.ink, paddingBottom: 12 }]}>{foot}</Text>
+      <Text style={[s.bibName, { fontSize: size, lineHeight: size * 1.1, marginTop: size < 76 ? 8 : 0 }]} numberOfLines={1} adjustsFontSizeToFit>{name}</Text>
+      <Text style={[type.bold, { color: FIXED.ink, paddingBottom: 12, paddingHorizontal: 12, textAlign: 'center' }]}>{foot}</Text>
     </View>
   );
 }
@@ -226,6 +248,7 @@ export const s = StyleSheet.create({
   chipBar: { flexGrow: 0, marginHorizontal: -16 },
   chips: { gap: 6, paddingHorizontal: 16, paddingBottom: 4 },
   chip: { height: 44, borderRadius: 22, paddingHorizontal: 15, justifyContent: 'center', borderWidth: 1.5 },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   shadow: { boxShadow: '0 2px 5px rgba(11,19,51,0.28)' },
   avatar: { borderRadius: 99, borderWidth: 1.5, borderColor: 'rgba(179,189,230,0.55)', alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, paddingVertical: 9 },
@@ -236,5 +259,5 @@ export const s = StyleSheet.create({
   bib: { backgroundColor: FIXED.white, borderRadius: 10, overflow: 'hidden', alignItems: 'center', boxShadow: '0 5px 0 rgba(11,19,51,0.35)' },
   bibTop: { backgroundColor: FIXED.red, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 11, height: 38, gap: 8 },
   hole: { width: 10, height: 10, borderRadius: 5, backgroundColor: FIXED.ink },
-  bibName: { fontFamily: CONDENSED, fontSize: 76, lineHeight: 84, color: FIXED.ink, paddingHorizontal: 12 },
+  bibName: { fontFamily: CONDENSED, color: FIXED.ink, paddingHorizontal: 12 },
 });

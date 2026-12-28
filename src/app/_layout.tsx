@@ -47,6 +47,12 @@ function Root() {
           <Stack.Screen name="race/[id]" options={sheet} />
           <Stack.Screen name="person/[id]" options={sheet} />
           <Stack.Screen name="add-race" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="gear/[id]" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="add-friend" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="send-plan" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="log" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="medal" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plan" options={{ presentation: 'modal' }} />
           <Stack.Screen name="rules" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>

@@ -18,4 +18,9 @@ An iPhone app for groups who commit to races together. Built with Expo (React Na
 | `npx eas-cli build -p ios --profile production` | Builds the App Store version on Expo's servers |
 | `npx eas-cli submit -p ios` | Sends that build to App Store Connect |
 
+## Where things come from
+
+- Gear picks and race tips: `src/lib/gear.ts`, with sources in `docs/gear-sources.md`
+- Medal ranks: `src/lib/medals.ts`, with sources in `docs/medal-standards.md`
+
 See `docs/app-store-checklist.md` for what is left before launch.

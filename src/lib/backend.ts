@@ -20,7 +20,7 @@ if (db && Platform.OS !== 'web')
     else db.auth.stopAutoRefresh();
   });
 
-/** Call one of the functions in supabase/migrations/0001_accounts.sql. */
+/** Call one of the functions in supabase/migrations. */
 export async function rpc<R = null>(name: string, args: Record<string, unknown> = {}): Promise<R> {
   if (!db) throw new Error('No server is set up');
   const { data, error } = await db.rpc(name, args);
@@ -32,6 +32,10 @@ const MESSAGES: [string, string][] = [
   ['blocked_words', 'That has a word we don’t allow here. Please change it and try again.'],
   ['slow_down', 'That’s a lot in a short time. Wait a few minutes and try again.'],
   ['not_on_race', 'Join this race first.'],
+  ['nobody_there', 'No one has that code. Check it with your friend and try again.'],
+  ['that_is_you', 'That’s your own code. Send it to a friend.'],
+  ['not_friends', 'You need to be friends first.'],
+  ['plan_gone', 'That plan is no longer there.'],
   ['race_gone', 'This race is no longer listed.'],
   ['gone', 'That has already been removed.'],
   ['bad_date', 'Pick a race date that is still to come, within the next four years.'],

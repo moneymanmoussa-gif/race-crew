@@ -1,13 +1,15 @@
-import { EMPTY, type Person, type Post, type State } from './types';
+import { monday } from './dates';
+import { EMPTY, type Act, type Level, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State } from './types';
 
 // Made-up people for the demo, which is what runs when no server is set up. The real app never shows them.
 
-const PEOPLE: Person[] = [
+type Raw = { id: string; name: string; home: string; level: Level; races: { race: string; stage: Stage }[]; done: Record<string, number> };
+const RAW: Raw[] = [
   {"id":"maya","name":"Maya R.","home":"Salt Lake City","races":[{"race":"hx-phx","stage":2},{"race":"ha-zio","stage":1}],"level":0,"done":{"hx-phx":3,"ha-zio":3}},
-  {"id":"theo","name":"Theo K.","home":"El Paso","races":[{"race":"hx-phx","stage":2},{"race":"ma-aus","stage":1}],"level":0,"done":{"hx-phx":4,"ma-aus":4}},
+  {"id":"theo","name":"Theo K.","home":"El Paso","races":[{"race":"hx-phx","stage":2},{"race":"ma-aus","stage":1}],"level":1,"done":{"hx-phx":4,"ma-aus":4}},
   {"id":"priya","name":"Priya S.","home":"Dallas","races":[{"race":"hx-phx","stage":1},{"race":"tr-tex","stage":2}],"level":0,"done":{"hx-phx":2,"tr-tex":2}},
   {"id":"marcus","name":"Marcus W.","home":"Los Angeles","races":[{"race":"hx-phx","stage":1},{"race":"ma-lax","stage":2}],"level":0,"done":{"hx-phx":0,"ma-lax":0}},
-  {"id":"sofia","name":"Sofia D.","home":"San Diego","races":[{"race":"hx-phx","stage":2},{"race":"hx-san","stage":2}],"level":0,"done":{"hx-phx":4,"hx-san":4}},
+  {"id":"sofia","name":"Sofia D.","home":"San Diego","races":[{"race":"hx-phx","stage":2},{"race":"hx-san","stage":2}],"level":1,"done":{"hx-phx":4,"hx-san":4}},
   {"id":"jonah","name":"Jonah B.","home":"Seattle","races":[{"race":"hx-pdx","stage":2},{"race":"tr-sac","stage":1}],"level":0,"done":{"hx-pdx":3,"tr-sac":3}},
   {"id":"aisha","name":"Aisha M.","home":"Atlanta","races":[{"race":"ob-atl","stage":2},{"race":"hx-mia","stage":1}],"level":0,"done":{"ob-atl":4,"hx-mia":4}},
   {"id":"ben","name":"Ben C.","home":"Boston","races":[{"race":"ma-bos","stage":2},{"race":"tr-lak","stage":1}],"level":0,"done":{"ma-bos":5,"tr-lak":5}},
@@ -31,6 +33,43 @@ const PEOPLE: Person[] = [
   {"id":"leo","name":"Leo U.","home":"New Orleans","races":[{"race":"tr-tex","stage":1},{"race":"ob-atl","stage":1}],"level":0,"done":{"tr-tex":1,"ob-atl":1}},
 ];
 
+const FRIENDS = ['maya', 'theo', 'sofia', 'nina', 'ben'];
+const GEAR: Record<string, Person['gear']> = {
+  maya: { 'hyrox|shoes': 'PUMA Velocity NITRO 4', 'half|shoes': 'ASICS Novablast 6' },
+  theo: { 'hyrox|shoes': 'Saucony Endorphin Pro 5', 'marathon|shoes': 'Nike Alphafly 3', 'marathon|fuel': 'Maurten Gel 100' },
+  sofia: { 'hyrox|shoes': 'Saucony Endorphin Pro 5', 'hyrox|knees': 'Old volleyball pads' },
+  nina: { 'ultra|shoes': 'HOKA Speedgoat 7', 'ultra|vest': 'Salomon ADV Skin 12', 'ultra|light': 'Petzl Nao RL', 'half|shoes': 'ASICS Novablast 6' },
+  ben: { 'marathon|shoes': 'ASICS Metaspeed Sky Tokyo', 'marathon|fuel': 'SiS Beta Fuel' },
+  priya: { 'hyrox|shoes': 'HOKA Mach 6' },
+};
+const medal = (type: RaceType, name: string, date: string, secs: number | null, rank: Rank): Medal => ({ id: name + date, type, name, date, secs, rank, shown: true });
+const MEDALS: Record<string, Medal[]> = {
+  theo: [medal('hyrox', 'HYROX Dallas', '2026-11-14', 4131, 3), medal('hyrox', 'HYROX Houston', '2025-11-01', 4705, 2), medal('marathon', 'Chicago Marathon', '2025-10-12', 12890, 2)],
+  ben: [medal('marathon', 'New York City Marathon', '2026-11-01', 9742, 4), medal('marathon', 'Boston Marathon', '2026-04-20', 9981, 3), medal('half', 'Brooklyn Half', '2026-05-16', 4702, 4), medal('full', 'Ironman Lake Placid', '2025-07-20', 36120, 3)],
+  nina: [medal('ultra', 'Leadville 100', '2026-08-15', 102840, 1), medal('ultra', 'Black Canyon 100K', '2026-02-14', 48600, 1), medal('ultra', 'Javelina 100', '2025-10-25', 99000, 1), medal('half', 'Moab Half', '2025-11-02', 6920, 3)],
+  maya: [medal('half', 'Austin Half', '2026-02-15', 8890, 1)],
+  sofia: [medal('hyrox', 'HYROX Los Angeles', '2026-12-05', 5640, 2), medal('obstacle', 'Spartan Big Bear', '2026-06-06', null, 1)],
+};
+const PEOPLE: Person[] = RAW.map(({ level, ...p }) => ({
+  ...p,
+  races: p.races.map((r) => ({ ...r, level })),
+  done: Object.fromEntries(Object.entries(p.done).map(([race, n]) => [race, Array.from({ length: n }, (_, i) => i)])),
+  friend: FRIENDS.includes(p.id),
+  gear: GEAR[p.id] ?? {},
+  medals: MEDALS[p.id] ?? [],
+}));
+
+const ago = (hours: number) => new Date(Date.now() - hours * 36e5);
+const FEED: { who: string; hours: number; item: (week: string) => string; fives: string[] }[] = [
+  { who: 'theo', hours: 2, item: (w) => `done|hx-phx|${w}|2`, fives: ['maya', 'sofia'] },
+  { who: 'ben', hours: 3, item: () => 'medal|marathon|4|New York City Marathon', fives: ['theo'] },
+  { who: 'maya', hours: 5, item: () => 'race|ha-zio|1', fives: [] },
+  { who: 'sofia', hours: 9, item: () => 'gear|hyrox|shoes|Saucony Endorphin Pro 5', fives: ['theo'] },
+  { who: 'nina', hours: 20, item: (w) => `done|ul-lea|${w}|3`, fives: ['ben'] },
+  { who: 'ben', hours: 27, item: () => 'race|ma-bos|2', fives: ['maya', 'theo', 'nina'] },
+  { who: 'maya', hours: 31, item: (w) => `done|hx-phx|${w}|0`, fives: [] },
+];
+
 const POSTS: (Omit<Post, 'at'> & { hours: number })[] = [
   {"id":"hx-phx0","race":"hx-phx","who":"theo","text":"All four sessions done. The sled still hates me.","hours":2},
   {"id":"hx-phx1","race":"hx-phx","who":"sofia","text":"Anyone want to go doubles? My partner hurt a knee and I have the entry.","hours":5},
@@ -50,5 +89,9 @@ const POSTS: (Omit<Post, 'at'> & { hours: number })[] = [
 export const demoState = (): State => ({
   ...EMPTY,
   people: PEOPLE,
-  posts: POSTS.map(({ hours, ...p }) => ({ ...p, at: new Date(Date.now() - hours * 36e5).toISOString() })),
+  code: 'RCDM42',
+  asks: [{ id: 'priya', name: 'Priya S.', home: 'Dallas' }],
+  plans: [{ from: 'sofia', race: 'hx-san', level: 1 }],
+  feed: FEED.map(({ who, hours, item, fives }): Act => ({ who, item: item(monday(ago(hours))), at: ago(hours).toISOString(), fives })),
+  posts: POSTS.map(({ hours, ...p }) => ({ ...p, at: ago(hours).toISOString() })),
 });

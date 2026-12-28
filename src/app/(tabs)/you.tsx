@@ -2,13 +2,16 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { GearList, RaceRow, SampleNote } from '@/components/race-bits';
+import { shareCode } from '@/components/friend-bits';
+import { Cabinet, GearUsed } from '@/components/medals';
+import { GearSummary, RaceRow, SampleNote } from '@/components/race-bits';
 import { Bib, Button, CityField, Field, Row, Screen, T, useColors } from '@/components/ui';
 import { VisibilityChoice } from '@/components/visibility';
 import { ask } from '@/lib/ask';
 import { LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
-import { gearFor, gearKey, myRaces, nextRace } from '@/lib/select';
+import { profileRank } from '@/lib/medals';
+import { friendsOf, me, myRaces, nextRace } from '@/lib/select';
 import { useStore } from '@/lib/store';
 
 export default function YouScreen() {
@@ -18,8 +21,10 @@ export default function YouScreen() {
   useEffect(() => setDraft(state.name), [state.name]);
   const next = nextRace(state);
   const races = myRaces(state);
+  const friends = friendsOf(state).length;
   const bib = next && state.mine[next.id].bib;
   const name = state.name || 'You';
+  const self = me(state);
 
   const saveName = () => {
     if (!draft.trim()) setDraft(state.name);
@@ -33,22 +38,24 @@ export default function YouScreen() {
   return (
     <Screen
       onRefresh={LIVE ? refresh : undefined}
-      header={<Bib race={next?.name ?? 'No race yet'} name={bib || name} foot={[bib && name, state.home, next && toGo(next)].filter(Boolean).join(' · ')} />}>
-      <Field label="Your name" value={draft} onChangeText={setDraft} onBlur={saveName} maxLength={24} autoComplete="given-name" returnKeyType="done" />
-      <CityField label="Home city" value={state.home} onChange={(home) => { saveProfile({ home }); }} />
-      {LIVE && <VisibilityChoice open={state.open} onChange={(open) => { saveProfile({ open }); }} />}
+      header={<Bib race={next?.name ?? 'No race yet'} name={bib || name} rank={profileRank(self.medals)} foot={[bib && name, state.home, next && toGo(next)].filter(Boolean).join(' · ')} />}>
+      <Cabinet person={self} />
       <View>
         <T kind="heading">My races</T>
         {races.map((r, i) => <RaceRow key={r.id} race={r} first={!i} />)}
         {!races.length && <T kind="small">None yet. Tap a bib on the map.</T>}
       </View>
-      {next && (
-        <View>
-          <T kind="heading">Gear for {next.name}</T>
-          <T kind="small">{gearFor(state, next).filter((g) => state.gear[gearKey(next.id, g)]).length} of {gearFor(state, next).length} sorted</T>
-          <GearList race={next} />
-        </View>
-      )}
+      <GearUsed person={self} />
+      {next && <GearSummary race={next} />}
+      <View>
+        <T kind="heading">Friends</T>
+        <Row first title={`Your friend code: ${state.code}`} sub="Send it to someone so they can add you" onPress={() => shareCode(state.code)} />
+        <Row title="Add a friend" sub={friends === 1 ? '1 friend so far' : `${friends} friends so far`} onPress={() => router.push('/add-friend')} />
+      </View>
+      <T kind="heading">Your details</T>
+      <Field label="Your name" value={draft} onChangeText={setDraft} onBlur={saveName} maxLength={24} autoComplete="given-name" returnKeyType="done" />
+      <CityField label="Home city" value={state.home} onChange={(home) => { saveProfile({ home }); }} />
+      {LIVE && <VisibilityChoice open={state.open} onChange={(open) => { saveProfile({ open }); }} />}
       {!!state.blocked.length && (
         <View>
           <T kind="heading">Blocked people</T>

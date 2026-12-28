@@ -4,18 +4,20 @@ import { test } from 'node:test';
 
 import { CITIES } from '../src/lib/cities';
 import { daysTo, isPast, monday, toGo } from '../src/lib/dates';
-import { GEAR } from '../src/lib/gear';
+import { GEAR, TIPS } from '../src/lib/gear';
 import { arc, declutter, linesFor, pinsFor, project, USA } from '../src/lib/map-model';
 import { planWeek } from '../src/lib/plan';
 import { RACES } from '../src/lib/races';
 import { demoState } from '../src/lib/sample';
-import { committed, crewOf, doneThisWeek, nextRace, progress, upcoming, weekKey } from '../src/lib/select';
+import { article, best, clock, profileRank, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
+import { alsoDid, committed, crewOf, doneThisWeek, friendsOf, ME, nextRace, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
+import { describe, fivesLine, listNames, planMessage } from '../src/lib/social';
 import { EMPTY, TYPES, type Race, type RaceType, type State } from '../src/lib/types';
 
 const NOW = new Date(2026, 11, 25, 15, 30);
 const race = (o: Partial<Race> = {}): Race => ({ ...RACES[0], start: '2027-01-10', end: '', ...o });
 const DEMO = demoState();
-const me: State = { ...DEMO, onboarded: true, name: 'Alex', mine: { 'hx-phx': { stage: 1, bib: '', time: '' } } };
+const me: State = { ...DEMO, onboarded: true, name: 'Alex', mine: { 'hx-phx': { stage: 1, level: 0, bib: '' } } };
 
 test('race data is complete', () => {
   assert.equal(new Set(RACES.map((r) => r.id)).size, RACES.length);
@@ -97,4 +99,73 @@ test('lines join home to race and go the short way to Tokyo', () => {
   const pts = arc({ latitude: 37.77, longitude: -122.42 }, { latitude: 35.68, longitude: 139.69 });
   assert.ok(Math.abs(pts.at(-1)!.longitude - 139.69) < 1e-6);
   assert.ok(pts.every((p) => Math.abs(p.longitude) > 120)); // over the Pacific, not Europe
+});
+
+test('every race has a tip and every gear slot is usable', () => {
+  assert.deepEqual(RACES.filter((r) => !TIPS[r.id]).map((r) => r.id), []);
+  assert.equal(Object.keys(TIPS).length, RACES.length);
+  for (const [type, items] of Object.entries(GEAR)) {
+    assert.equal(new Set(items.map((g) => g.slot)).size, items.length, type);
+    for (const g of items) {
+      assert.match(g.slot, /^[a-z-]{1,20}$/, 'the server only takes slots like this');
+      assert.ok(g.look.length > 10 && g.name);
+      assert.ok(g.picks.every((p) => p.length <= 40), 'the server only takes 40 letters');
+    }
+  }
+});
+
+test('friends come first, count in the week, and show who did a session', () => {
+  const r = RACES.find((x) => x.id === 'hx-phx')!;
+  assert.deepEqual(crewOf(me, r.id).slice(1, 4).map((m) => m.person.friend), [true, true, true]);
+  assert.equal(friendsOf(me).length, 5);
+  // Theo is on the longer plan, so his third session is Stations there and here
+  assert.deepEqual(alsoDid(me, r, { day: 'Fri', title: 'Stations' }, NOW).map((p) => p.id).sort(), ['maya', 'sofia', 'theo']);
+  assert.deepEqual(alsoDid(me, r, { day: 'Sun', title: 'Easy run' }, NOW).map((p) => p.id), [], 'a session counts by what it is, not its number');
+  const maya = friendsOf(me).find((p) => p.id === 'maya')!;
+  assert.equal(weekOf(me, maya, NOW)[0], 6);
+  assert.equal(weekOf(EMPTY, { ...maya, id: ME, races: [] }, NOW)[1], 0);
+  assert.ok(upcoming(me, 'friends', NOW).every((x) => friendsOf(me).some((p) => p.races.some((y) => y.race === x.id))));
+  const pins = pinsFor(me, 'friends', {});
+  assert.ok(pins.filter((p) => p.kind === 'people' && !p.faded).length <= 6, 'only friends and me on the friends map');
+});
+
+test('the feed reads well', () => {
+  const lines = me.feed.map((f) => describe(me, f)!);
+  assert.ok(lines.every(Boolean));
+  assert.equal(lines[0].title, 'Theo checked off Stations');
+  assert.equal(lines[2].title, 'Maya committed to Zion Half Marathon');
+  assert.equal(lines[3].title, 'Sofia uses Saucony Endorphin Pro 5');
+  assert.equal(describe(me, { who: ME, item: 'gear|hyrox|shoes|A | B', at: new Date().toISOString(), fives: [] })!.title, 'You use A | B');
+  assert.equal(describe(me, { who: 'theo', item: 'race|gone|1', at: new Date().toISOString(), fives: [] }), null);
+  assert.equal(fivesLine(me, { ...me.feed[0], fives: ['maya', ME] }), 'High five from Maya and you');
+  assert.equal(listNames(['A', 'B', 'C', 'D']), 'A, B and 2 more');
+  assert.equal(usedBy(me, 'hyrox', 'shoes')[0][0], 'Saucony Endorphin Pro 5');
+  const text = planMessage(RACES[1], 1, 'ABC234');
+  assert.match(text, /HYROX Phoenix/); assert.match(text, /Compromised run/); assert.match(text, /ABC234/);
+});
+
+test('ranks follow the standards, and times read back as typed', () => {
+  for (const [type, by] of Object.entries(STANDARDS)) for (const cuts of Object.values(by!)) {
+    assert.ok(cuts[0] > cuts[1] && cuts[1] > cuts[2], type);
+    assert.ok(!tooFast(type as 'marathon', cuts[2]), 'an elite time is not a typing mistake');
+  }
+  for (const by of Object.values(STANDARDS)) by!.m.forEach((t, i) => assert.ok(t < by!.w[i]));
+  assert.equal(toSecs(['3', '23', '0']), 12180); assert.equal(toSecs(['', '', '']), null); assert.ok(Number.isNaN(toSecs(['3', '75', '0'])));
+  assert.equal(toSecs(['1', '', '']), 3600); assert.equal(clock(12180), '3:23:00'); assert.equal(clock(null), '');
+  assert.equal(rankFor('marathon', 'm', 12180), 3); assert.equal(rankFor('marathon', 'm', 12181), 2); assert.equal(rankFor('marathon', 'w', 12181), 3);
+  assert.equal(rankFor('marathon', '', 8000), 1); assert.equal(rankFor('marathon', 'm', null), 1); assert.equal(rankFor('ultra', 'm', 50000), 1);
+  assert.equal(rankFor('hyrox', 'w', 4140), 4);
+  assert.ok(tooFast('marathon', 3600)); assert.equal(article(4), 'an elite'); assert.equal(RANKS[3], 'Gold');
+});
+
+test('profiles take the best rank from any kind of race', () => {
+  const who = (id: string) => me.people.find((p) => p.id === id)!.medals;
+  assert.equal(profileRank([]), 0);
+  assert.equal(profileRank(who('theo')), 3); assert.equal(profileRank(who('ben')), 4);
+  assert.equal(typeRank('ultra', who('nina')), 2, 'three ultras make silver');
+  assert.equal(best('marathon', who('ben')).name, 'New York City Marathon');
+  // The demo's ranks are ones the app would give
+  for (const p of me.people) for (const m of p.medals) assert.ok([rankFor(m.type, 'm', m.secs), rankFor(m.type, 'w', m.secs)].includes(m.rank), `${p.name} ${m.name}`);
+  const line = describe(me, me.feed.find((f) => f.item.startsWith('medal'))!)!;
+  assert.equal(line.title, 'Ben earned an elite medal at New York City Marathon'); assert.match(line.sub, /^2:42:22/);
 });

@@ -1,9 +1,12 @@
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { useColors } from '@/components/ui';
+import { useStore } from '@/lib/store';
 
 export default function TabsLayout() {
   const c = useColors();
+  const { state } = useStore();
+  const waiting = state.asks.length + state.plans.length;
   return (
     <NativeTabs tintColor={c.red}>
       <NativeTabs.Trigger name="index">
@@ -14,9 +17,10 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Races</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="flag.checkered" md="flag" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="crew">
-        <NativeTabs.Trigger.Label>Crew</NativeTabs.Trigger.Label>
+      <NativeTabs.Trigger name="friends">
+        <NativeTabs.Trigger.Label>Friends</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="person.2.fill" md="group" />
+        {waiting > 0 && <NativeTabs.Trigger.Badge>{String(waiting)}</NativeTabs.Trigger.Badge>}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="train">
         <NativeTabs.Trigger.Label>Train</NativeTabs.Trigger.Label>

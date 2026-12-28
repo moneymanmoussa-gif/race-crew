@@ -1,6 +1,6 @@
 import { CITIES } from './cities';
 import { isPast } from './dates';
-import { allPeople, allRaces, crewOf, findRace, firstName, headcount, ME } from './select';
+import { allPeople, allRaces, crewOf, findRace, firstName, headcount, matches, ME } from './select';
 import { TYPES, type Filter, type Person, type RaceType, type State } from './types';
 
 export type Focus = { race?: string; person?: string };
@@ -36,7 +36,7 @@ export function pinsFor(s: State, filter: Filter, focus: Focus): Pin[] {
   const races = focus.race ? [focus.race] : person?.races.map((r) => r.race);
   const shows = (id: string) => {
     const r = findRace(s, id);
-    return !!r && (filter === 'all' || TYPES[r.type].filter === filter);
+    return !!r && matches(s, r, filter);
   };
   const pins: Pin[] = [];
 
@@ -60,7 +60,7 @@ export function pinsFor(s: State, filter: Filter, focus: Focus): Pin[] {
       ? all.filter((p) => p.races.some((x) => x.race === focus.race))
       : person
         ? all.filter((p) => p.id === person.id)
-        : all.filter((p) => p.id === ME || p.races.some((x) => shows(x.race)));
+        : all.filter((p) => p.id === ME || (filter === 'friends' ? p.friend : p.races.some((x) => shows(x.race))));
     if (!who.length && !focused) continue;
     const list = who.length ? who : all;
     const title = list.slice(0, 2).map(firstName).join(', ') + (list.length > 2 ? ` +${list.length - 2}` : '');
@@ -95,7 +95,7 @@ export function linesFor(s: State, filter: Filter, focus: Focus): Line[] {
     p.races.flatMap(({ race, stage }) => {
       const r = findRace(s, race);
       if (!r) return [];
-      const on = focused ? focus.race === race || focus.person === p.id : filter === 'all' || TYPES[r.type].filter === filter;
+      const on = focused ? focus.race === race || focus.person === p.id : filter === 'friends' ? p.friend || p.id === ME : matches(s, r, filter);
       if (!on) return [];
       return [{ key: `${p.id}-${race}`, points: arc(homeOf(p), at(r.lat, r.lon)), mine: p.id === ME, dashed: stage === 0, focused }];
     }),

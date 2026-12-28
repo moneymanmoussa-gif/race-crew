@@ -24,11 +24,38 @@ export type Person = {
   id: string;
   name: string;
   home: string;
-  races: { race: string; stage: Stage }[];
-  level: Level;
-  /** Sessions done this week, by race */
-  done: Record<string, number>;
+  races: { race: string; stage: Stage; level: Level }[];
+  /** Session numbers done this week, by race */
+  done: Record<string, number[]>;
+  friend: boolean;
+  /** What they use, by race type and gear slot, for example "marathon|shoes" */
+  gear: Record<string, string>;
+  /** Races they finished and chose to show, newest first */
+  medals: Medal[];
 };
+
+/** 0 none, 1 finisher, 2 silver, 3 gold, 4 elite */
+export type Rank = 0 | 1 | 2 | 3 | 4;
+export type Medal = {
+  id: string;
+  type: RaceType;
+  name: string;
+  /** YYYY-MM-DD */
+  date: string;
+  /** Finish time in seconds, if they gave one */
+  secs: number | null;
+  rank: Rank;
+  shown: boolean;
+  /** The race in the app, on my own medals */
+  race?: string | null;
+};
+/** Whose times to compare mine with. Never shown to anyone else. */
+export type Division = '' | 'm' | 'w';
+
+/** Something a friend did. `item` is race|id|stage, done|race|week|session, gear|type|slot|item or medal|type|rank|name. */
+export type Act = { who: string; item: string; at: string; fives: string[] };
+/** A training plan a friend sent me */
+export type SentPlan = { from: string; race: string; level: Level };
 
 export type Post = { id: string; race: string; who: string; text: string; at: string };
 
@@ -39,7 +66,7 @@ export type State = {
   level: Level;
   /** Everyone can see me on the map, or only people on my races */
   open: boolean;
-  mine: Record<string, { stage: Stage; bib: string; time: string }>;
+  mine: Record<string, { stage: Stage; level: Level; bib: string }>;
   /** Ticked session numbers, keyed by race id and the Monday of that week */
   done: Record<string, number[]>;
   gear: Record<string, boolean>;
@@ -54,6 +81,20 @@ export type State = {
   /** How many have committed to each race, including people I cannot see. Empty in the demo. */
   counts: Record<string, number>;
   blocked: { id: string; name: string }[];
+  /** My friend code */
+  code: string;
+  /** People who asked to be my friend */
+  asks: { id: string; name: string; home: string }[];
+  /** People I asked, still waiting */
+  asked: string[];
+  plans: SentPlan[];
+  /** Plans I sent */
+  sent: { to: string; race: string }[];
+  feed: Act[];
+  /** What I use. Same keys as Person.gear */
+  picks: Record<string, string>;
+  medals: Medal[];
+  division: Division;
 };
 
 export const EMPTY: State = {
@@ -73,11 +114,21 @@ export const EMPTY: State = {
   people: [],
   counts: {},
   blocked: [],
+  code: '',
+  asks: [],
+  asked: [],
+  plans: [],
+  sent: [],
+  feed: [],
+  picks: {},
+  medals: [],
+  division: '',
 };
 
+export const LEVELS = ['Beginner', 'Intermediate'] as const;
 export const STAGES = ['Interested', 'Committed', 'Registered', 'Finished'] as const;
 
-export type Filter = 'all' | 'hyrox' | 'marathon' | 'half' | 'tri' | 'obstacle' | 'ultra';
+export type Filter = 'all' | 'friends' | 'hyrox' | 'marathon' | 'half' | 'tri' | 'obstacle' | 'ultra';
 
 export const TYPES: Record<RaceType, { name: string; filter: Filter; weeks: number; ios: string; web: string }> = {
   hyrox: { name: 'HYROX', filter: 'hyrox', weeks: 12, ios: 'dumbbell.fill', web: 'fitness_center' },
@@ -91,6 +142,7 @@ export const TYPES: Record<RaceType, { name: string; filter: Filter; weeks: numb
 
 export const FILTERS: [Filter, string][] = [
   ['all', 'All'],
+  ['friends', 'Friends'],
   ['hyrox', 'HYROX'],
   ['marathon', 'Marathon'],
   ['half', 'Half'],

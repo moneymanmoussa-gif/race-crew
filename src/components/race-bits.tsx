@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
 import { View } from 'react-native';
 
 import { LIVE } from '@/lib/backend';
 import { format, parse } from '@/lib/dates';
-import { committed, gearFor, gearKey, headcount, nameList } from '@/lib/select';
+import { GEAR, TIPS } from '@/lib/gear';
+import { committed, firstName, gearFor, gearKey, headcount, nameList, usedBy } from '@/lib/select';
+import { listNames } from '@/lib/social';
 import { useStore } from '@/lib/store';
 import { STAGES, type Race } from '@/lib/types';
-import { Button, Check, Field, FIXED, IconButton, Row, s, T, useColors } from './ui';
+import { Button, FIXED, IconButton, Row, T, useColors } from './ui';
 
 export function DateTile({ race, mine }: { race: Race; mine: boolean }) {
   const c = useColors();
@@ -36,23 +37,23 @@ export function RaceRow({ race, first }: { race: Race; first?: boolean }) {
   );
 }
 
-export function GearList({ race }: { race: Race }) {
-  const { state, toggleGear, addGear } = useStore();
-  const [text, setText] = useState('');
-  const add = () => {
-    if (text.trim()) addGear(race.id, text.trim());
-    setText('');
-  };
+/** The tip for this race and what friends use, with a way into the full gear screen. */
+export function GearSummary({ race }: { race: Race }) {
+  const { state } = useStore();
+  const all = gearFor(state, race);
+  // What friends use comes first, then what reviewers picked.
+  const top = GEAR[race.type].flatMap((g) => {
+    const [used] = usedBy(state, race.type, g.slot);
+    const item = used?.[0] ?? g.picks[0];
+    return item ? [{ item, sub: `${g.name}\n${used ? `${listNames(used[1].map(firstName))} ${used[1].length > 1 ? 'use' : 'uses'} this` : 'Picked by reviewers'}`, friends: used?.[1].length ?? 0 }] : [];
+  }).sort((a, b) => Number(b.friends > 0) - Number(a.friends > 0)).slice(0, 3);
+  const open = () => router.push({ pathname: '/gear/[id]', params: { id: race.id } });
   return (
-    <View>
-      {gearFor(state, race).map((g, i) => {
-        const on = !!state.gear[gearKey(race.id, g)];
-        return <Row key={g} first={!i} title={g} left={<Check on={on} />} checked={on} onPress={() => toggleGear(race.id, g)} />;
-      })}
-      <View style={[s.pair, { marginTop: 8 }]}>
-        <Field placeholder="Add your own item" value={text} onChangeText={setText} onSubmitEditing={add} maxLength={60} returnKeyType="done" />
-        <Button quiet title="Add" onPress={add} />
-      </View>
+    <View style={{ gap: 10 }}>
+      <T kind="sub">Gear for {race.name}</T>
+      {!!TIPS[race.id] && <T>{TIPS[race.id]}</T>}
+      <View>{top.map((g, n) => <Row key={g.item} first={!n} title={g.item} sub={g.sub} onPress={open} />)}</View>
+      <Button quiet title={`See the gear, ${all.filter((g) => state.gear[gearKey(race.id, g)]).length} of ${all.length} sorted`} onPress={open} />
     </View>
   );
 }

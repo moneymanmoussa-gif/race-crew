@@ -30,7 +30,8 @@ export async function call(db: PGlite, uid: string | null, fn: string, args: Rec
     await tx.exec(`set local role ${uid ? 'authenticated' : 'anon'}`);
     const r = await tx.query<{ v: any }>(
       `select public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(', ')}) as v`,
-      keys.map((k) => (args[k] !== null && typeof args[k] === 'object' ? JSON.stringify(args[k]) : args[k])),
+      // Like the real API: lists become Postgres arrays, other objects become JSON.
+      keys.map((k) => { const v = args[k]; return Array.isArray(v) ? `{${v.join(',')}}` : v !== null && typeof v === 'object' ? JSON.stringify(v) : v; }),
     );
     return r.rows[0].v;
   });

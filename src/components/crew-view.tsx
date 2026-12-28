@@ -1,10 +1,7 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Share, View } from 'react-native';
+import { router } from 'expo-router';
+import { useState, type ReactNode } from 'react';
+import { View } from 'react-native';
 
-import { SampleNote } from '@/components/race-bits';
-import { useSafety } from '@/components/safety';
-import { Avatar, Button, Chips, Field, FIXED, IconButton, Row, s, Screen, success, T, useColors } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { LIVE } from '@/lib/backend';
 import { dateRange, isPast, timeAgo, toGo } from '@/lib/dates';
@@ -12,23 +9,20 @@ import { committed, findPerson, ME, myCommitted, progress } from '@/lib/select';
 import { cheerKey } from '@/lib/snapshot';
 import { useStore } from '@/lib/store';
 import { STAGES } from '@/lib/types';
+import { openPerson, WeekRow } from './friend-bits';
+import { NoRace } from './no-race';
+import { SampleNote } from './race-bits';
+import { useSafety } from './safety';
+import { Avatar, Button, Chips, Field, FIXED, IconButton, Row, s, Screen, success, T, useColors } from './ui';
 
-export default function CrewScreen() {
+export function CrewView({ top, pick, setPick }: { top: ReactNode; pick: string; setPick: (race: string) => void }) {
   const { state, cheer, post, deletePost, refresh } = useStore();
   const { postMenu } = useSafety();
   const c = useColors();
-  const [pick, setPick] = useState('');
   const [text, setText] = useState('');
-  // While this screen is open, look for new posts and check-ins every 20 seconds.
-  useFocusEffect(useCallback(() => {
-    if (!LIVE) return;
-    refresh();
-    const t = setInterval(refresh, 20000);
-    return () => clearInterval(t);
-  }, [refresh]));
   const mine = myCommitted(state);
   const race = mine.find((r) => r.id === pick) ?? mine.find((r) => !isPast(r)) ?? mine[0];
-  if (!race) return <NoRace title="Crew" />;
+  if (!race) return <NoRace title="Race crews" top={top} />;
 
   const crew = committed(state, race.id).map((m) => ({ ...m, week: progress(state, m.person, race) }));
   const done = crew.reduce((n, m) => n + m.week[0], 0);
@@ -58,34 +52,23 @@ export default function CrewScreen() {
           </View>
         </>
       }>
+      {top}
       {mine.length > 1 && <Chips items={mine.map((r) => [r.id, r.label] as const)} value={race.id} onChange={setPick} />}
       <View>
-        {crew.map(({ person, stage, week: [x, y] }, i) => {
+        {crew.map(({ person, stage, week }, i) => {
           const sent = !!state.cheers[cheerKey(person.id, race.id)];
           return (
-            <View key={person.id} style={[s.row, { borderTopWidth: i ? 1 : 0, borderTopColor: c.rule }]}>
-              <Avatar person={person} />
-              <View style={s.flex}>
-                <T kind="bold">{person.name}</T>
-                <T kind="small">{x} of {y} this week · {STAGES[stage]}</T>
-                <View style={{ height: 8, borderRadius: 4, backgroundColor: c.rule, marginTop: 5, overflow: 'hidden' }}>
-                  <View style={{ height: 8, width: `${Math.min(100, (x / Math.max(1, y)) * 100)}%`, backgroundColor: person.id === ME ? FIXED.red : c.blue }} />
-                </View>
-              </View>
-              {person.id === ME ? (
-                <Button title="Check in" onPress={() => router.navigate('/train')} />
-              ) : (
-                <Button quiet disabled={sent} title={sent ? 'Sent' : x / y < 0.5 ? 'Nudge' : 'Cheer'} onPress={() => { cheer(person.id, race.id); success(); }} />
-              )}
-            </View>
+            <WeekRow
+              key={person.id} first={!i} person={person} week={week} note={STAGES[stage]} onPress={() => openPerson(person.id)}
+              right={person.id === ME
+                ? <Button title="Check in" onPress={() => router.navigate({ pathname: '/train', params: { race: race.id } })} />
+                : <Button quiet disabled={sent} title={sent ? 'Sent' : week[0] / week[1] < 0.5 ? 'Nudge' : 'Cheer'} onPress={() => { cheer(person.id, race.id); success(); }} />}
+            />
           );
         })}
       </View>
       {state.cheered > 0 && <T kind="bold" color={c.red}>{state.cheered === 1 ? 'Someone' : `${state.cheered} people`} cheered you on this week.</T>}
-      <Button
-        quiet title="Invite a friend"
-        onPress={() => { Share.share({ message: `I’m in for ${race.name}, ${dateRange(race)}. Train and race it with me?` }).catch(() => {}); }}
-      />
+      <Button quiet title="Send this plan to friends" onPress={() => router.push({ pathname: '/send-plan', params: { race: race.id } })} />
       <View style={{ gap: 10 }}>
         <T kind="heading">Crew chat</T>
         <View style={s.pair}>
@@ -105,16 +88,6 @@ export default function CrewScreen() {
         {!posts.length && <T kind="small">No posts yet. Say hello to the crew.</T>}
       </View>
       <SampleNote />
-    </Screen>
-  );
-}
-
-export function NoRace({ title }: { title: string }) {
-  return (
-    <Screen>
-      <T kind="title">{title}</T>
-      <T>Commit to a race first. Tap a bib on the map and press I’m in.</T>
-      <Button title="Open the map" onPress={() => router.navigate('/')} />
     </Screen>
   );
 }
