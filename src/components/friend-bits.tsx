@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 
-import { toGo } from '@/lib/dates';
+import { dateRange, toGo } from '@/lib/dates';
+import { raceAsks } from '@/lib/private';
 import { findPerson, findRace, firstName, isResting, ME } from '@/lib/select';
 import { describe, fivesLine } from '@/lib/social';
 import { useStore } from '@/lib/store';
@@ -62,6 +63,24 @@ export function AskCard({ ask }: { ask: { id: string; name: string; home: string
 }
 
 /** A training plan from a friend, shown as a race bib. */
+/** A friend invites me to a race that is not public. */
+export function RaceAsks() {
+  const { state, setStage, declineRace } = useStore();
+  const c = useColors();
+  return raceAsks(state).map(({ race, who }) => (
+    <View key={race.id} style={[s.card, { backgroundColor: c.soft, gap: 14 }]}>
+      <T kind="bold">{firstName(who)} invited you to a private race</T>
+      <Bib race={race.name} name="You’re invited" size={40} foot={`${dateRange(race)} · ${race.city}`} />
+      {!!race.note && <T>{race.note}</T>}
+      <View style={s.pair}>
+        <Button style={s.flex} title="I’m in" onPress={() => { setStage(race.id, 1); success(); }} />
+        <Button style={[s.flex, { backgroundColor: c.bg }]} quiet title="No thanks" onPress={() => { declineRace(race.id); }} />
+      </View>
+      <Button style={{ backgroundColor: c.bg }} quiet title="See the race" onPress={() => router.push({ pathname: '/race/[id]', params: { id: race.id } })} />
+    </View>
+  ));
+}
+
 export function PlanCard({ plan }: { plan: SentPlan }) {
   const { state } = useStore();
   const c = useColors();

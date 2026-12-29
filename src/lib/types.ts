@@ -17,7 +17,14 @@ export type Race = {
   lon: number;
   dist: string;
   site: string;
+  /** I added it */
   mine?: boolean;
+  /** Only people who were invited can see it */
+  private?: boolean;
+  /** Where to meet, how to sign up. Only for races people add. */
+  note?: string | null;
+  /** On a private race I added: friends I invited who have not joined */
+  asked?: string[];
 };
 
 export type Person = {
@@ -178,6 +185,8 @@ export type State = {
   /** People I asked, still waiting */
   asked: string[];
   plans: SentPlan[];
+  /** Private races friends invited me to */
+  raceAsks: { race: string; from: string }[];
   /** Plans I sent */
   sent: { to: string; race: string }[];
   feed: Act[];
@@ -241,6 +250,7 @@ export const EMPTY: State = {
   asks: [],
   asked: [],
   plans: [],
+  raceAsks: [],
   sent: [],
   feed: [],
   read: {},

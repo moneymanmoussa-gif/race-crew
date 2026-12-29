@@ -23,11 +23,12 @@ export type Snapshot = {
   asks: State['asks'];
   asked: string[];
   plans: SentPlan[];
+  race_asks: State['raceAsks'];
   sent: State['sent'];
   feed: Act[];
   meets: Meet[];
   posts: { id: string; race: string; who: string; text: string; at: string }[];
-  races: { id: string; type: RaceType; name: string; label: string; city: string; start: string; lat: number; lon: number; mine: boolean }[];
+  races: { id: string; type: RaceType; name: string; label: string; city: string; start: string; lat: number; lon: number; mine: boolean; private: boolean; note: string | null; asked: string[] }[];
   counts: Record<string, number>;
   blocked: { id: string; name: string }[];
 };
@@ -65,13 +66,14 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     cheered: x.cheered,
     people: x.people,
     posts: x.posts.map((p) => ({ ...p, who: p.who === uid ? ME : p.who })),
-    added: x.races.map((r): Race => ({ ...r, end: '', site: '', dist: r.mine ? 'Added by you' : 'Added by the community' })),
+    added: x.races.map((r): Race => ({ ...r, end: '', site: '', dist: r.private ? 'Private race' : r.mine ? 'Added by you' : 'Added by the community' })),
     counts: x.counts,
     blocked: x.blocked,
     code: x.me?.code ?? '',
     asks: x.asks,
     asked: x.asked,
     plans: x.plans,
+    raceAsks: x.race_asks,
     sent: x.sent,
     feed: x.feed.map((f) => ({ ...f, who: me(f.who), fives: f.fives.map(me), comments: f.comments.map((k) => ({ ...k, who: me(k.who) })) })),
     read: Object.fromEntries(x.feed.flatMap((f) => { const k = threadKey({ who: me(f.who), item: f.item }); return s.read[k] ? [[k, s.read[k]]] : []; })),

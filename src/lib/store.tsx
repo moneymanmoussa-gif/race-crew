@@ -258,15 +258,23 @@ function useStoreValue() {
         return act((s) => ({ ...s, posts: [{ id, race, who: ME, text, at: new Date().toISOString() }, ...s.posts] }), () => rpc('add_post', { p_id: id, p_race: race, p_body: text }), true);
       },
       deletePost: (id: string) => act((s) => ({ ...s, posts: s.posts.filter((p) => p.id !== id) }), () => rpc('delete_post', { p_id: id })),
-      addRace: (race: Omit<Race, 'id'>) => {
+      /** `to` is who to invite, for a private race. */
+      addRace: (race: Omit<Race, 'id'>, to: string[] = []) => {
         const id = `added-${Crypto.randomUUID()}`;
         const sent = act(
-          (s) => ({ ...s, added: [...s.added, { ...race, id }], mine: { ...s.mine, [id]: { stage: 1, level: s.level, goal: null, bib: '' } } }),
-          () => rpc('add_race', { p_id: id, p_type: race.type, p_name: race.name, p_city: race.city, p_start: race.start, p_lat: race.lat, p_lon: race.lon }),
+          (s) => ({ ...s, added: [...s.added, { ...race, id, asked: to }], mine: { ...s.mine, [id]: { stage: 1, level: s.level, goal: null, bib: '' } } }),
+          () => rpc('add_race', { p_id: id, p_type: race.type, p_name: race.name, p_city: race.city, p_start: race.start, p_lat: race.lat, p_lon: race.lon, p_private: !!race.private, p_note: race.note ?? null, p_to: to }),
           true,
         );
         return { id, sent };
       },
+      inviteRace: (id: string, to: string[]) =>
+        act((s) => ({ ...s, added: s.added.map((r) => (r.id === id ? { ...r, asked: [...(r.asked ?? []), ...to] } : r)) }), () => rpc('invite_race', { p_race: id, p_to: to }), true),
+      declineRace: (id: string) =>
+        act((s) => ({ ...s, raceAsks: s.raceAsks.filter((x) => x.race !== id), added: s.added.filter((r) => r.id !== id) }), () => rpc('decline_race', { p_race: id }), true),
+      /** Let everyone see a private race I added. */
+      openRace: (id: string) =>
+        act((s) => ({ ...s, added: s.added.map((r) => (r.id === id ? { ...r, private: false, asked: [], dist: 'Added by you' } : r)) }), () => rpc('open_race', { p_race: id }), true),
       report: async (kind: 'post' | 'person' | 'race' | 'comment', target: string, reason: string) => {
         const ok = await act(
           (s) => (kind === 'post' ? { ...s, posts: s.posts.filter((p) => p.id !== target) } : kind === 'comment' ? { ...s, feed: s.feed.map((f) => ({ ...f, comments: f.comments.filter((k) => k.id !== target) })) } : s),
@@ -277,7 +285,7 @@ function useStoreValue() {
       setBlock: (id: string, name: string, on: boolean) =>
         act(
           (s) => on
-            ? { ...s, people: s.people.filter((p) => p.id !== id), asks: s.asks.filter((p) => p.id !== id), plans: s.plans.filter((p) => p.from !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: without(s, id), meets: s.meets.filter((m) => m.host !== id), wishes: s.wishes.filter((w) => w.from !== id), posts: s.posts.filter((p) => p.who !== id), blocked: [...s.blocked, { id, name }] }
+            ? { ...s, people: s.people.filter((p) => p.id !== id), asks: s.asks.filter((p) => p.id !== id), plans: s.plans.filter((p) => p.from !== id), raceAsks: s.raceAsks.filter((x) => x.from !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: without(s, id), meets: s.meets.filter((m) => m.host !== id), wishes: s.wishes.filter((w) => w.from !== id), posts: s.posts.filter((p) => p.who !== id), blocked: [...s.blocked, { id, name }] }
             : { ...s, blocked: s.blocked.filter((b) => b.id !== id) },
           () => rpc('set_block', { p_user: id, p_on: on }), true,
         ),

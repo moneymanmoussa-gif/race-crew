@@ -19,6 +19,7 @@ import { aimLine, aimProblem, paceNotes, predict, racePlan, sessionPace } from '
 import { privatePart } from '../src/lib/snapshot';
 import { planWeek, sessionDate, wholePlan } from '../src/lib/plan';
 import { RACES } from '../src/lib/races';
+import { raceAsks, toInvite, whoSees } from '../src/lib/private';
 import { demoState } from '../src/lib/sample';
 import { article, best, canCheck, clock, hangs, isResultLink, profileRank, readDate, typeDate, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
 import { canShareRace, drawing, medalWords, raceWords, weekWords } from '../src/lib/share';
@@ -780,4 +781,25 @@ test('friends show up on their run clubs, on the map and in the feed', () => {
   const spots = declutter(pins, USA, 393);
   assert.equal(spots[`clubs-${s.home}`].shape, 'full', 'clubs at home always show their name');
   assert.equal(spots[s.home].shape, 'full', 'and so do I');
+});
+
+test('private races say who can see them and who can be invited', () => {
+  const s = demoState(), race = { ...RACES[0], id: 'added-1', name: 'Canyon Half', start: '2099-05-01', end: '', private: true, asked: ['maya'] };
+  const nina = { ...s.people.find((p) => p.id === 'nina')!, races: [{ race: 'added-1', stage: 1 as const, level: 0 as const, goal: null }] };
+  const mine = { ...s, people: s.people.map((p) => (p.id === 'nina' ? nina : p)), added: [{ ...race, mine: true }] };
+  assert.match(whoSees(mine, mine.added[0]), /^Private race\. Only people you invite/);
+  assert.deepEqual(toInvite(mine, mine.added[0]).filter((x) => x.off).map((x) => [x.person.id, x.note]).sort(), [['maya', 'Invited'], ['nina', 'On this race']]);
+  assert.ok(toInvite(mine).every((x) => !x.off), 'a new race can go to anyone');
+  const asked = { ...s, added: [race], raceAsks: [{ race: 'added-1', from: 'nina' }] };
+  assert.match(whoSees(asked, race), /Nina invited you\.$/);
+  assert.deepEqual(raceAsks(asked).map((x) => [x.race.id, x.who.id]), [['added-1', 'nina']]);
+  assert.equal(raceAsks({ ...asked, added: [{ ...race, start: '2020-01-01' }] }).length, 0, 'not after the race');
+  assert.equal(raceAsks({ ...asked, plans: [{ from: 'nina', race: 'added-1', level: 0 }] }).length, 0, 'the plan asks the same thing');
+  assert.match(whoSees(s, { ...race, private: false, mine: true }), /Everyone on Race Crew can see it/);
+});
+
+test('a race someone added in my city is close to home', () => {
+  const race = { ...RACES[0], id: 'added-1', city: 'Denver', lat: 39.74 + 0.4, lon: -104.99 + 0.4 };
+  assert.equal(fromHome('Denver', race, 'mi'), 'Close to Denver');
+  assert.match(fromHome('Boulder, CO', race, 'mi'), /^About 25 miles from Boulder/);
 });

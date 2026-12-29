@@ -155,11 +155,11 @@ export function Check({ on }: { on: boolean }) {
 export function Field({ label, ...rest }: TextInputProps & { label?: string }) {
   const c = useColors();
   return (
-    <View style={s.field}>
+    <View style={rest.multiline ? { gap: 6 } : s.field}>
       {!!label && <T kind="bold" maxFontSizeMultiplier={1.4} style={{ fontSize: 15 }}>{label}</T>}
       <TextInput
         maxFontSizeMultiplier={2} accessibilityLabel={label ?? rest.placeholder} placeholderTextColor={c.dim} {...rest}
-        style={[s.input, { color: c.ink, borderColor: c.rule, backgroundColor: c.bg }]}
+        style={[s.input, rest.multiline && { minHeight: 92, paddingVertical: 12, textAlignVertical: 'top' }, { color: c.ink, borderColor: c.rule, backgroundColor: c.bg }]}
       />
     </View>
   );
@@ -206,7 +206,7 @@ export function Bib({ race, name, foot, size = 76, rank = 0 }: { race: string; n
     <View style={s.bib}>
       <View style={[s.bibTop, { backgroundColor: metal.fill }]}>
         <View style={s.hole} />
-        <Text maxFontSizeMultiplier={1.4} style={[type.bold, { color: metal.on, fontWeight: '700', flexShrink: 1 }]} numberOfLines={1}>{race}</Text>
+        <Text maxFontSizeMultiplier={1.4} style={[type.bold, { color: metal.on, fontWeight: '700', flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>{race}</Text>
         <View style={s.hole} />
       </View>
       <Text allowFontScaling={false} style={[s.bibName, { fontSize: size, lineHeight: size * 1.1, marginTop: size < 76 ? 8 : 0 }]} numberOfLines={1} adjustsFontSizeToFit>{name}</Text>

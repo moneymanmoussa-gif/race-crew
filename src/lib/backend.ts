@@ -46,6 +46,7 @@ const MESSAGES: [string, string][] = [
   ['nudged_already', 'You already nudged them today. Try again tomorrow.'],
   ['not_race_week', 'You can wish friends luck in the week before their race.'],
   ['no_nudge', 'They’re not taking nudges right now.'],
+  ['host_only', 'Only the person who added this race can invite people to it.'],
   ['race_gone', 'This race is no longer listed.'],
   ['challenge_gone', 'That challenge is over, or no longer there.'],
   ['challenge_full', 'A challenge can have up to 30 people.'],

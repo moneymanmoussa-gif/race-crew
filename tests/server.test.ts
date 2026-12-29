@@ -152,7 +152,7 @@ test('a report hides the post for you, and three reports hide it for everyone', 
 
 test('added races: shared, limited, and cleaned up', async () => {
   const [a, b] = [await person('Rae'), await person('Sol')];
-  const add = (o: object = {}) => go(a, 'add_race', { p_id: `added-${randomUUID()}`, p_type: 'half', p_name: 'Moab Trail Half Marathon', p_city: 'Denver', p_start: `${new Date().getFullYear() + 1}-06-05`, p_lat: 38, p_lon: -109, ...o });
+  const add = (o: object = {}) => go(a, 'add_race', { p_id: `added-${randomUUID()}`, p_type: 'half', p_name: 'Moab Trail Half Marathon', p_city: 'Denver', p_start: `${new Date().getFullYear() + 1}-06-05`, p_lat: 38, p_lon: -109, p_private: false, p_note: null, p_to: [], ...o });
   const id = `added-${randomUUID()}`;
   await add({ p_id: id });
   const seen = (await snap(b)).races.find((r: any) => r.id === id);
@@ -628,7 +628,7 @@ test('good luck messages: friends only, in race week only, and only the racer re
   const [a, b, c, d] = [await person('Ana'), await person('Bo'), await person('Cy'), await person('Di')]; await befriend(a, b); await befriend(a, d);
   const today = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   const soon = `added-${randomUUID()}`, far = `added-${randomUUID()}`;
-  for (const [id, n] of [[soon, 3], [far, 40]] as const) await go(a, 'add_race', { p_id: id, p_type: 'half', p_name: 'Lake Half', p_city: 'Denver', p_start: today(n), p_lat: 39, p_lon: -105 });
+  for (const [id, n] of [[soon, 3], [far, 40]] as const) await go(a, 'add_race', { p_id: id, p_type: 'half', p_name: 'Lake Half', p_city: 'Denver', p_start: today(n), p_lat: 39, p_lon: -105, p_private: false, p_note: null, p_to: [] });
   await join(c, soon);
   const wish = (uid: string | null, text = 'You’ve got this', race = soon, to = a) => go(uid, 'wish_luck', { p_to: to, p_race: race, p_text: text });
   await assert.rejects(wish(c), /not_friends/, 'sharing a race is not enough'); await assert.rejects(wish(b, 'Go', far), /not_race_week/); await assert.rejects(wish(a, 'Go', soon, b), /not_race_week/, 'Bo is not racing');
@@ -732,4 +732,68 @@ test('run clubs are between friends', async () => {
     await assert.rejects(db.transaction(async (tx) => { await tx.exec(`set local role ${role}`); await tx.query('select * from app.club_members'); }), /permission denied/);
   await go(b, 'remove_friend', { p_user: a }); assert.ok(!JSON.stringify(await snap(b)).includes('den-trail'));
   await go(a, 'delete_account'); assert.equal((await db.query<any>('select count(*)::int as n from app.club_members where user_id = $1', [a])).rows[0].n, 0);
+});
+
+test('a private race stays between the people who were invited', async () => {
+  const [host, pal, other, stranger] = [await person('Hana'), await person('Ivo'), await person('Jude'), await person('Kit')];
+  for (const [x, y] of [[host, pal], [host, other], [pal, other]]) await db.query('insert into app.friends (from_user, to_user, state) values ($1, $2, 1)', [x, y]);
+  const id = `added-${randomUUID()}`, start = `${new Date().getFullYear() + 1}-06-05`;
+  const add = (o: object = {}) => go(host, 'add_race', { p_id: id, p_type: 'half', p_name: 'Secret Canyon Half', p_city: 'Denver', p_start: start, p_lat: 38, p_lon: -109, p_private: true, p_note: ' Gate 4 at 6 am ', p_to: [pal], ...o });
+  await assert.rejects(add({ p_to: [stranger] }), /not_friends/); await assert.rejects(add({ p_note: 'what a cunt' }), /blocked_words/); await assert.rejects(add({ p_note: 'x'.repeat(301) }), /check constraint/);
+  await add();
+  /** Nothing about the race in what someone receives: not its name, its note or its id. `sent` is their own list of plans they sent, which has only ids. */
+  const blind = async (who: string, why: string) => { const { sent, ...rest } = await snap(who); const all = JSON.stringify(rest); assert.ok(!JSON.stringify(sent).includes('Canyon')); for (const x of [id, 'Secret Canyon', 'Gate 4']) assert.ok(!all.includes(x), `${why}: ${x}`); };
+  const hosts = (await snap(host)).races.find((r: any) => r.id === id);
+  assert.deepEqual([hosts.private, hosts.note, hosts.mine, hosts.asked], [true, 'Gate 4 at 6 am', true, [pal]]);
+  // Hana trains for it, makes it the main race and writes a note, and still nothing gets out
+  await go(host, 'set_checkin', { p_race: id, p_week: WEEK, p_session: 0, p_done: true });
+  await go(host, 'log_workout', { p_race: id, p_week: WEEK, p_session: 0, p_kind: 'run', p_meters: 5000, p_secs: 1500, p_feel: 2, p_note: 'ok' });
+  await db.query('insert into app.checkins (user_id, race_id, week, session) values ($1, $2, $3::date - 14, 1)', [host, id, WEEK]);
+  await go(host, 'set_main', { p_race: id });
+  await blind(other, 'a friend who was not invited'); await blind(stranger, 'a stranger');
+  const seen = (await snap(other)).people.find((p: any) => p.id === host);
+  assert.deepEqual([seen.races, seen.main, seen.done, seen.history, seen.logs], [[], null, {}, {}, {}]);
+  for (const who of [other, stranger]) for (const stage of [0, 1]) await assert.rejects(join(who, id, stage), /race_gone/, 'knowing the id is not enough');
+  await assert.rejects(go(other, 'report', { p_kind: 'race', p_target: id, p_reason: 'x' }), /gone/);
+  for (const who of [pal, other, stranger]) { await assert.rejects(go(who, 'invite_race', { p_race: id, p_to: [other] }), /host_only/); await assert.rejects(go(who, 'open_race', { p_race: id }), /host_only/); }
+  // The invitation
+  let s = await snap(pal);
+  assert.deepEqual(s.race_asks, [{ race: id, from: host }]);
+  assert.deepEqual([s.races.find((r: any) => r.id === id).note, s.races.find((r: any) => r.id === id).asked], ['Gate 4 at 6 am', []]);
+  assert.deepEqual(applySnapshot(EMPTY, s, pal).raceAsks, [{ race: id, from: host }]);
+  await join(pal, id); s = await snap(pal);
+  assert.deepEqual(s.race_asks, []); assert.equal(s.people.find((p: any) => p.id === host).main, id); assert.ok(s.feed.some((f: any) => f.item.includes(id)));
+  assert.deepEqual((await snap(host)).races.find((r: any) => r.id === id).asked, []);
+  await blind(other, 'a friend of both');
+  // A guest cannot bring in anyone, not even with a training plan. The host can.
+  await assert.rejects(go(pal, 'send_plan', { p_race: id, p_to: [other] }), /host_only/); await go(pal, 'send_plan', { p_race: id, p_to: [host] });
+  await go(host, 'send_plan', { p_race: id, p_to: [other] }); s = await snap(other);
+  assert.equal(s.plans[0].race, id); assert.equal(s.race_asks.length, 1);
+  await go(other, 'decline_race', { p_race: id }); await blind(other, 'after saying no'); await assert.rejects(join(other, id), /race_gone/);
+  await assert.rejects(go(other, 'answer_plan', { p_from: host, p_race: id, p_yes: true }), /plan_gone/);
+  await go(host, 'invite_race', { p_race: id, p_to: [other] }); await blind(other, 'asking again the same day does nothing');
+  await db.query("update app.race_guests set created_at = now() - interval '2 days' where user_id = $1", [other]);
+  await go(host, 'invite_race', { p_race: id, p_to: [other] }); assert.equal((await snap(other)).race_asks.length, 1);
+  await go(host, 'remove_friend', { p_user: other }); await blind(other, 'no longer a friend'); await assert.rejects(join(other, id), /race_gone/);
+  // Leaving closes the door behind you
+  await go(pal, 'leave_race', { p_race: id }); await blind(pal, 'after leaving'); await assert.rejects(join(pal, id), /race_gone/);
+  // Opened to everyone, it is an ordinary race
+  await go(host, 'open_race', { p_race: id }); const open = (await snap(stranger)).races.find((r: any) => r.id === id);
+  assert.deepEqual([open.name, open.private, open.mine, open.asked], ['Secret Canyon Half', false, false, []]); await join(stranger, id);
+  await assert.rejects(go(host, 'invite_race', { p_race: id, p_to: [pal] }), /host_only/); await assert.rejects(go(host, 'open_race', { p_race: id }), /host_only/);
+  // Signed out
+  for (const [fn, args] of [['invite_race', { p_race: id, p_to: [] }], ['decline_race', { p_race: id }], ['open_race', { p_race: id }]] as const) await assert.rejects(call(db, null, fn, args), /permission denied/);
+  for (const role of ['anon', 'authenticated']) await assert.rejects(db.transaction(async (tx) => { await tx.exec(`set local role ${role}`); await tx.query('select * from app.race_guests'); }), /permission denied/);
+  assert.equal((await db.query<any>("select count(*)::int as n from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and proname = 'add_race'")).rows[0].n, 1, 'the old way to add a race is gone');
+});
+
+test('a private race goes with its host, or stays for whoever is on it', async () => {
+  const [host, pal] = [await person('Lena'), await person('Milo')];
+  await db.query('insert into app.friends (from_user, to_user, state) values ($1, $2, 1)', [host, pal]);
+  const add = async (to: string[]) => { const id = `added-${randomUUID()}`; await go(host, 'add_race', { p_id: id, p_type: 'ultra', p_name: 'Backyard Fifty', p_city: 'Denver', p_start: `${new Date().getFullYear() + 1}-06-05`, p_lat: 38, p_lon: -109, p_private: true, p_note: null, p_to: to }); return id; };
+  const [one, two] = [await add([pal]), await add([pal])];
+  await join(pal, one); await go(host, 'delete_account');
+  const s = await snap(pal), ids = s.races.map((r: any) => r.id);
+  assert.ok(ids.includes(one) && !ids.includes(two)); assert.deepEqual(s.race_asks, []);
+  assert.equal((await db.query('select 1 from app.races where id = $1', [two])).rows.length, 0);
 });

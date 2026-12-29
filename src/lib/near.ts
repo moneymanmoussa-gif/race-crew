@@ -8,7 +8,11 @@ export function kmBetween([a, b]: readonly [number, number], [c, d]: readonly [n
   return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 /** From someone's home city to a race. Null when we do not know the city. */
-export const kmFrom = (home: string, race: Race) => (CITIES[home] ? kmBetween(CITIES[home], [race.lat, race.lon]) : null);
+export function kmFrom(home: string, race: Race) {
+  // The bib of a race someone added sits a little off its city, so measure from the city itself.
+  const at = (race.id.startsWith('added-') && CITIES[race.city]) || ([race.lat, race.lon] as const);
+  return CITIES[home] ? kmBetween(CITIES[home], at) : null;
+}
 
 const inUnits = (km: number, units: Units) => (units === 'mi' ? km / 1.609344 : km);
 /** Homes and some races are only known to the city, so this never sounds exact. */

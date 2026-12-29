@@ -51,6 +51,7 @@ function Root() {
           <Stack.Screen name="gear/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="add-friend" options={{ presentation: 'modal' }} />
           <Stack.Screen name="send-plan" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="invite-race" options={{ presentation: 'modal' }} />
           <Stack.Screen name="log" options={{ presentation: 'modal' }} />
           <Stack.Screen name="medal" options={{ presentation: 'modal' }} />
           <Stack.Screen name="check" options={{ presentation: 'modal' }} />

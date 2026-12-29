@@ -31,7 +31,7 @@ export default function MedalForm() {
   const [division, choose] = useState<Division>(() =>
     // Opening an old medal must not change what it was compared with.
     old ? ([state.division, 'm', 'w', ''] as const).find((d) => rankFor(old.type, d, old.secs) === old.goal) ?? '' : state.division);
-  const [shown, setShown] = useState(old?.shown ?? true);
+  const [shown, setShown] = useState(old?.shown ?? !race?.private);
   const [busy, setBusy] = useState(false);
 
   const secs = toSecs(time);
@@ -56,7 +56,7 @@ export default function MedalForm() {
     success();
     if (needsCheck && !same) router.replace({ pathname: '/check', params: { id } });
     // Just finished it: show the medal off right away.
-    else if (raceId && !old) router.replace({ pathname: '/share', params: { medal: id, done: '1' } });
+    else if (raceId && !old && !race?.private) router.replace({ pathname: '/share', params: { medal: id, done: '1' } });
     else router.back();
   };
   const remove = () => ask('Remove this medal?', 'It leaves your race log and your profile.', [{ text: 'Remove', danger: true, onPress: () => { deleteMedal(old!); router.back(); } }]);
@@ -100,7 +100,7 @@ export default function MedalForm() {
         </View>
       ) : <T kind="small">Courses differ too much to compare times here. 3 finishes make silver, and 10 checked finishes make gold.</T>}
       {same && canCheck(old) && <Button title={old.note ? 'Send my result again' : 'Get my result checked'} onPress={() => router.replace({ pathname: '/check', params: { id: old.id } })} />}
-      <Row first title="Show on my profile" sub="Your friends and your race crews see it" left={<Check on={shown} />} checked={shown} onPress={() => setShown(!shown)} />
+      <Row first title="Show on my profile" sub={race?.private ? 'This race is private. Showing the medal shows its name to your friends and race crews.' : 'Your friends and your race crews see it'} left={<Check on={shown} />} checked={shown} onPress={() => setShown(!shown)} />
       <Button quiet={same && canCheck(old)} title={old ? 'Save' : 'Hang it up'} disabled={!ok} onPress={() => { save(); }} />
       {old && same && <Button quiet title="Share a picture" onPress={() => openShare({ medal: old.id })} />}
       {old && <Button quiet title="Remove this medal" onPress={remove} />}

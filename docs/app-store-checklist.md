@@ -29,6 +29,8 @@
 - [x] Run `supabase/migrations/0010_main_race.sql` on the live database
 - [x] Run clubs: 315 public clubs in 46 cities, beside the races and on the map
 - [x] Run `supabase/migrations/0011_clubs.sql` on the live database
+- [x] Private races: only people you invite can see them
+- [ ] Run `supabase/migrations/0012_private_races.sql` on the live database
 - [ ] Check run club days and times with the clubs before launch, the ones in `docs/club-sources.md` first
 - [x] Every main screen checked on a small phone and with large text (in a browser, not yet on a real iPhone)
 - [x] Training reminders planned on the phone itself (not yet tried on a real iPhone)

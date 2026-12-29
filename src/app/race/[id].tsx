@@ -15,13 +15,14 @@ import { dateRange, daysTo, format, isPast, parse, toGo } from '@/lib/dates';
 import { STATIONS } from '@/lib/moves';
 import { fromHome } from '@/lib/near';
 import { planWeek, wholePlan } from '@/lib/plan';
+import { whoSees } from '@/lib/private';
 import { committed, crewOf, findRace, headcount, inRaceWeek, ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES, type Stage } from '@/lib/types';
 
 export default function RaceSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state, setFocus, setStage, setEntry, leave, refresh } = useStore();
+  const { state, setFocus, setStage, setEntry, leave, declineRace, refresh } = useStore();
   const { reportIt } = useSafety();
   const c = useColors();
   const race = findRace(state, id);
@@ -40,6 +41,8 @@ export default function RaceSheet() {
   const shown = crew.slice(0, 30), more = total - shown.length;
   const n = daysTo(race);
   const past = isPast(race);
+  // Only whoever added a private race can bring in more people.
+  const canInvite = !race.private || race.mine, asked = !mine && race.private && state.raceAsks.some((x) => x.race === race.id);
   const medal = state.medals.find((m) => m.race === race.id);
   const home = fromHome(state.home, race, state.units);
   // Is there still time to train for it?
@@ -77,6 +80,13 @@ export default function RaceSheet() {
         <T style={[s.flex, { textAlign: 'right' }]}>{race.dist}</T>
       </View>
 
+      {!!race.note && (
+        <View>
+          <T kind="sub">Details</T>
+          <T>{race.note}</T>
+        </View>
+      )}
+
       {mine ? (
         <>
           <View style={{ flexDirection: 'row', gap: 4 }}>
@@ -106,7 +116,8 @@ export default function RaceSheet() {
             <Button style={s.flex} quiet title="Crew" onPress={() => goTo('crew')} />
           </View>
           <GoalTimeRow race={race} />
-          {mine.stage > 0 && !past && <Button quiet title="Send my plan to friends" onPress={() => router.push({ pathname: '/send-plan', params: { race: race.id } })} />}
+          {race.private && race.mine && !past && <Button title="Invite friends" onPress={() => router.push({ pathname: '/invite-race', params: { race: race.id } })} />}
+          {mine.stage > 0 && !past && canInvite && <Button quiet title="Send my plan to friends" onPress={() => router.push({ pathname: '/send-plan', params: { race: race.id } })} />}
           {mine.stage > 0 && <Button quiet title="Share a picture" onPress={() => openShare(medal ? { medal: medal.id } : { race: race.id })} />}
         </>
       ) : (
@@ -115,6 +126,7 @@ export default function RaceSheet() {
             <Button style={s.flex} title="I’m in" onPress={() => join(1)} />
             <Button style={s.flex} quiet title="Interested" onPress={() => join(0)} />
           </View>
+          {asked && <Button quiet title="No thanks" onPress={() => { router.back(); declineRace(race.id); }} />}
           {!past && <T kind="small">{planLine}</T>}
         </View>
       )}
@@ -133,7 +145,7 @@ export default function RaceSheet() {
       {race.type === 'hyrox' && <MoveList title="The 8 stations" note="You run 1 km before each one. Tap a station to see how it works." moves={STATIONS.map(([amount, name]) => ({ name, amount }))} />}
       <GearSummary race={race} />
       <T kind="small">
-        {race.mine ? 'You added this race.' : race.id.startsWith('added-') ? 'Someone on Race Crew added this race. Check it’s real before you book.' : 'Date from public listings. Confirm it before you book.'}
+        {whoSees(state, race)}
       </T>
       {!!race.site && <Button quiet title={`Open ${race.site}`} onPress={() => { Linking.openURL(`https://${race.site}`).catch(() => {}); }} />}
       {mine && <Button quiet title="Leave this race" onPress={() => { if (race.id.startsWith('added-')) router.back(); leave(race.id); }} />}

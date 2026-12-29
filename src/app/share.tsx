@@ -55,6 +55,7 @@ export default function ShareScreen() {
         {!!medal?.secs && <Row first title="Show my time" left={<Check on={showTime} />} checked={showTime} onPress={() => setShowTime(!showTime)} />}
         {!!state.code && <Row first={!medal?.secs} title="Add my friend code" sub="So friends can add you. Leave it off for public posts." left={<Check on={withCode} />} checked={withCode} onPress={() => setWithCode(!withCode)} />}
       </View>
+      {(race ?? findRace(state, medal?.race ?? ''))?.private && <T kind="bold">This race is private, and the picture shows its name.</T>}
       {race && look === 'map' && <T kind="small">Your line starts in your home city. Pick My name to leave the map out.</T>}
     </Screen>
   );

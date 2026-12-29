@@ -22,11 +22,13 @@ export default function SendPlan() {
   const race = findRace(state, id);
   const mine = race && state.mine[race.id];
   if (!race || !mine) return <Screen sheet><View style={s.between}><T kind="title">Send a plan</T><Close /></View><T>Commit to a race first, then you can send its plan.</T></Screen>;
+  // A private race: whoever added it invites people by sending the plan. Anyone else can only send it to people already on it.
+  const closed = race.private && !race.mine;
   const friends = friendsOf(state).map((person) => {
     const on = person.races.find((x) => x.race === race.id && x.stage > 0);
     const same = on?.level === mine.level;
     const sent = state.sent.some((x) => x.to === person.id && x.race === race.id);
-    return { person, off: same || sent, note: same ? 'Already on this plan with you' : sent ? 'Sent' : on ? `On this race, ${LEVELS[on.level].toLowerCase()} plan` : `From ${person.home}` };
+    return { person, off: same || sent || (closed && !on), note: closed && !on ? 'Not on this private race' : same ? 'Already on this plan with you' : sent ? 'Sent' : on ? `On this race, ${LEVELS[on.level].toLowerCase()} plan` : `From ${person.home}` };
   });
   const ready = picked.filter((p) => friends.some((x) => x.person.id === p && !x.off));
   const send = async () => {
@@ -50,8 +52,8 @@ export default function SendPlan() {
         />
       )}
       {!friends.length && <Button title="Add a friend" onPress={() => router.replace('/add-friend')} />}
-      <Button quiet title="Send it as a message" onPress={() => { Share.share({ message: planMessage(race, mine.level, state.code) }).catch(() => {}); }} />
-      <T kind="small">A message works for friends who don’t have the app yet.</T>
+      {!closed && <Button quiet title="Send it as a message" onPress={() => { Share.share({ message: planMessage(race, mine.level, state.code) }).catch(() => {}); }} />}
+      <T kind="small">{race.private ? `This race is private.${closed ? '' : ' Sending the plan invites them to it, and a message shows its name.'}` : 'A message works for friends who don’t have the app yet.'}</T>
     </Screen>
   );
 }

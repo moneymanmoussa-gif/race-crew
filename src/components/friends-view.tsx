@@ -8,7 +8,7 @@ import { describe, nudgeWorked } from '@/lib/social';
 import { useStore } from '@/lib/store';
 import { newComments } from '@/lib/together';
 import { Challenges, Invites } from './challenge-bits';
-import { ActRow, AskCard, openPerson, openTalk, PlanCard, WeekRow } from './friend-bits';
+import { ActRow, AskCard, openPerson, openTalk, PlanCard, RaceAsks, WeekRow } from './friend-bits';
 import { MeetAsks, Meets } from './meet-bits';
 import { SampleNote } from './race-bits';
 import { MyRaceCards, RacingFriends } from './race-week';
@@ -45,6 +45,7 @@ export function FriendsView({ top }: { top: ReactNode }) {
       {top}
       {state.asks.map((a) => <AskCard key={a.id} ask={a} />)}
       {state.plans.map((p) => <PlanCard key={p.from + p.race} plan={p} />)}
+      <RaceAsks />
       <MeetAsks />
       <Invites />
       {!!talk.length && (
