@@ -18,6 +18,18 @@ export const upcoming = (s: State, filter: Filter = 'all', now?: Date) =>
     .filter((r) => !isPast(r, now) && matches(s, r, filter))
     .sort(byDate);
 
+const STATES = Object.fromEntries(
+  'AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,DE Delaware,FL Florida,GA Georgia,HI Hawaii,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MS Mississippi,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York NYC,NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming,ON Ontario Canada,QC Quebec Canada,BC British Columbia Canada,AB Alberta Canada'
+    .split(',').map((x) => [x.slice(0, 2), x.slice(3)]),
+);
+const words = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[\s,/·-]+/).filter(Boolean);
+/** Does every word typed start a word in this text? "texas mar" finds a Texas marathon and a Texas race in March. */
+export const wordMatch = (q: string, text: string) => { const all = words(text); return words(q).every((w) => all.some((x) => x.startsWith(w))); };
+const MONTHS = 'January February March April May June July August September October November December'.split(' ');
+export const searchRaces = (s: State, q: string, filter: Filter = 'all', now?: Date) =>
+  upcoming(s, filter, now).filter((r) =>
+    wordMatch(q, `${r.name} ${r.label} ${r.city} ${STATES[r.city.slice(-2)] ?? ''} ${TYPES[r.type].name} ${MONTHS[+r.start.slice(5, 7) - 1]}`));
+
 export const me = (s: State): Person => ({
   id: ME,
   name: s.name || 'You',

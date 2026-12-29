@@ -7,9 +7,9 @@ import { RaceMap } from '@/components/race-map';
 import { Button, Chips, Icon, Row, s, T, TAB_BAR, tap, useColors } from '@/components/ui';
 import { daysTo, format, parse } from '@/lib/dates';
 import type { Pin } from '@/lib/map-model';
-import { committed, friendsOf, headcount, mapPeople, nameList, nextRace, upcoming } from '@/lib/select';
+import { committed, friendsOf, headcount, mapPeople, nameList, nextRace, searchRaces, wordMatch } from '@/lib/select';
 import { useStore } from '@/lib/store';
-import { FILTERS, TYPES } from '@/lib/types';
+import { FILTERS, type Person } from '@/lib/types';
 
 const openRace = (id: string) => router.navigate({ pathname: '/race/[id]', params: { id } });
 const openPerson = (id: string) => router.navigate({ pathname: '/person/[id]', params: { id } });
@@ -21,15 +21,14 @@ export default function MapScreen() {
   const [q, setQ] = useState('');
   const next = nextRace(state);
 
-  const find = q.trim().toLowerCase();
+  const find = q.trim();
+  const person = (p: Person) => ({ key: p.id, title: p.name, sub: p.home, go: () => openPerson(p.id) });
+  const people = find ? mapPeople(state) : [];
   const hits = find
     ? [
-        ...upcoming(state)
-          .filter((r) => `${r.name} ${r.city} ${TYPES[r.type].name}`.toLowerCase().includes(find))
-          .map((r) => ({ key: r.id, title: r.name, sub: `${format(parse(r.start))} · ${r.city}`, go: () => openRace(r.id) })),
-        ...mapPeople(state)
-          .filter((p) => `${p.name} ${p.home}`.toLowerCase().includes(find))
-          .map((p) => ({ key: p.id, title: p.name, sub: p.home, go: () => openPerson(p.id) })),
+        ...people.filter((p) => wordMatch(find, p.name)).map(person),
+        ...searchRaces(state, find).map((r) => ({ key: r.id, title: r.name, sub: `${format(parse(r.start))} · ${r.city}`, go: () => openRace(r.id) })),
+        ...people.filter((p) => !wordMatch(find, p.name) && wordMatch(find, p.home)).map(person),
       ].slice(0, 5)
     : [];
 

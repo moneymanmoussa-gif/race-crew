@@ -21,7 +21,7 @@
 - [x] Workout logging: distance, time, how it felt and a note on each session, shared with friends
 - [x] Workouts outside the plan, and challenges between friends with a leaderboard
 - [x] Comments on what friends did, and meetups with a time and place
-- [ ] Run `supabase/migrations/0008_friends_together.sql` on the live database
+- [x] Run `supabase/migrations/0008_friends_together.sql` on the live database
 - [x] Race week: good luck messages, a packing list, and asking for your time afterwards
 - [x] Training reminders planned on the phone itself (not yet tried on a real iPhone)
 - [x] Gold and elite medals only after a reviewer matches the official result
@@ -34,7 +34,7 @@
 
 ## Check before submitting
 - [ ] Move Supabase to a paid plan. Free projects pause after about a week without use
-- [ ] Confirm every race date with its organiser
+- [ ] Confirm every race date with its organiser (start with the list in `docs/race-sources.md`)
 - [ ] Have a coach review the training plans in `src/lib/plan.ts` and the session guides in `src/lib/guide.ts`
 - [ ] Make yourself a reviewer (`docs/accounts-setup.md`) and list full name, birth date and result links in the App Store privacy answers
 - [ ] Check the gear picks and race tips (`docs/gear-sources.md`) and the medal times (`docs/medal-standards.md`) against their sources

@@ -13,7 +13,7 @@ import { RACES } from '../src/lib/races';
 import { demoState } from '../src/lib/sample';
 import { article, best, canCheck, clock, hangs, isResultLink, profileRank, readDate, typeDate, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
 import { remindersFor } from '../src/lib/reminders';
-import { friendsRacing, inRaceWeek, justRaced, myRaceWeek, packed, raceWhen, workouts, allPeople, alsoDid, committed, crewOf, doneThisWeek, extrasThisWeek, friendsOf, headcount, hitGoal, lastWeeks, listNames, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
+import { searchRaces, wordMatch, friendsRacing, inRaceWeek, justRaced, myRaceWeek, packed, raceWhen, workouts, allPeople, alsoDid, committed, crewOf, doneThisWeek, extrasThisWeek, friendsOf, headcount, hitGoal, lastWeeks, listNames, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
 import { endOf, invites, isOver, MEASURES, myChallenges, myScore, nextMonday, scoreText, standings, status } from '../src/lib/challenge';
 import { describe, fivesLine, NUDGES, nudgeWorked, planMessage } from '../src/lib/social';
 import { goingLine, hour, meetAsks, meetWaiting, myMeets, newComment, newComments, when } from '../src/lib/together';
@@ -31,12 +31,26 @@ test('race data is complete', () => {
     assert.ok(!r.end || r.end > r.start, r.id);
     assert.ok(GEAR[r.type].length && TYPES[r.type], r.id);
     assert.ok(Math.abs(r.lat) < 80 && Math.abs(r.lon) <= 180, r.id);
+    assert.ok(r.label.length <= 16 && r.name.length <= 50 && r.dist, r.id);
+    // Two races on the same spot could never both be tapped on the map
+    assert.ok(!RACES.some((x) => x !== r && Math.hypot(x.lat - r.lat, x.lon - r.lon) < 0.025), r.id);
   }
   for (const p of DEMO.people) {
     assert.ok(CITIES[p.home], p.id);
     for (const x of p.races) assert.ok(RACES.some((r) => r.id === x.race), `${p.id} ${x.race}`);
   }
   for (const f of DEMO.posts) assert.ok(DEMO.people.some((p) => p.id === f.who && p.races.some((x) => x.race === f.race && x.stage > 0)), f.id);
+});
+
+test('races can be found by name, place, state, type and month', () => {
+  const find = (q: string, f: Parameters<typeof searchRaces>[2] = 'all') => searchRaces(me, q, f, NOW).map((r) => r.id);
+  assert.deepEqual(find('houston half'), ['ha-hou']);
+  assert.deepEqual(find('NYC'), RACES.filter((r) => r.city.endsWith(', NY')).sort((a, b) => (a.start < b.start ? -1 : 1)).map((r) => r.id));
+  assert.ok(find('texas').includes('tr-wac') && find('canada').includes('ma-tor') && find('sao paulo').includes('hx-sao'));
+  assert.deepEqual(find('florida november'), ['tr-flo']);
+  assert.ok(find('70.3', 'tri').every((id) => id.startsWith('tr-')));
+  assert.equal(find('').length, RACES.length); assert.deepEqual(find('zzz'), []);
+  assert.ok(wordMatch('may', 'Maya Lopez') && !wordMatch('aya', 'Maya Lopez'));
 });
 
 test('countdown', () => {
@@ -81,7 +95,7 @@ test('crew and check-ins', () => {
   const s = { ...me, done: { [weekKey('hx-phx', NOW)]: [0, 2, 9] } };
   assert.deepEqual(doneThisWeek(s, r, NOW), [0, 2]); // an old tick that no longer exists is ignored
   assert.deepEqual(progress(s, crewOf(s, r.id)[0].person, r, NOW), [2, 4]);
-  assert.equal(upcoming(me, 'hyrox', NOW).length, 7);
+  assert.deepEqual(new Set(upcoming(me, 'hyrox', NOW).map((x) => x.id)), new Set(RACES.filter((x) => x.type === 'hyrox').map((x) => x.id)));
 });
 
 test('map labels never overlap and my pins always show', () => {
@@ -147,7 +161,7 @@ test('the feed reads well', () => {
   assert.equal(fivesLine(me, { ...me.feed[0], fives: ['maya', ME] }), 'High five from Maya and you');
   assert.equal(listNames(['A', 'B', 'C', 'D']), 'A, B and 2 more');
   assert.equal(usedBy(me, 'hyrox', 'shoes')[0][0], 'Saucony Endorphin Pro 5');
-  const text = planMessage(RACES[1], 1, 'ABC234');
+  const text = planMessage(RACES.find((x) => x.id === 'hx-phx')!, 1, 'ABC234');
   assert.match(text, /HYROX Phoenix/); assert.match(text, /Compromised run/); assert.match(text, /ABC234/);
 });
 
