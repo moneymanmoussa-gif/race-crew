@@ -5,7 +5,7 @@ import type { Act, Challenge, Division, Entry, Extra, Level, Medal, Meet, Nudge,
 export type Snapshot = {
   me: { name: string; home: string; level: Level; nudges: boolean; wins: number; code: string; reviewer: boolean } | null;
   to_check: number;
-  private: { entries?: Record<string, { bib?: string }>; gear?: Record<string, boolean>; extraGear?: Record<string, string[]>; division?: Division } | null;
+  private: { entries?: Record<string, { bib?: string; aim?: number }>; gear?: Record<string, boolean>; extraGear?: Record<string, string[]>; division?: Division } | null;
   entries: Entry[];
   checkins: { race: string; week: string; session: number; log: Workout | null }[];
   extras: Extra[];
@@ -38,7 +38,7 @@ export const cheerKey = (person: string, race: string, now?: Date) => `${person}
 /** Replace what we show with what the server says. */
 export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): State {
   const mine: State['mine'] = {};
-  for (const e of x.entries) mine[e.race] = { stage: e.stage, level: e.level, goal: e.goal, bib: x.private?.entries?.[e.race]?.bib ?? '' };
+  for (const e of x.entries) mine[e.race] = { stage: e.stage, level: e.level, goal: e.goal, bib: x.private?.entries?.[e.race]?.bib ?? '', aim: x.private?.entries?.[e.race]?.aim ?? null };
   const me = (id: string) => (id === uid ? ME : id);
   const done: State['done'] = {}, logs: State['logs'] = {};
   for (const c of x.checkins) {
@@ -91,7 +91,7 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
 
 /** The part of the state only its owner may see. */
 export const privatePart = (s: State): NonNullable<Snapshot['private']> => ({
-  entries: Object.fromEntries(Object.entries(s.mine).filter(([, m]) => m.bib).map(([id, m]) => [id, { bib: m.bib }])),
+  entries: Object.fromEntries(Object.entries(s.mine).filter(([, m]) => m.bib || m.aim).map(([id, m]) => [id, { ...(m.bib && { bib: m.bib }), ...(m.aim && { aim: m.aim }) }])),
   gear: Object.fromEntries(Object.entries(s.gear).filter(([, on]) => on)),
   extraGear: s.extraGear,
   division: s.division,

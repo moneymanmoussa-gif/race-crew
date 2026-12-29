@@ -62,6 +62,7 @@ function Root() {
           <Stack.Screen name="talk" options={{ presentation: 'modal' }} />
           <Stack.Screen name="new-meet" options={{ presentation: 'modal' }} />
           <Stack.Screen name="race-week" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="goal-time" options={{ presentation: 'modal' }} />
           <Stack.Screen name="good-luck" options={{ presentation: 'modal' }} />
           <Stack.Screen name="extra" options={{ presentation: 'modal' }} />
           <Stack.Screen name="challenge" options={{ presentation: 'modal' }} />

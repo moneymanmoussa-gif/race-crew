@@ -7,7 +7,8 @@ import { RaceMap } from '@/components/race-map';
 import { Button, Chips, Icon, Row, s, T, TAB_BAR, tap, useColors } from '@/components/ui';
 import { daysTo, format, parse } from '@/lib/dates';
 import type { Pin } from '@/lib/map-model';
-import { committed, friendsOf, headcount, mapPeople, nameList, nextRace, searchRaces, wordMatch } from '@/lib/select';
+import { farAway, kmFrom } from '@/lib/near';
+import { committed, friendsOf, headcount, mapPeople, nameList, nextRace, searchRaces, upcoming, wordMatch } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { FILTERS, type Person } from '@/lib/types';
 
@@ -20,6 +21,7 @@ export default function MapScreen() {
   const inset = useSafeAreaInsets();
   const [q, setQ] = useState('');
   const next = nextRace(state);
+  const nearest = next ? undefined : upcoming(state).map((race) => ({ race, km: kmFrom(state.home, race) ?? Infinity })).sort((a, b) => a.km - b.km)[0];
 
   const find = q.trim();
   const person = (p: Person) => ({ key: p.id, title: p.name, sub: p.home, go: () => openPerson(p.id) });
@@ -62,7 +64,7 @@ export default function MapScreen() {
       <View style={[m.bottom, { bottom: inset.bottom + TAB_BAR + 12 }]} pointerEvents="box-none">
       {!friendsOf(state).length && <Button quiet title="Add friends to see them here" style={[s.shadow, { backgroundColor: c.bg, alignSelf: 'center' }]} onPress={() => router.push('/add-friend')} />}
       <Pressable
-        accessibilityRole="button" onPress={() => { tap(); if (next) openRace(next.id); else router.navigate('/races'); }}
+        accessibilityRole="button" onPress={() => { tap(); if (next) openRace(next.id); else router.navigate({ pathname: '/races', params: { near: '1' } }); }}
         style={[m.next, s.shadow, { backgroundColor: c.bg }]}>
         {next ? (
           <>
@@ -75,7 +77,7 @@ export default function MapScreen() {
         ) : (
           <View style={s.flex}>
             <T kind="heading">Pick your race</T>
-            <T kind="small">Tap a bib on the map and say you’re in.</T>
+            <T kind="small">{nearest && nearest.km < Infinity ? `Nearest to you: ${nearest.race.name}, ${farAway(nearest.km, state.units).toLowerCase()}${nearest.km < 16 ? '' : ' away'}.` : 'Tap a bib on the map and say you’re in.'}</T>
           </View>
         )}
         <Icon ios="chevron.right" web="chevron_right" size={16} color={c.dim} />

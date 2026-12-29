@@ -36,6 +36,7 @@ export default function MedalForm() {
   const secs = toSecs(time);
   const bad = secs !== null && (Number.isNaN(secs) ? 'Minutes and seconds go up to 59.' : tooFast(type, secs) ? 'That looks too fast for this race. Check the numbers.' : '');
   const good = bad ? null : secs;
+  const aim = race && state.mine[race.id]?.aim;
   const goal = rankFor(type, division, good);
   const same = !!old && old.type === type && old.name === name.trim() && old.date === date && old.secs === good && old.goal === goal;
   const rank = same && old.verified ? old.rank : goal;
@@ -83,7 +84,7 @@ export default function MedalForm() {
             <Field key={label} label={label} value={time[i]} onChangeText={set(i)} keyboardType="number-pad" inputMode="numeric" maxLength={2} placeholder="0" />
           ))}
         </View>
-        {bad ? <T kind="bold">{bad}</T> : <T kind="small">Leave the time empty if you don’t remember it.</T>}
+        {bad ? <T kind="bold">{bad}</T> : aim && good ? <T kind="bold">{good <= aim ? `You beat your ${clock(aim)} goal${good < aim ? ` by ${clock(aim - good).replace(/^0:0?/, '')}` : ''}!` : `Your goal was ${clock(aim)}.`}</T> : <T kind="small">Leave the time empty if you don’t remember it.</T>}
       </View>
       {STANDARDS[type] ? (
         <View style={{ gap: 8 }}>

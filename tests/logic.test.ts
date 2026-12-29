@@ -11,6 +11,9 @@ import { MOVES, movesIn, STATIONS } from '../src/lib/moves';
 import { arc, declutter, linesFor, pinsFor, project, USA } from '../src/lib/map-model';
 import { GUIDES } from '../src/lib/guide';
 import { brief, distance, EXTRAS, FEELS, headline, isEmpty, kindOf, pace, readDistance, span, tooQuick, totalsLine, typed } from '../src/lib/workout';
+import { byDistance, fromHome, kmBetween, kmFrom } from '../src/lib/near';
+import { aimLine, aimProblem, paceNotes, predict, racePlan, sessionPace } from '../src/lib/pace';
+import { privatePart } from '../src/lib/snapshot';
 import { planWeek, sessionDate, wholePlan } from '../src/lib/plan';
 import { RACES } from '../src/lib/races';
 import { demoState } from '../src/lib/sample';
@@ -20,7 +23,7 @@ import { findCities, searchRaces, wordMatch, friendsRacing, inRaceWeek, justRace
 import { endOf, invites, isOver, MEASURES, myChallenges, myScore, nextMonday, scoreText, standings, status } from '../src/lib/challenge';
 import { describe, fivesLine, NUDGES, nudgeWorked, planMessage } from '../src/lib/social';
 import { goingLine, hour, meetAsks, meetWaiting, myMeets, newComment, newComments, when } from '../src/lib/together';
-import { EMPTY, TYPES, type Act, type Challenge, type Meet, type Race, type RaceType, type State } from '../src/lib/types';
+import { EMPTY, TYPES, type Act, type Challenge, type Medal, type Meet, type Race, type RaceType, type State } from '../src/lib/types';
 
 const NOW = new Date(2026, 11, 25, 15, 30);
 const race = (o: Partial<Race> = {}): Race => ({ ...RACES[0], start: '2027-01-10', end: '', ...o });
@@ -457,4 +460,88 @@ test('meetups: words, order and reminders', () => {
   assert.deepEqual(myMeets(s, NOW).map((x) => x.id), ['today', 'x']); assert.deepEqual(meetAsks(s, NOW).map((x) => x.id), ['ask']); assert.deepEqual(meetAsks({ ...s, people: [] }, NOW), []);
   assert.deepEqual(remindersFor({ ...s, remind: 7 }, NOW).map((r) => [r.title, r.at.getDate(), r.at.getHours(), r.at.getMinutes(), r.body]), [['Run at 8:05 am', 27, 7, 5, 'Lake loop']], 'an hour before, and not when that has passed'); assert.deepEqual(remindersFor(s, NOW), []);
   const day = DEMO.meets[0].day.split('-').map(Number); assert.equal(new Date(day[0], day[1] - 1, day[2]).getDay(), 6);
+});
+
+test('distance from home', () => {
+  const ny = CITIES['New York'], la = CITIES['Los Angeles'];
+  // About 2,450 miles as the crow flies
+  assert.ok(Math.abs(kmBetween(ny, la) / 1.609344 - 2450) < 25);
+  assert.equal(kmBetween(ny, ny), 0);
+  const denver = RACES.find((r) => r.id === 'ha-den')!;
+  assert.equal(fromHome('Denver', denver, 'mi'), 'Close to Denver');
+  assert.match(fromHome('New York', denver, 'mi'), /^About 1,[56]00 miles from New York$/);
+  assert.match(fromHome('New York', denver, 'km'), /^About 2,[56]00 km from New York$/);
+  assert.equal(fromHome('Atlantis', denver, 'mi'), '');
+  for (const units of ['mi', 'km'] as const) {
+    const groups = byDistance(RACES, 'Denver', units), all = groups.flatMap((g) => g.races);
+    assert.equal(all.length, RACES.length, 'every race is in one group');
+    assert.ok(all.every((x, i) => !i || x.km >= all[i - 1].km), 'nearest first');
+  }
+  // Every city someone can pick has a place
+  assert.ok(CITY_NAMES.every((n) => kmFrom(n, denver) !== null));
+});
+
+const medal = (type: RaceType, secs: number, date = '2026-10-04'): Medal => ({ id: `${type}${secs}`, type, name: 'Some race', date, secs, rank: 1, shown: true, verified: false });
+const at = (h: number, m: number, sec = 0) => h * 3600 + m * 60 + sec;
+const on = new Date(2027, 0, 5);
+test('goal times and what races so far point to', () => {
+  // The usual formula would say 4:10 after a 2:00 half, which is too fast for most people.
+  assert.equal(predict('marathon', [medal('half', at(2, 0))], on)!.secs, at(4, 20, 24));
+  assert.equal(predict('marathon', [medal('half', at(1, 30)), medal('marathon', at(4, 0))], on)!.secs, at(4, 0), 'a marathon says more about a marathon');
+  assert.ok(Math.abs(predict('half', [medal('marathon', at(4, 0))], on)!.secs - at(1, 55)) < 60);
+  assert.equal(predict('marathon', [medal('half', at(2, 0), '2024-01-01')], on), null, 'too long ago');
+  assert.equal(predict('hyrox', [medal('half', at(2, 0))], on), null);
+  assert.equal(aimLine('marathon', at(4, 0), 'mi'), '9:09 a mile');
+  assert.equal(aimLine('marathon', at(4, 0), 'km'), '5:41 a km');
+  assert.equal(aimLine('half', at(2, 0), 'mi'), '9:09 a mile');
+  assert.equal(aimLine('hyrox', at(1, 30), 'mi'), '5:51 for each 1 km run');
+  assert.ok(aimProblem('marathon', at(1, 30)) && aimProblem('marathon', at(9, 0)) && !aimProblem('marathon', at(4, 0)) && !aimProblem('full', at(16, 59)));
+});
+
+test('paces for each session', () => {
+  const find = (id: string) => RACES.find((r) => r.id === id)!;
+  const chi = find('ma-chi'), run = (title: string, aim: number | null, medals: Medal[] = [], detail = '') => sessionPace(chi, title, detail, aim, medals, 'mi', on);
+  assert.equal(run('Marathon-pace run', at(4, 0)), '9:09 a mile');
+  assert.equal(run('Easy run', at(4, 0)), '10:30 to 11:50 a mile');
+  assert.equal(run('Speed repeats', at(4, 0), [], '4 × 800 m with 2 minutes of jogging'), 'Each 800 m in 3:56 to 4:01');
+  assert.equal(run('Strength', at(4, 0)), '');
+  assert.equal(run('Easy run', null), '', 'nothing to go on');
+  // A big goal changes race pace, not what someone can hold on easy days.
+  const slow = [medal('marathon', at(4, 30))];
+  assert.equal(run('Marathon-pace run', at(3, 30), slow), '8:00 a mile');
+  assert.equal(run('Easy run', at(3, 30), slow), run('Easy run', null, slow));
+  // A modest goal keeps the easy days modest too.
+  assert.equal(run('Easy run', at(5, 0), slow), run('Easy run', at(5, 0)));
+  // Faster sessions are faster, in every plan that has them
+  const secs = (t: string) => { const [, m, s] = /(\d+):(\d\d)/.exec(t)!; return +m * 60 + +s; };
+  assert.ok(secs(run('Tempo run', at(4, 0))) < secs(run('Marathon-pace run', at(4, 0))));
+  assert.ok(secs(run('Marathon-pace run', at(4, 0))) < secs(run('Steady run', at(4, 0))));
+  assert.ok(secs(run('Steady run', at(4, 0))) < secs(run('Easy run', at(4, 0))));
+  // Every running session of a road plan gets a pace, and nothing ever comes out broken.
+  for (const race of RACES) for (const level of [0, 1, 2] as const) for (const { week } of wholePlan(race, level)) for (const q of week.sessions) {
+    const aim = { hyrox: at(1, 30), marathon: at(4, 0), half: at(2, 0), mid: at(6, 0), full: at(13, 0) }[race.type as 'half'] ?? null;
+    const line = sessionPace(race, q.title, q.detail, aim, [], 'mi', on);
+    assert.ok(!/NaN|undefined|Infinity|:6\d/.test(line), line);
+    if ((race.type === 'marathon' || race.type === 'half') && kindOf(q.title) === 'run') assert.ok(line, `${race.type} ${q.title}`);
+  }
+});
+
+test('race-day plan adds up', () => {
+  const secs = (t: string) => t.split(':').reduce((n, x) => n * 60 + +x, 0);
+  for (const [id, aim] of [['ma-chi', at(4, 0)], ['ha-den', at(2, 0)], ['tr-kon', at(12, 0)], ['tr-ni7', at(6, 0)], ['hx-osa', at(1, 30)]] as const) for (const units of ['mi', 'km'] as const) {
+    const race = RACES.find((r) => r.id === id)!, plan = racePlan(race, aim, units), times = plan.map((p) => secs(p.time));
+    if (race.type === 'marathon' || race.type === 'half') {
+      assert.equal(times.at(-1), aim);
+      assert.ok(times.every((x, i) => !i || x > times[i - 1]), 'in order');
+    } else assert.ok(Math.abs(times.reduce((a, b) => a + b, 0) - aim) <= 2, `${id} parts make the whole`);
+  }
+  assert.equal(racePlan(RACES.find((r) => r.id === 'ma-chi')!, at(4, 0), 'mi').find((p) => p.at === 'Halfway')!.time, '2:00:00');
+  assert.equal(racePlan(RACES.find((r) => r.id === 'ma-chi')!, at(4, 0), 'mi')[0].time, '45:46');
+  assert.ok(paceNotes(RACES.find((r) => r.id === 'ma-bos')!, 'mi').some((n) => n.includes('hilly')));
+});
+
+test('a goal time stays private and comes back', () => {
+  const s: State = { ...EMPTY, mine: { a: { stage: 1, level: 0, goal: null, bib: '', aim: 14400 }, b: { stage: 1, level: 0, goal: null, bib: '77' }, c: { stage: 1, level: 0, goal: null, bib: '' } } };
+  assert.deepEqual(privatePart(s).entries, { a: { aim: 14400 }, b: { bib: '77' } });
+  assert.ok(!JSON.stringify(self(s)).includes('14400'), 'not in what others could be shown');
 });

@@ -22,14 +22,15 @@ export function DateTile({ race, mine }: { race: Race; mine: boolean }) {
   );
 }
 
-export function RaceRow({ race, first }: { race: Race; first?: boolean }) {
+/** `away` is how far it is, when the list is about that. */
+export function RaceRow({ race, first, away }: { race: Race; first?: boolean; away?: string }) {
   const { state } = useStore();
   const c = useColors();
   const mine = state.mine[race.id];
   const crew = nameList(committed(state, race.id), headcount(state, race.id));
   return (
     <Row
-      first={first} title={race.name} sub={race.city + (crew ? ` · ${crew}` : '')} left={<DateTile race={race} mine={!!mine} />}
+      first={first} title={race.name} sub={[race.city, away, crew].filter(Boolean).join(' · ')} left={<DateTile race={race} mine={!!mine} />}
       right={mine ? <T kind="bold" color={c.red} style={{ fontSize: 14 }}>{STAGES[mine.stage]}</T> : undefined}
       onPress={() => router.push({ pathname: '/race/[id]', params: { id: race.id } })}
     />

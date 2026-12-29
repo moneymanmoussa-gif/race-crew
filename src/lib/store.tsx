@@ -178,7 +178,7 @@ function useStoreValue() {
         if (hour !== null && !(await allowReminders())) return tell('Reminders are off', 'Turn on notifications for Race Crew in your iPhone’s Settings, then try again.');
         setState((s) => ({ ...s, remind: hour }));
       },
-      setEntry: (race: string, e: { bib: string }) => {
+      setEntry: (race: string, e: { bib?: string; aim?: number | null }) => {
         setState((s) => (s.mine[race] ? { ...s, mine: { ...s.mine, [race]: { ...s.mine[race], ...e } } } : s));
         savePrivate();
       },

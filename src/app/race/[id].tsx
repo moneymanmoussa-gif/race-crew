@@ -4,16 +4,19 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { addMedal, MedalRow } from '@/components/medals';
 import { MoveList } from '@/components/moves';
+import { GoalTimeRow } from '@/components/goal-bits';
 import { Close, GearSummary, RaceFacts } from '@/components/race-bits';
 import { openRaceWeek } from '@/components/race-week';
 import { useSafety } from '@/components/safety';
 import { Avatar, Button, Field, FIXED, Row, s, Screen, success, T, tap, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
-import { dateRange, daysTo, isPast, toGo } from '@/lib/dates';
+import { dateRange, daysTo, format, isPast, parse, toGo } from '@/lib/dates';
 import { STATIONS } from '@/lib/moves';
+import { fromHome } from '@/lib/near';
+import { planWeek, wholePlan } from '@/lib/plan';
 import { committed, crewOf, findRace, headcount, inRaceWeek, ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
-import { STAGES, TYPES, type Stage } from '@/lib/types';
+import { STAGES, type Stage } from '@/lib/types';
 
 export default function RaceSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,6 +40,13 @@ export default function RaceSheet() {
   const n = daysTo(race);
   const past = isPast(race);
   const medal = state.medals.find((m) => m.race === race.id);
+  const home = fromHome(state.home, race, state.units);
+  // Is there still time to train for it?
+  const week = planWeek(race, state.level), whole = `${week.length}-week plan`;
+  const planLine = week.waiting ? `The ${whole} starts ${format(parse(wholePlan(race, state.level)[0].monday), { weekday: 'long', month: 'long', day: 'numeric' })}, so there’s time to train.`
+    : week.number === 1 ? `The ${whole} starts this week.`
+    : week.left === 1 ? 'It’s race week, so there’s no time left to train for this one.'
+    : `You’d join the ${whole} at week ${week.number}.`;
   const join = (stage: Stage) => {
     setStage(race.id, stage);
     success();
@@ -54,6 +64,7 @@ export default function RaceSheet() {
         <View style={s.flex}>
           <T kind="heading">{race.name}</T>
           <T color={c.dim}>{dateRange(race)} · {race.city}</T>
+          {!!home && <T kind="small">{home}</T>}
         </View>
         <Close />
       </View>
@@ -93,12 +104,16 @@ export default function RaceSheet() {
             {!past && <Button style={s.flex} quiet={inRaceWeek(race)} title="Training plan" onPress={() => goTo('train')} />}
             <Button style={s.flex} quiet title="Crew" onPress={() => goTo('crew')} />
           </View>
+          <GoalTimeRow race={race} />
           {mine.stage > 0 && !past && <Button quiet title="Send my plan to friends" onPress={() => router.push({ pathname: '/send-plan', params: { race: race.id } })} />}
         </>
       ) : (
-        <View style={s.pair}>
-          <Button style={s.flex} title="I’m in" onPress={() => join(1)} />
-          <Button style={s.flex} quiet title="Interested" onPress={() => join(0)} />
+        <View style={{ gap: 10 }}>
+          <View style={s.pair}>
+            <Button style={s.flex} title="I’m in" onPress={() => join(1)} />
+            <Button style={s.flex} quiet title="Interested" onPress={() => join(0)} />
+          </View>
+          {!past && <T kind="small">{planLine}</T>}
         </View>
       )}
 
@@ -116,7 +131,7 @@ export default function RaceSheet() {
       {race.type === 'hyrox' && <MoveList title="The 8 stations" note="You run 1 km before each one. Tap a station to see how it works." moves={STATIONS.map(([amount, name]) => ({ name, amount }))} />}
       <GearSummary race={race} />
       <T kind="small">
-        {race.mine ? 'You added this race.' : race.id.startsWith('added-') ? 'Someone on Race Crew added this race. Check it’s real before you book.' : 'Date from public listings. Confirm it before you book.'} The {TYPES[race.type].name} plan runs {TYPES[race.type].weeks} weeks.
+        {race.mine ? 'You added this race.' : race.id.startsWith('added-') ? 'Someone on Race Crew added this race. Check it’s real before you book.' : 'Date from public listings. Confirm it before you book.'}
       </T>
       {!!race.site && <Button quiet title={`Open ${race.site}`} onPress={() => { Linking.openURL(`https://${race.site}`).catch(() => {}); }} />}
       {mine && <Button quiet title="Leave this race" onPress={() => { if (race.id.startsWith('added-')) router.back(); leave(race.id); }} />}

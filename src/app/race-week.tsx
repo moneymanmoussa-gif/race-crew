@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { View } from 'react-native';
 
+import { GoalTimeRow, RacePlan, short } from '@/components/goal-bits';
 import { Close, RaceFacts } from '@/components/race-bits';
 import { useSafety } from '@/components/safety';
 import { Avatar, Bib, Button, Check, IconButton, Row, s, Screen, T, useColors } from '@/components/ui';
@@ -41,6 +42,12 @@ export default function RaceWeek() {
         {!wishes.length && <T>Good luck messages show up here. Your friends can send one from their Friends tab.</T>}
       </View>
       <RaceFacts race={race} />
+      {mine.aim ? (
+        <View>
+          <T kind="heading">Your plan for {short(mine.aim)}</T>
+          <RacePlan race={race} aim={mine.aim} />
+        </View>
+      ) : <GoalTimeRow race={race} />}
       {!!TIPS[race.id] && (
         <View style={[s.card, { backgroundColor: c.soft, gap: 4 }]}>
           <T kind="sub">At {race.name}</T>

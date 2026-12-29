@@ -85,8 +85,8 @@ test('a huge race sends 200 crewmates, friends and whoever is chatting', async (
 test('packing lists and bib numbers stay private', async () => {
   const [a, b] = [await person('Gia'), await person('Hal')];
   await join(a); await join(b);
-  await go(a, 'save_private', { p_data: { entries: { [PHX]: { bib: '4821' } } } });
-  assert.equal((await snap(a)).private.entries[PHX].bib, '4821');
+  await go(a, 'save_private', { p_data: { entries: { [PHX]: { bib: '4821', aim: 5432 } } } });
+  assert.deepEqual((await snap(a)).private.entries[PHX], { bib: '4821', aim: 5432 });
   assert.ok(!JSON.stringify(await snap(b)).includes('4821'));
 });
 
@@ -503,10 +503,10 @@ test('the app understands what the server sends', async () => {
   await go(a, 'set_checkin', { p_race: 'ul-wes', p_week: WEEK, p_session: 0, p_done: true });
   await go(a, 'send_cheer', { p_to: b, p_race: 'ul-wes', p_week: WEEK });
   await post(a, 'mine', 'ul-wes');
-  await go(a, 'save_private', { p_data: privatePart({ ...EMPTY, mine: { 'ul-wes': { stage: 2, level: 0, goal: null, bib: '77' } }, gear: { x: true, y: false } }) });
+  await go(a, 'save_private', { p_data: privatePart({ ...EMPTY, mine: { 'ul-wes': { stage: 2, level: 0, goal: null, bib: '77', aim: 91234 } }, gear: { x: true, y: false } }) });
   const s = applySnapshot(EMPTY, await snap(a), a);
   assert.equal(s.onboarded, true);
-  assert.deepEqual(s.mine['ul-wes'], { stage: 2, level: 0, goal: null, bib: '77' });
+  assert.deepEqual(s.mine['ul-wes'], { stage: 2, level: 0, goal: null, bib: '77', aim: 91234 });
   assert.deepEqual(s.gear, { x: true });
   assert.equal(s.posts[0].who, ME);
   assert.ok(s.cheers[cheerKey(b, 'ul-wes')]);

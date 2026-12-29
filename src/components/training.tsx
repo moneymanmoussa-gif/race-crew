@@ -62,8 +62,8 @@ export function HowItWent({ title, log, onPress }: { title: string; log?: Workou
 }
 
 /** One session of my week: tap to tick it off, or open how to do it. */
-export function SessionRow({ session, on, log, others, first, onToggle, onInfo, onLog }: {
-  onLog: () => void; log?: Workout; session: Session; on: boolean; others: Person[]; first?: boolean; onToggle: () => void; onInfo: () => void;
+export function SessionRow({ session, on, log, others, pace, first, onToggle, onInfo, onLog }: {
+  onLog: () => void; pace?: string; log?: Workout; session: Session; on: boolean; others: Person[]; first?: boolean; onToggle: () => void; onInfo: () => void;
 }) {
   const c = useColors();
   return (
@@ -76,6 +76,7 @@ export function SessionRow({ session, on, log, others, first, onToggle, onInfo, 
         <View style={s.flex}>
           <T kind="bold">{session.title}</T>
           <T kind="small">{session.day} · {session.detail}</T>
+          {!!pace && !on && <T kind="small" color={c.blue} style={{ fontWeight: '600' }}>{pace}</T>}
           {!!others.length && <T kind="small">{listNames(others.map(firstName))} did this</T>}
         </View>
         {!!others.length && <View style={{ flexDirection: 'row' }}>{others.slice(0, 3).map((p, n) => <View key={p.id} style={{ marginLeft: n ? -8 : 0 }}><Avatar person={p} size={26} /></View>)}</View>}

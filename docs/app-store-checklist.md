@@ -37,7 +37,7 @@
 ## Check before submitting
 - [ ] Move Supabase to a paid plan. Free projects pause after about a week without use
 - [ ] Confirm every race date with its organizer (start with the list in `docs/race-sources.md`)
-- [ ] Have a coach review the training plans in `src/lib/plan.ts`, the session guides in `src/lib/guide.ts` and the exercises in `src/lib/moves.ts`
+- [ ] Have a coach review the training plans in `src/lib/plan.ts`, the session guides in `src/lib/guide.ts`, the exercises in `src/lib/moves.ts` and the goal-time paces in `src/lib/pace.ts` (`docs/pace-sources.md`)
 - [ ] Make yourself a reviewer (`docs/accounts-setup.md`) and list full name, birth date and result links in the App Store privacy answers
 - [ ] Check the gear picks and race tips (`docs/gear-sources.md`) and the medal times (`docs/medal-standards.md`) against their sources
 - [ ] Use race brands such as HYROX and IRONMAN only to name the events. No logos, and no suggestion of a partnership

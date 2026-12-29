@@ -1,13 +1,15 @@
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
+import { openGoalTime, usePace } from '@/components/goal-bits';
 import { MoveList } from '@/components/moves';
 import { Close } from '@/components/race-bits';
 import { HowItWent, openWorkout, useToggle } from '@/components/training';
-import { Avatar, Button, Row, s, Screen, T } from '@/components/ui';
+import { Avatar, Button, Row, s, Screen, T, useColors } from '@/components/ui';
 import { format, isPast, monday, parse } from '@/lib/dates';
 import { GUIDES } from '@/lib/guide';
 import { movesIn } from '@/lib/moves';
+import { canAim, sessionPace } from '@/lib/pace';
 import { planWeek, sessionDate } from '@/lib/plan';
 import { alsoDid, doneThisWeek, findRace } from '@/lib/select';
 import { useStore } from '@/lib/store';
@@ -18,7 +20,8 @@ export default function SessionScreen() {
   const { race: id, level: l, week, i: n } = useLocalSearchParams<{ race: string; level: string; week: string; i: string }>();
   const { state } = useStore();
   const race = findRace(state, id);
-  const toggle = useToggle(race);
+  const toggle = useToggle(race), paceOf = usePace(race);
+  const c = useColors();
   const level = Math.min(2, Number(l) || 0) as Level, i = Number(n);
   const session = race && planWeek(race, level, parse(week)).sessions[i];
   if (!race || !session) return <Screen sheet><View style={s.between}><T kind="title">Session</T><Close /></View><T>This session is no longer in the plan.</T></Screen>;
@@ -29,6 +32,9 @@ export default function SessionScreen() {
   const on = open && doneThisWeek(state, race).includes(i);
   // How it went can still be added later.
   const did = mine?.level === level && (state.done[`${race.id}|${week}`] ?? []).includes(i);
+  const pace = paceOf(session);
+  // Would a goal time give this one a pace? Any goal shows that.
+  const couldPace = !pace && !!mine?.stage && !mine.aim && !isPast(race) && canAim(race.type) && !!sessionPace(race, session.title, session.detail, 36000, [], state.units);
   const others = week === monday() ? alsoDid(state, race, session) : [];
   return (
     <Screen sheet>
@@ -39,7 +45,11 @@ export default function SessionScreen() {
         </View>
         <Close />
       </View>
-      <T kind="heading">{session.detail}</T>
+      <View style={{ gap: 4 }}>
+        <T kind="heading">{session.detail}</T>
+        {!!pace && <T kind="bold" color={c.blue}>{pace}</T>}
+      </View>
+      {couldPace && <Button quiet title="Set a goal time to get a pace" onPress={() => openGoalTime(race.id)} />}
       {open && <Button quiet={on} title={on ? 'Done. Tap to undo' : 'I did it'} onPress={() => toggle(i)} />}
       {did && <HowItWent title={session.title} log={state.logs[`${race.id}|${week}|${i}`]} onPress={() => openWorkout(race.id, week, i)} />}
       {guide && (

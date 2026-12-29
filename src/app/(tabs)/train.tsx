@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { openPerson, WeekRow } from '@/components/friend-bits';
+import { GoalTimeRow, usePace } from '@/components/goal-bits';
 import { NoRace } from '@/components/no-race';
 import { TodaysMeets } from '@/components/meet-bits';
 import { MyRaceCards } from '@/components/race-week';
@@ -45,6 +46,7 @@ export default function TrainScreen() {
   const mine = myCommitted(state);
   const race = mine.find((r) => r.id === pick) ?? mine.find((r) => !isPast(r)) ?? mine[0];
   const toggle = useToggle(race);
+  const paceOf = usePace(race);
   if (!race) return <NoRace title="Train"><Extras empty /></NoRace>;
   const chooser = mine.length > 1 && <Chips items={mine.map((r) => [r.id, r.label] as const)} value={race.id} onChange={setPick} />;
   if (isPast(race))
@@ -110,6 +112,7 @@ export default function TrainScreen() {
           <View>
             <T kind="heading">Today: {week.sessions[now].title}</T>
             <T>{week.sessions[now].detail}</T>
+            {!!paceOf(week.sessions[now]) && <T kind="bold" color={c.blue}>{paceOf(week.sessions[now])}</T>}
           </View>
           <View style={s.pair}>
             <Button style={s.flex} title="I did it" onPress={() => toggle(now)} />
@@ -137,7 +140,7 @@ export default function TrainScreen() {
         <View>
           {week.sessions.map((q, i) => (
             <SessionRow
-              key={q.day + q.title} first={!i} session={q} on={done.includes(i)} log={logOf(i)} others={alsoDid(state, race, q)} onLog={() => openWorkout(race.id, start, i)}
+              key={q.day + q.title} first={!i} session={q} pace={i === now ? '' : paceOf(q)} on={done.includes(i)} log={logOf(i)} others={alsoDid(state, race, q)} onLog={() => openWorkout(race.id, start, i)}
               onToggle={() => toggle(i)} onInfo={() => openSession(race, level, start, i)}
             />
           ))}
@@ -164,6 +167,7 @@ export default function TrainScreen() {
 
       <View style={{ gap: 16 }}>
         <T kind="heading">Make it fit you</T>
+        <GoalTimeRow race={race} />
         <GoalPicker race={race} planned={week.sessions.length} />
         <View style={{ gap: 8 }}>
           <T kind="bold">Plan</T>

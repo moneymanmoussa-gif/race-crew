@@ -136,7 +136,8 @@ export type State = {
   level: Level;
   /** Friends may nudge me */
   nudgeable: boolean;
-  mine: Record<string, { stage: Stage; level: Level; goal: number | null; bib: string }>;
+  /** `aim` is the finish time I want, in seconds. Only I see it. */
+  mine: Record<string, { stage: Stage; level: Level; goal: number | null; bib: string; aim?: number | null }>;
   /** Ticked session numbers, keyed by race id and the Monday of that week */
   done: Record<string, number[]>;
   /** How my sessions went, by race|week|session */

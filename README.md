@@ -22,5 +22,6 @@ An iPhone app for groups who commit to races together. Built with Expo (React Na
 
 - Gear picks and race tips: `src/lib/gear.ts`, with sources in `docs/gear-sources.md`
 - Medal ranks: `src/lib/medals.ts`, with sources in `docs/medal-standards.md`
+- Goal times and training paces: `src/lib/pace.ts`, with sources in `docs/pace-sources.md`
 
 See `docs/app-store-checklist.md` for what is left before launch.
