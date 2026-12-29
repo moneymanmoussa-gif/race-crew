@@ -72,7 +72,7 @@ export const findPerson = (s: State, id?: string) => allPeople(s).find((p) => p.
 /** "Maya", "Maya and Theo", "Maya, Theo and 2 more" */
 export const listNames = (n: string[]) =>
   n.length > 3 ? `${n.slice(0, 2).join(', ')} and ${n.length - 2} more` : n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n.at(-1)}` : (n[0] ?? '');
-export const firstName = (p: Person) => (p.id === ME ? 'You' : p.name.split(' ')[0]);
+export const firstName = (p: Pick<Person, 'id' | 'name'>) => (p.id === ME ? 'You' : p.name.split(' ')[0]);
 
 export type Member = { person: Person; stage: Stage };
 /** Everyone on a race: you, then your friends, then the most committed. */

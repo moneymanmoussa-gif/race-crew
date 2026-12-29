@@ -128,7 +128,7 @@ export function MedalRow({ medal, all, first, onPress }: { medal: MedalType; all
 }
 
 /** What someone races in, from their gear picks. */
-export function GearUsed({ person }: { person: Person }) {
+export function GearUsed({ person }: { person: Pick<Person, 'id' | 'name' | 'gear'> }) {
   const gear = Object.entries(person.gear).flatMap(([key, item]) => {
     const [type, slot] = key.split('|') as [RaceType, string];
     return TYPES[type] ? [{ key, item, about: `${TYPES[type].name}: ${slotName(type, slot)}` }] : [];

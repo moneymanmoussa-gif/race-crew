@@ -14,9 +14,12 @@ import type { Medal, Person, Rank } from '@/lib/types';
 
 const light = {
   bg: '#ffffff', soft: '#edf1ff', ink: '#0b1333', dim: '#4b5578', rule: '#d5dcf3', blue: '#1f4fe0', red: '#d92b0b', line: '#0b1333',
+  // Two people side by side in a chart. Checked for color blindness on both backgrounds.
+  me: '#d92b0b', them: '#1f4fe0',
 };
 const dark: typeof light = {
   bg: '#0d1440', soft: '#18225c', ink: '#f0f3ff', dim: '#b3bde6', rule: '#2b3878', blue: '#8ea8ff', red: '#ff6a4a', line: '#dfe6ff',
+  me: '#ea5a38', them: '#6f8af5',
 };
 /** Colours that stay the same in light and dark: bibs, buttons and the blue header. */
 export const FIXED = { ink: '#0b1333', white: '#ffffff', blue: '#1f4fe0', red: '#d92b0b', onBlue: '#dbe4ff' };

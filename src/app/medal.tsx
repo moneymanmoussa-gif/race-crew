@@ -95,7 +95,7 @@ export default function MedalForm() {
           <Chips items={FIELDS} value={division} onChange={choose} />
           <T kind="small">
             {cuts ? `Silver is ${clock(cuts[0])} or faster, gold ${clock(cuts[1])} and elite ${clock(cuts[2])}.` : 'Without a comparison you get a finisher medal.'}
-            {type === 'hyrox' ? ' These are for racing Open on your own, so pick Don’t compare for doubles, relay or Pro.' : ''} Only you see this choice.
+            {type === 'hyrox' ? ' These are for racing Open on your own, so pick Don’t compare for doubles, relay or Pro.' : ''} {state.comparable ? 'People who compare with you see this choice.' : 'Only you see this choice.'}
           </T>
         </View>
       ) : <T kind="small">Courses differ too much to compare times here. 3 finishes make silver, and 10 checked finishes make gold.</T>}

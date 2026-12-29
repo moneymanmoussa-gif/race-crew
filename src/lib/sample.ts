@@ -1,7 +1,8 @@
 import { iso, monday, parse } from './dates';
+import { best, profileRank, rankFor, STANDARDS } from './medals';
 import { planWeek } from './plan';
 import { RACES } from './races';
-import { EMPTY, type Act, type Challenge, type Extra, type ExtraKind, type Level, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
+import { EMPTY, type Act, type Athlete, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
 
 // Made-up people for the demo, which is what runs when no server is set up. The real app never shows them.
 
@@ -156,3 +157,50 @@ export const demoState = (): State => ({
   }),
   posts: POSTS.map(({ hours, ...p }) => ({ ...p, at: ago(hours).toISOString() })),
 });
+
+/** Made-up people who are not friends and let others compare. `pace` is their easy pace in seconds a km. */
+type Open = { id: string; name: string; home: string; field: 'm' | 'w'; race: string; level: Level; pace: number; medals: Medal[] };
+const OPEN: Open[] = [
+  { id: 'kofi', name: 'Kofi A.', home: 'Boulder', field: 'm', race: 'ma-bos', level: 2, pace: 268, medals: [medal('marathon', 'Chicago Marathon', '2026-10-11', 8954, 4), medal('half', 'Houston Half Marathon', '2026-01-11', 4180, 4)] },
+  { id: 'ingrid', name: 'Ingrid L.', home: 'Portland', field: 'w', race: 'ma-bos', level: 2, pace: 292, medals: [medal('marathon', 'California International Marathon', '2026-12-06', 10102, 4), medal('half', 'Portland Half', '2026-06-07', 4890, 4)] },
+  { id: 'mateo', name: 'Mateo F.', home: 'Tucson', field: 'm', race: 'tr-tex', level: 2, pace: 285, medals: [medal('full', 'Ironman Arizona', '2026-11-22', 32310, 4), medal('mid', 'Ironman 70.3 Oceanside', '2026-03-28', 15620, 4), medal('marathon', 'Tucson Marathon', '2025-12-14', 11020, 3)] },
+  { id: 'yuna', name: 'Yuna P.', home: 'San Jose', field: 'w', race: 'hx-phx', level: 2, pace: 300, medals: [medal('hyrox', 'HYROX Los Angeles', '2026-12-05', 4010, 4), medal('half', 'San Jose Half', '2026-10-04', 5860, 2)] },
+  { id: 'dre', name: 'Dre W.', home: 'Dallas', field: 'm', race: 'hx-phx', level: 2, pace: 310, medals: [medal('hyrox', 'HYROX Dallas', '2026-11-14', 3905, 3), ...Array.from({ length: 6 }, (_, i) => ({ ...medal('obstacle', `Mud Run ${i + 1}`, `2026-0${3 + i}-08`, null, 1), verified: true }))] },
+  { id: 'elena', name: 'Elena V.', home: 'Denver', field: 'w', race: 'ma-chi', level: 1, pace: 372, medals: [medal('marathon', 'Marine Corps Marathon', '2026-10-25', 14250, 2), medal('half', 'Colfax Half', '2026-05-16', 7020, 2)] },
+  { id: 'ravi', name: 'Ravi N.', home: 'Austin', field: 'm', race: 'ma-chi', level: 1, pace: 365, medals: [medal('marathon', 'Austin Marathon', '2026-02-15', 13990, 2), medal('hyrox', 'HYROX Houston', '2026-10-31', 5180, 2)] },
+  { id: 'joy', name: 'Joy K.', home: 'Chicago', field: 'w', race: 'ma-chi', level: 1, pace: 385, medals: [medal('marathon', 'Chicago Marathon', '2026-10-11', 14395, 2)] },
+  { id: 'wren', name: 'Wren H.', home: 'Flagstaff', field: 'w', race: 'ul-wes', level: 2, pace: 380, medals: Array.from({ length: 11 }, (_, i) => ({ ...medal('ultra', `Mountain Ultra ${i + 1}`, `20${26 - Math.floor(i / 3)}-0${1 + (i % 9)}-10`, null, 1), verified: true })) },
+];
+const DEMO_OPEN = ['theo', 'ben'];
+
+/** The same rules as the athletes function on the server. */
+export function demoAthletes(type: RaceType, field: Division, secs: number | null): { top: Listed[]; near: Listed[] } {
+  const men = (m: Medal) => (rankFor(m.type, 'm', m.secs) === m.rank ? 'm' : 'w');
+  const all = [...OPEN.map((p) => ({ ...p, friend: false })), ...PEOPLE.filter((p) => DEMO_OPEN.includes(p.id))].flatMap((p): Listed[] => {
+    const of = p.medals.filter((m) => m.type === type), top = STANDARDS[type] ? best(type, p.medals) : of[0];
+    if (!top) return [];
+    return [{ id: p.id, name: p.name, home: p.home, friend: p.friend, field: 'field' in p ? p.field : men(top), race: top.name, date: top.date, secs: top.secs, rank: top.rank, verified: top.verified, finishes: of.filter((m) => m.verified).length }];
+  }).filter((x) => !field || x.field === field);
+  if (!STANDARDS[type]) return { top: all.filter((x) => x.finishes).sort((a, b) => b.finishes - a.finishes), near: [] };
+  all.sort((a, b) => a.secs! - b.secs!);
+  return { top: all.filter((x) => x.verified && x.rank > 2), near: secs ? all.filter((x) => x.secs! <= secs && x.secs! >= secs * 0.85).reverse().slice(0, 10) : [] };
+}
+
+/** Eight earlier weeks for someone in the demo: mostly on plan, with runs logged a little over or under it. */
+export function demoAthlete(id: string): Athlete {
+  const pal = PEOPLE.find((p) => p.id === id && p.friend), open = OPEN.find((p) => p.id === id);
+  const p = pal ?? open;
+  if (!p) throw new Error('athlete_gone');
+  const race = RACES.find((r) => r.id === (open?.race ?? pal!.races[0].race))!, level = open?.level ?? (profileRank(p.medals) > 2 ? 2 : pal!.races[0].level);
+  const sessions = Array.from({ length: 8 }, (_, w) => {
+    const at = parse(monday());
+    at.setDate(at.getDate() - (8 - w) * 7);
+    const week = iso(at), plan = planWeek(race, level, at).sessions;
+    return plan.flatMap((q, i): Athlete['sessions'] => {
+      if ((w * 5 + i * 3 + id.length) % 11 === 0) return [];
+      const meters = q.miles && (w + i) % 4 ? Math.round(q.miles * 1609.344 * (0.96 + ((w * 3 + i) % 9) / 100)) : null;
+      return [{ week, kind: null, meters, secs: meters && Math.round((meters / 1000) * (open?.pace ?? 380)), race: race.id, level, session: i }];
+    });
+  }).flat();
+  return { id, name: p.name, home: p.home, friend: !!pal, main: race.id, gear: pal?.gear ?? {}, medals: p.medals, sessions, extras: [] };
+}

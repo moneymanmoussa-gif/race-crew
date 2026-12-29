@@ -3,7 +3,7 @@ import type { Act, Challenge, Division, Entry, Extra, Level, Medal, Meet, Nudge,
 
 /** What the server's snapshot function returns. */
 export type Snapshot = {
-  me: { name: string; home: string; level: Level; nudges: boolean; main?: string | null; clubs?: string[]; wins: number; code: string; reviewer: boolean } | null;
+  me: { name: string; home: string; level: Level; nudges: boolean; compare: boolean; main?: string | null; clubs?: string[]; wins: number; code: string; reviewer: boolean } | null;
   to_check: number;
   private: { entries?: Record<string, { bib?: string; aim?: number }>; gear?: Record<string, boolean>; extraGear?: Record<string, string[]>; division?: Division } | null;
   entries: Entry[];
@@ -52,6 +52,7 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     home: x.me?.home ?? s.home,
     level: x.me?.level ?? s.level,
     nudgeable: x.me?.nudges ?? s.nudgeable,
+    comparable: x.me?.compare ?? false,
     main: x.me?.main ?? null,
     clubs: x.me?.clubs ?? [],
     mine,

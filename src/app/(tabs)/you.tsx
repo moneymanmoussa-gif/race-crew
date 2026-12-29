@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Wins } from '@/components/challenge-bits';
+import { CompareSwitch, openAthletes } from '@/components/compare-bits';
 import { TheirClubs } from '@/components/club-bits';
 import { shareCode } from '@/components/friend-bits';
 import { Cabinet, GearUsed } from '@/components/medals';
@@ -47,6 +48,7 @@ export default function YouScreen() {
       <View>
         <Row first title="My progress" sub="Your weeks and best times" onPress={openProgress} />
         <Row title="My season" sub={main ? `Training for ${main.name}` : 'Your races, and the one to train for'} onPress={openSeason} />
+        <Row title="Compare" sub="With friends, people just ahead of you and top athletes" onPress={() => openAthletes()} />
       </View>
       <View>
         <T kind="heading">My races</T>
@@ -69,6 +71,7 @@ export default function YouScreen() {
         <T kind="bold" style={{ fontSize: 15 }}>Friends can nudge me to train</T>
         <Chips items={[['yes', 'Yes'], ['no', 'No']] as const} value={state.nudgeable ? 'yes' : 'no'} onChange={(v) => { setNudgeable(v === 'yes'); }} />
       </View>
+      <CompareSwitch />
       <T kind="small">Only friends see you on the map. People on your races see your name in the race crew.</T>
       {!!state.blocked.length && (
         <View>

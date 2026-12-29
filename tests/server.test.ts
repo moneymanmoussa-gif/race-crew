@@ -9,6 +9,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { seedSql } from '../scripts/build-seed';
 import { monday } from '../src/lib/dates';
 import { RACES } from '../src/lib/races';
+import { STANDARDS } from '../src/lib/medals';
 import { myScore, standings, status } from '../src/lib/challenge';
 import { committed, headcount, ME, progress } from '../src/lib/select';
 import { applySnapshot, cheerKey, privatePart } from '../src/lib/snapshot';
@@ -796,4 +797,104 @@ test('a private race goes with its host, or stays for whoever is on it', async (
   const s = await snap(pal), ids = s.races.map((r: any) => r.id);
   assert.ok(ids.includes(one) && !ids.includes(two)); assert.deepEqual(s.race_asks, []);
   assert.equal((await db.query('select 1 from app.races where id = $1', [two])).rows.length, 0);
+});
+
+test('comparing: only people who switched it on, and nothing faster than was checked', async () => {
+  const [me, fast, near, shy, liar] = [await person('Me'), await person('Fast'), await person('Near'), await person('Shy'), await person('Liar')];
+  const run = async (u: string, secs: number, rank: number, field: string, race: string | null = null, type = 'marathon') => {
+    const id = randomUUID();
+    await go(u, 'save_private', { p_data: { division: field } });
+    await go(u, 'save_medal', { p_id: id, p_race: race, p_type: type, p_name: 'City Marathon', p_on: '2026-05-01', p_secs: secs, p_rank: rank, p_shown: true });
+    return id;
+  };
+  const checked = async (id: string, field: string | null, rank: number) => {
+    await db.query(`insert into app.claims (medal_id, link, full_name, born, bib, field, state) values ($1, $2, 'A B', '1990-01-01', '7', $3, 1)`, [id, `https://x.com/${id}`, field]);
+    await db.query('update app.medals set rank = $2 where id = $1', [id, rank]);
+  };
+  await checked(await run(fast, 9900, 4, 'm'), 'm', 4);
+  await run(near, 14000, 2, 'w');
+  await checked(await run(shy, 9800, 4, 'm'), 'm', 4);
+  await run(liar, 7500, 4, 'm');
+  for (const u of [fast, near, liar]) await go(u, 'set_compare', { p_on: true });
+  const list = (over: object = {}) => go(me, 'athletes', { p_type: 'marathon', p_field: null, p_secs: 15000, ...over });
+  const who = (l: any[]) => l.map((x) => x.name);
+  let l = await list();
+  assert.deepEqual(who(l.top), ['Fast']);
+  assert.deepEqual(who(l.near), ['Near'], 'someone far ahead is not just ahead');
+  assert.deepEqual(who((await list({ p_secs: 11000 })).near), ['Fast']);
+  assert.ok(!JSON.stringify(l).includes('Liar'), 'a gold time nobody checked is not listed');
+  assert.ok(!JSON.stringify(l).includes('Shy'), 'nor is someone who did not switch it on');
+  assert.deepEqual(who((await list({ p_field: 'w' })).near), ['Near']);
+  assert.deepEqual(who((await list({ p_field: 'w' })).top), []);
+  assert.deepEqual(who((await list({ p_secs: null })).near), []);
+  // Leaving the choice empty does not get a fast time in
+  await run(liar, 7500, 1, '');
+  assert.ok(!JSON.stringify(await list()).includes('Liar'));
+  assert.deepEqual((await go(me, 'athlete', { p_user: liar, p_week: WEEK })).medals, []);
+  await assert.rejects(go(me, 'athlete', { p_user: shy, p_week: WEEK }), /athlete_gone/);
+  assert.equal((await snap(fast)).me.compare, true);
+  assert.equal((await snap(shy)).me.compare, false);
+  await go(me, 'set_block', { p_user: fast, p_on: true });
+  assert.ok(!JSON.stringify(await list()).includes('Fast'), 'blocking works here too');
+  await assert.rejects(go(me, 'athlete', { p_user: fast, p_week: WEEK }), /athlete_gone/);
+  await assert.rejects(go(fast, 'athlete', { p_user: me, p_week: WEEK }), /athlete_gone/);
+  await go(near, 'set_compare', { p_on: false });
+  await assert.rejects(go(me, 'athlete', { p_user: near, p_week: WEEK }), /athlete_gone/, 'switching it off works at once');
+  await assert.rejects(go(null, 'athletes', { p_type: 'marathon', p_field: null, p_secs: null }), /permission denied/);
+  await assert.rejects(go(null, 'athlete', { p_user: near, p_week: WEEK }), /permission denied/);
+});
+
+test('comparing: gold times are the ones in the app', async () => {
+  for (const [type, cuts] of Object.entries(STANDARDS)) for (const field of ['m', 'w'] as const)
+    assert.equal((await db.query<any>('select app.gold_time($1, $2) as t', [type, field])).rows[0].t, cuts[field][1], `${type} ${field}`);
+  for (const type of ['obstacle', 'ultra']) assert.equal((await db.query<any>('select app.gold_time($1, $2) as t', [type, 'm'])).rows[0].t, null);
+});
+
+test('comparing: ultras go by checked finishes', async () => {
+  const [me, a, b] = [await person('Me'), await person('Ada'), await person('Bo')];
+  const finish = async (u: string, n: number, ok: number) => {
+    for (let i = 0; i < n; i++) {
+      const id = randomUUID();
+      await go(u, 'save_medal', { p_id: id, p_race: null, p_type: 'ultra', p_name: `Ultra ${i}`, p_on: '2026-05-01', p_secs: null, p_rank: 1, p_shown: true });
+      if (i < ok) await db.query(`insert into app.claims (medal_id, link, full_name, born, bib, state) values ($1, $2, 'A B', '1990-01-01', '7', 1)`, [id, `https://x.com/${id}`]);
+    }
+    await go(u, 'set_compare', { p_on: true });
+  };
+  await finish(a, 3, 1); await finish(b, 3, 3);
+  const l = await go(me, 'athletes', { p_type: 'ultra', p_field: null, p_secs: null });
+  assert.deepEqual(l.top.map((x: any) => [x.name, x.finishes]), [['Bo', 3], ['Ada', 1]]);
+  assert.deepEqual(l.near, []);
+});
+
+test('comparing: a stranger sees full weeks that are over, never notes, feelings or private races', async () => {
+  const [me, pro, pal] = [await person('Me'), await person('Pro'), await person('Pal')];
+  const back = (weeks: number) => { const d = new Date(`${WEEK}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - weeks * 7); return d.toISOString().slice(0, 10); };
+  await befriend(pro, pal);
+  await join(pro, 'ma-chi', 2);
+  const hidden = `added-${randomUUID()}`;
+  await go(pro, 'add_race', { p_id: hidden, p_type: 'half', p_name: 'Hidden Canyon Half', p_city: 'Denver', p_start: `${new Date().getFullYear() + 1}-06-05`, p_lat: 38, p_lon: -109, p_private: true, p_note: null, p_to: [] });
+  await join(pro, hidden, 1);
+  const add = (race: string, week: string, n: number) => db.query(`insert into app.checkins (user_id, race_id, week, session, meters, secs, feel, note, kind) values ($1, $2, $3, $4, 16000, 5400, 3, 'Secret note', 'run')`, [pro, race, week, n]);
+  await add('ma-chi', WEEK, 0); await add('ma-chi', back(1), 1); await add('ma-chi', back(8), 2); await add('ma-chi', back(9), 0);
+  await add(hidden, back(2), 0);
+  await db.query(`insert into app.extras (id, user_id, kind, day, meters, secs, feel, note) values ($1, $2, 'ride', $3, 40000, 5000, 2, 'Secret ride')`, [randomUUID(), pro, back(1)]);
+  await db.query(`insert into app.extras (id, user_id, kind, day, meters, secs) values ($1, $2, 'swim', $3, 1000, 1500)`, [randomUUID(), pro, WEEK]);
+  await db.query(`insert into app.medals (id, user_id, race_id, type, name, raced_on, rank, goal) values ($1, $2, $3, 'half', 'Hidden Canyon Half', '2026-05-01', 1, 1)`, [randomUUID(), pro, hidden]);
+  await assert.rejects(go(me, 'athlete', { p_user: pro, p_week: WEEK }), /athlete_gone/);
+  const friendly = await go(pal, 'athlete', { p_user: pro, p_week: WEEK });
+  assert.equal(friendly.friend, true, 'a friend can compare without it');
+  await go(pro, 'set_compare', { p_on: true });
+  for (const x of [friendly, await go(me, 'athlete', { p_user: pro, p_week: WEEK })]) {
+    assert.deepEqual(x.sessions.map((c: any) => [c.week, c.race ?? null]), [[back(8), 'ma-chi'], [back(2), null], [back(1), 'ma-chi']], 'eight full weeks, and not this one');
+    assert.equal(x.sessions[1].kind, 'run');
+    assert.equal(x.main, 'ma-chi', 'the race they train for most');
+    assert.deepEqual(x.extras.map((e: any) => [e.week, e.kind]), [[back(1), 'ride']]);
+    assert.doesNotMatch(JSON.stringify(x), /Secret|Hidden|feel|note/);
+    assert.ok(!JSON.stringify(x).includes(hidden));
+  }
+  await go(pro, 'set_main', { p_race: hidden });
+  assert.equal((await go(me, 'athlete', { p_user: pro, p_week: WEEK })).main, null, 'a private race is not given away, or replaced by another');
+  const ahead = new Date(`${WEEK}T12:00:00Z`); ahead.setUTCDate(ahead.getUTCDate() + 7);
+  const peek = await go(me, 'athlete', { p_user: pro, p_week: ahead.toISOString().slice(0, 10) }).catch((e: Error) => e.message);
+  assert.ok(typeof peek === 'string' || !peek.sessions.some((c: any) => c.week >= WEEK), 'asking for next week does not show this one');
 });

@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { Wins } from '@/components/challenge-bits';
+import { openCompare } from '@/components/compare-bits';
 import { TheirClubs } from '@/components/club-bits';
 import { FriendButton, WeekRow } from '@/components/friend-bits';
 import { Cabinet, GearUsed } from '@/components/medals';
@@ -54,6 +55,7 @@ export default function PersonSheet() {
       {person.friend && next && !together && <Button title={`Send my ${next.label} plan`} onPress={() => router.push({ pathname: '/send-plan', params: { race: next.id, to: person.id } })} />}
       {!!both.length && <T>You’re both on {both.join(' and ')}.</T>}
       <Cabinet person={person} />
+      {person.friend && <Button quiet title={`Compare with ${firstName(person)}`} onPress={() => openCompare(person.id)} />}
       <Wins person={person} />
       {person.id === ME && <WeekRow first person={person} week={weekOf(state, person)} hit={hitGoal(state, person)} />}
       {person.friend && !!main && (

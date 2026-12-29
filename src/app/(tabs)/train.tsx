@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { openPerson, WeekRow } from '@/components/friend-bits';
 import { GoalTimeRow, usePace } from '@/components/goal-bits';
 import { NoRace } from '@/components/no-race';
+import { openAthletes } from '@/components/compare-bits';
 import { openPlans, ReadyCard } from '@/components/plan-bits';
 import { TodaysMeets } from '@/components/meet-bits';
 import { MyRaceCards } from '@/components/race-week';
@@ -196,6 +197,7 @@ export default function TrainScreen() {
           {level === 2 && <T kind="small">For people who already train most days of the week. If that isn’t you yet, start with Intermediate.</T>}
         </View>
         <Row first title="Plans from other coaches" sub={`Public ${TYPES[race.type].name} plans, with links`} onPress={() => openPlans(race.type)} />
+        <Row title="See how faster people train" sub="Put your week next to theirs" onPress={() => openAthletes(race.type)} />
         <View style={{ gap: 8 }}>
           <T kind="bold">Remind me on training days</T>
           <Chips items={HOURS} value={state.remind === null ? '' : (String(state.remind) as '7')} onChange={(h) => { setRemind(h ? Number(h) : null); }} />

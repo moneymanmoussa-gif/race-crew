@@ -121,7 +121,7 @@ export type Medal = {
   /** The race in the app, on my own medals */
   race?: string | null;
 };
-/** Whose times to compare mine with. Never shown to anyone else. */
+/** Whose times to compare mine with. Others only learn it when I let them compare with me. */
 export type Division = '' | 'm' | 'w';
 
 /** Something a friend did. `item` is race|id|stage, done|race|week|session, gear|type|slot|item or medal|type|rank|name, extra|id|kind or win|id|measure|score or club|id. */
@@ -152,6 +152,8 @@ export type State = {
   level: Level;
   /** Friends may nudge me */
   nudgeable: boolean;
+  /** People who are not my friends may compare with me */
+  comparable: boolean;
   /** The race I train for first. Null lets the app pick. */
   main: string | null;
   /** The run clubs I run with, by id, the newest first. Friends see them. */
@@ -215,6 +217,21 @@ export type State = {
   startHidden: boolean;
 };
 
+/** Someone in a list of people to compare with, with their best race of that kind. */
+export type Listed = {
+  id: string; name: string; home: string; friend: boolean; field: Division | null;
+  race: string; date: string; secs: number | null; rank: Rank; verified: boolean;
+  /** Checked finishes, which is what counts for obstacle races and ultras */
+  finishes: number;
+};
+/** One person's medals and their last eight full weeks. A session for a race I may not see only has its kind. */
+export type Athlete = {
+  id: string; name: string; home: string; friend: boolean; main: string | null;
+  gear: Person['gear']; medals: Medal[];
+  sessions: { week: string; kind: ExtraKind | null; meters: number | null; secs: number | null; race?: string; level?: Level; session?: number }[];
+  extras: { week: string; kind: ExtraKind; meters: number | null; secs: number | null }[];
+};
+
 /** Someone's result to compare with the official one. Reviewers only. */
 export type Claim = {
   medal: string; sent: string; person: string; name: string; age: number; bib: string; link: string; field: Division | null;
@@ -229,6 +246,7 @@ export const EMPTY: State = {
   home: 'Denver',
   level: 0,
   nudgeable: true,
+  comparable: false,
   main: null,
   clubs: [],
   mine: {},

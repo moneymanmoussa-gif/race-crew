@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { BARE, CITIES, CITY_NAMES } from '../src/lib/cities';
-import { daysTo, isPast, monday, toGo } from '../src/lib/dates';
+import { byWeek, lines, mark, myPieces, sharedTypes, standsOut, theirPieces, timeGap, weeksOf, type Piece } from '../src/lib/compare';
+import { daysTo, isPast, iso, monday, parse, toGo } from '../src/lib/dates';
 import { CONDITIONS } from '../src/lib/conditions';
 import { COURSES, raceFacts } from '../src/lib/facts';
 import { GEAR, TIPS } from '../src/lib/gear';
@@ -22,7 +23,7 @@ import { privatePart } from '../src/lib/snapshot';
 import { keySessions, planWeek, readyFor, sessionDate, weekTotal, wholePlan } from '../src/lib/plan';
 import { RACES } from '../src/lib/races';
 import { raceAsks, toInvite, whoSees } from '../src/lib/private';
-import { demoState } from '../src/lib/sample';
+import { demoAthlete, demoAthletes, demoState } from '../src/lib/sample';
 import { article, best, canCheck, clock, hangs, isResultLink, profileRank, readDate, typeDate, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
 import { canShareRace, drawing, medalWords, raceWords, weekWords } from '../src/lib/share';
 import { startSteps } from '../src/lib/start';
@@ -35,7 +36,7 @@ import { mainRace } from '../src/lib/select';
 import { endOf, invites, isOver, MEASURES, myChallenges, myScore, nextMonday, scoreText, standings, status } from '../src/lib/challenge';
 import { describe, fivesLine, NUDGES, nudgeWorked, planMessage } from '../src/lib/social';
 import { goingLine, hour, meetAsks, meetWaiting, myMeets, newComment, newComments, when } from '../src/lib/together';
-import { EMPTY, TYPES, type Act, type Challenge, type Medal, type Meet, type Race, type RaceType, type State } from '../src/lib/types';
+import { EMPTY, TYPES, type Act, type Athlete, type Challenge, type Medal, type Meet, type Race, type RaceType, type State } from '../src/lib/types';
 
 const NOW = new Date(2026, 11, 25, 15, 30);
 const race = (o: Partial<Race> = {}): Race => ({ ...RACES[0], start: '2027-01-10', end: '', ...o });
@@ -923,4 +924,62 @@ test('a race someone added in my city is close to home', () => {
   const race = { ...RACES[0], id: 'added-1', city: 'Denver', lat: 39.74 + 0.4, lon: -104.99 + 0.4 };
   assert.equal(fromHome('Denver', race, 'mi'), 'Close to Denver');
   assert.match(fromHome('Boulder, CO', race, 'mi'), /^About 25 miles from Boulder/);
+});
+
+const back = (n: number) => { const d = parse(monday()); d.setDate(d.getDate() - n * 7); return iso(d); };
+test('comparing: only full weeks count, and averages start with the first active one', () => {
+  const s: State = { ...EMPTY, mine: { 'ma-chi': { stage: 1, level: 0, goal: null, bib: '' } }, done: { [`ma-chi|${monday()}`]: [0], [`ma-chi|${back(1)}`]: [0, 1], [`ma-chi|${back(4)}`]: [0], [`ma-chi|${back(9)}`]: [0, 1, 2] },
+    logs: { [`ma-chi|${back(1)}|0`]: { meters: 10000, secs: 3600, feel: null, note: null } },
+    extras: [{ id: 'x', kind: 'ride', day: back(2), log: { meters: 30000, secs: 4000, feel: null, note: null } }, { id: 'y', kind: 'swim', day: monday(), log: { meters: 1000, secs: 1200, feel: null, note: null } }] };
+  const mine = myPieces(s);
+  assert.deepEqual(mine.map((p) => p.week), [back(1), back(1), back(2), back(4)], 'not this week, and not nine weeks ago');
+  assert.equal(weeksOf(mine), 4);
+  assert.equal(weeksOf([]), 0);
+  const [ran, ticked] = [mine.find((p) => p.meters === 10000)!, mine.find((p) => p.week === back(4))!];
+  assert.equal(ran.about, false); assert.equal(ran.secs, 3600);
+  assert.equal(ticked.about, true); assert.ok(ticked.meters > 0 && ticked.secs > 0, 'a tick counts as planned');
+});
+test('comparing: a session for a race I cannot see still counts, without saying which', () => {
+  const a: Athlete = { id: 'a', name: 'Ben', home: 'Boston', friend: false, main: null, gear: {}, medals: [], extras: [],
+    sessions: [{ week: back(1), kind: 'run', meters: 5000, secs: 1500 }, { week: back(1), kind: null, meters: null, secs: null }, { week: back(1), kind: 'run', meters: null, secs: null, race: 'nowhere', level: 0, session: 1 }] };
+  const list = theirPieces(EMPTY, a);
+  assert.deepEqual(list.map((p) => [p.title, p.kind]).sort(), [['Run', 'run'], ['Run', 'run'], ['Workout', 'gym']]);
+});
+test('comparing: side by side lines and what stands out', () => {
+  const run = (week: string, miles: number, min: number): Piece => ({ week, title: 'Easy run', kind: 'run', meters: miles * 1609.344, secs: min * 60, about: false });
+  const mine = [run(back(1), 10, 100), run(back(2), 10, 100)], theirs = [run(back(1), 20, 160), run(back(1), 12, 100), run(back(2), 32, 260)];
+  const all = lines(mine, theirs, 'mi');
+  assert.deepEqual(all.map((l) => l.key), ['count', 'time', 'run', 'long']);
+  const say = Object.fromEntries(all.map((l) => [l.key, [l.say(l.mine), l.say(l.theirs)]]));
+  assert.deepEqual(say, { count: ['1', '1.5'], time: ['1 h 40 min', '4 h 20 min'], run: ['10 miles', '32 miles'], long: ['10 miles', '32 miles'] });
+  assert.equal(standsOut(all, 'Ben', 'mi'), 'The biggest difference: Ben runs 22 miles more than you a week.');
+  assert.match(standsOut(lines(mine, theirs, 'km'), 'Ben', 'km'), /35 km more/);
+  assert.equal(standsOut(lines(theirs, mine, 'mi'), 'Ben', 'mi'), 'You train about as much as Ben, or more.');
+  assert.equal(standsOut(lines([], theirs, 'mi'), 'Ben', 'mi'), '');
+  assert.equal(lines([], [], 'mi').length, 0);
+});
+test('comparing: race times and who to measure against', () => {
+  assert.equal(timeGap('marathon', 14400, 12706, 'Ben', 'mi'), 'Ben is 28:14 faster. That’s 1:05 a mile.');
+  assert.equal(timeGap('marathon', 14886, 14250, 'Elena', 'mi'), 'Elena is 10:36 faster. That’s 24 sec a mile.');
+  assert.equal(timeGap('hyrox', 4000, 4100, 'Ben', 'mi'), 'You’re 1:40 faster.');
+  assert.equal(timeGap('full', 45000, 38000, 'Ben', 'mi'), 'Ben is 1:56:40 faster.');
+  assert.equal(timeGap('half', 6000, 6000, 'Ben', 'km'), 'You and Ben have the same time.');
+  const medals = [{ id: 'm', type: 'marathon' as const, name: 'x', date: '2026-01-01', secs: 15000, rank: 2 as const, shown: true, verified: false }];
+  const aim = (n: number | null): State => ({ ...EMPTY, medals, mine: { 'ma-chi': { stage: 1, level: 0, goal: null, bib: '', aim: n } } });
+  assert.deepEqual(mark(aim(14400), 'marathon'), { secs: 14400, goal: true });
+  assert.deepEqual(mark(aim(16000), 'marathon'), { secs: 15000, goal: false }, 'a goal slower than my best is not a goal to look up to');
+  assert.deepEqual(mark(aim(null), 'marathon'), { secs: 15000, goal: false });
+  assert.equal(mark(aim(14400), 'half'), null);
+});
+test('comparing: the demo has people for every kind of race and follows the same rules', () => {
+  for (const type of Object.keys(TYPES) as RaceType[]) {
+    const { top, near } = demoAthletes(type, '', 1e6);
+    assert.ok(top.length, type);
+    for (const x of [...top, ...near]) assert.ok(demoAthlete(x.id).sessions.length > 8, x.id);
+  }
+  assert.ok(demoAthletes('marathon', 'w', 14400).near.every((x) => x.field === 'w' && x.secs! <= 14400));
+  assert.throws(() => demoAthlete('priya'), /athlete_gone/);
+  assert.deepEqual(sharedTypes(EMPTY, demoAthlete('ben').medals), ['marathon', 'half', 'full']);
+  const weeks = byWeek(theirPieces(demoState(), demoAthlete('kofi')));
+  assert.equal(weeks.length, 8); assert.equal(weeks[0].week, back(1), 'the newest first');
 });

@@ -67,6 +67,8 @@ function Root() {
           <Stack.Screen name="race-week" options={{ presentation: 'modal' }} />
           <Stack.Screen name="goal-time" options={{ presentation: 'modal' }} />
           <Stack.Screen name="progress" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="athletes" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="compare/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="season" options={{ presentation: 'modal' }} />
           <Stack.Screen name="share" options={{ presentation: 'modal' }} />
           <Stack.Screen name="start" options={{ presentation: 'modal' }} />

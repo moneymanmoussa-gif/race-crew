@@ -172,6 +172,7 @@ function useStoreValue() {
       setClub: (club: string, on: boolean) =>
         act((s) => log({ ...s, clubs: on ? [club, ...s.clubs.filter((x) => x !== club)] : s.clubs.filter((x) => x !== club) }, `club|${club}`, on ? `club|${club}` : undefined), () => rpc('set_club', { p_club: club, p_on: on }), true),
       setNudgeable: (on: boolean) => act((s) => ({ ...s, nudgeable: on }), () => rpc('set_nudges', { p_on: on })),
+      setComparable: (on: boolean) => act((s) => ({ ...s, comparable: on }), () => rpc('set_compare', { p_on: on })),
       nudge: (to: string, race: string, note: number) =>
         act((s) => ({ ...s, nudged: [{ to, race, at: new Date().toISOString(), did: null }, ...s.nudged.filter((n) => n.to !== to)] }), () => rpc('send_nudge', { p_to: to, p_race: race, p_note: note })),
       /** One message per friend per race. Sending another replaces it. */
