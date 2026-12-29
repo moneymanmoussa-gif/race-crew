@@ -32,7 +32,6 @@
 - [x] Private races: only people you invite can see them
 - [x] Run `supabase/migrations/0012_private_races.sql` on the live database
 - [ ] Open every link in `src/lib/library.ts` (69 public plans and the sources) and check the weeks and days, see `docs/training-sources.md`
-- [ ] Have a qualified coach review the training plans in `src/lib/sessions.ts`, above all Ironman and ultra
 - [ ] Check run club days and times with the clubs before launch, the ones in `docs/club-sources.md` first
 - [x] Every main screen checked on a small phone and with large text (in a browser, not yet on a real iPhone)
 - [x] Training reminders planned on the phone itself (not yet tried on a real iPhone)
@@ -47,7 +46,7 @@
 ## Check before submitting
 - [ ] Move Supabase to a paid plan. Free projects pause after about a week without use
 - [ ] Confirm every race date with its organizer (start with the list in `docs/race-sources.md`)
-- [ ] Have a coach review the training plans in `src/lib/plan.ts`, the session guides in `src/lib/guide.ts`, the exercises in `src/lib/moves.ts` and the goal-time paces in `src/lib/pace.ts` (`docs/pace-sources.md`)
+- [ ] Have a coach review the training plans in `src/lib/sessions.ts` (Ironman and ultra above all), the session guides in `src/lib/guide.ts`, the exercises in `src/lib/moves.ts` and the goal-time paces in `src/lib/pace.ts` (`docs/pace-sources.md`)
 - [ ] Make yourself a reviewer (`docs/accounts-setup.md`) and list full name, birth date and result links in the App Store privacy answers
 - [ ] Check the gear picks and race tips (`docs/gear-sources.md`) and the medal times (`docs/medal-standards.md`) against their sources
 - [ ] Use race brands such as HYROX and IRONMAN only to name the events. No logos, and no suggestion of a partnership
