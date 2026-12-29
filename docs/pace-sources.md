@@ -17,7 +17,8 @@ Easy, steady, tempo and speed paces come from the pace someone can hold for a ha
 | Easy run, long run, shakeout | 20 to 35% slower |
 | Steady run | 8 to 15% slower |
 | Tempo run | Up to 3% faster |
-| Speed repeats | 8 to 10% faster, about 5K pace |
+| Speed repeats under 1,000 m | 8 to 10% faster, about 5K pace |
+| Speed repeats of 1,000 m or more | 4 to 6% faster, about 10K pace |
 
 These shares are our own estimates. They were set to agree with common coaching advice, such as [threshold pace being 24 to 30 seconds a mile slower than 5K pace](https://news.vdoto2.com/?p=934). They were not copied from a published table.
 

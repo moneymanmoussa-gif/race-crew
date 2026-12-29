@@ -3,10 +3,11 @@ import { dateRange, parse, timeAgo } from './dates';
 import { GEAR } from './gear';
 import { article, clock, RANKS } from './medals';
 import { planWeek } from './plan';
+import { inUnits } from './sessions';
 import { MEASURES, scoreText } from './challenge';
 import { findPerson, findRace, firstName, levelOn, listNames, ME } from './select';
 import { EXTRAS, felt, headline } from './workout';
-import { LEVELS, TYPES, type Act, type ExtraKind, type Level, type Measure, type Nudged, type Race, type RaceType, type State } from './types';
+import { LEVELS, TYPES, type Act, type ExtraKind, type Level, type Measure, type Nudged, type Race, type RaceType, type State, type Units } from './types';
 
 export const slotName = (type: RaceType, slot: string) => GEAR[type].find((g) => g.slot === slot)?.name ?? 'Gear';
 
@@ -74,11 +75,11 @@ export const fivesLine = (s: State, act: Act) => {
 };
 
 /** This week's plan as a plain message, for friends who do not have the app yet. */
-export function planMessage(race: Race, level: Level, code: string) {
+export function planMessage(race: Race, level: Level, code: string, units: Units) {
   const week = planWeek(race, level);
   return [
     `Train for ${race.name} with me? ${dateRange(race)}, ${race.city}.`,
-    `This week, ${LEVELS[level].toLowerCase()} plan:\n${week.sessions.map((x) => `${x.day}: ${x.title}. ${x.detail}`).join('\n')}`,
+    `This week, ${LEVELS[level].toLowerCase()} plan:\n${week.sessions.map((x) => `${x.day}: ${x.title}. ${inUnits(x.detail, units)}`).join('\n')}`,
     ...(code ? [`My Race Crew friend code is ${code}.`] : []),
   ].join('\n\n');
 }

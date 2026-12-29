@@ -7,6 +7,7 @@ import { Bib, Button, Row, s, Screen, success, T } from '@/components/ui';
 import { dateRange, monday, toGo } from '@/lib/dates';
 import { planWeek } from '@/lib/plan';
 import { findPerson, findRace, firstName } from '@/lib/select';
+import { inUnits } from '@/lib/sessions';
 import { useStore } from '@/lib/store';
 import { LEVELS } from '@/lib/types';
 
@@ -43,7 +44,7 @@ export default function PlanPreview() {
       </View>
       <View>
         <T kind="heading">This week</T>
-        {week.sessions.map((x, i) => <Row key={x.day + x.title} first={!i} title={x.title} sub={`${x.day} · ${x.detail}`} onPress={() => openSession(race, plan.level, monday(), i)} />)}
+        {week.sessions.map((x, i) => <Row key={x.day + x.title} first={!i} title={x.title} sub={`${x.day} · ${inUnits(x.detail, state.units)}`} onPress={() => openSession(race, plan.level, monday(), i)} />)}
       </View>
       <T kind="small">Example plan, not written by a coach. Skip a session if something hurts, and check with a doctor before you start if you have a health condition.</T>
     </Screen>

@@ -1,5 +1,6 @@
 import { daysTo, iso, midnight, monday, parse } from './dates';
 import { planWeek, sessionDate } from './plan';
+import { inUnits } from './sessions';
 import { doneThisWeek, levelOn, mainRace, me, packed, progress, training, weekKey } from './select';
 import { hour, meetTitle, myMeets } from './together';
 import type { State } from './types';
@@ -43,7 +44,7 @@ export function remindersFor(s: State, now = new Date()): Reminder[] {
     out.push({
       at,
       title: first.session.day === 'Race' ? 'Race day' : today.length > 1 ? `${today.length} sessions today` : `${first.session.title} today`,
-      body: first.session.day === 'Race' ? `${first.race.name}. Trust the work.` : today.map((t) => `${today.length > 1 ? `${t.session.title}: ` : ''}${t.session.detail} (${t.race.label})`).join('\n'),
+      body: first.session.day === 'Race' ? `${first.race.name}. Trust the work.` : today.map((t) => `${today.length > 1 ? `${t.session.title}: ` : ''}${inUnits(t.session.detail, s.units)} (${t.race.label})`).join('\n'),
     });
   }
   return out.sort((a, b) => +a.at - +b.at);

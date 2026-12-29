@@ -2,12 +2,15 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { openPlans, ReadyCard, Sources } from '@/components/plan-bits';
 import { Close } from '@/components/race-bits';
 import { openSession } from '@/components/training';
-import { Check, FIXED, Icon, Row, s, Screen, T, tap, useColors } from '@/components/ui';
+import { Button, Check, FIXED, Icon, Row, s, Screen, T, tap, useColors } from '@/components/ui';
 import { dateRange, format, monday, parse } from '@/lib/dates';
-import { wholePlan } from '@/lib/plan';
+import { BUILT_ON } from '@/lib/library';
+import { weekTotal, wholePlan } from '@/lib/plan';
 import { findRace, goalOn, me } from '@/lib/select';
+import { inUnits } from '@/lib/sessions';
 import { useStore } from '@/lib/store';
 import { LEVELS } from '@/lib/types';
 
@@ -37,6 +40,7 @@ export default function WholePlan() {
         </View>
         <Close />
       </View>
+      <ReadyCard race={race} />
       <View>
         {all.map(({ monday: at, week }, i) => {
           const done = state.done[`${race.id}|${at}`] ?? [];
@@ -55,15 +59,19 @@ export default function WholePlan() {
                 </View>
                 <View style={s.flex}>
                   <T kind="bold">{current ? 'This week' : `Week of ${format(parse(at))}`}</T>
-                  <T kind="small">{past && at < began ? 'Before you started' : past || current ? (state.rests.includes(at) ? 'Week off' : done.length >= goal ? `Goal hit, ${done.length} done` : `${done.length} of ${goal} done`) : `${week.phase === 'Recovery week' ? 'Recovery week. ' : ''}${big.title}: ${big.detail}`}</T>
+                  <T kind="small">{past && at < began ? 'Before you started' : past || current ? (state.rests.includes(at) ? 'Week off' : done.length >= goal ? `Goal hit, ${done.length} done` : `${done.length} of ${goal} done`) : `${week.phase === 'Recovery week' ? 'Recovery week. ' : ''}${big.title}: ${inUnits(big.detail, state.units)}`}</T>
                 </View>
                 <Icon ios={on ? 'chevron.up' : 'chevron.down'} web={on ? 'keyboard_arrow_up' : 'keyboard_arrow_down'} size={16} color={c.dim} />
               </Pressable>
               {on && (
                 <View style={[s.card, { backgroundColor: c.soft, paddingVertical: 4, marginBottom: 10 }]}>
+                  <View style={{ paddingTop: 10, paddingBottom: 4 }}>
+                    <T>{week.note}</T>
+                    {!!weekTotal(week, state.units) && <T kind="small">{weekTotal(week, state.units)}</T>}
+                  </View>
                   {week.sessions.map((q, k) => (
                     <Row
-                      key={q.day + q.title} first={!k} title={q.title} sub={`${q.day} · ${q.detail}`} onPress={() => openSession(race, mine.level, at, k)}
+                      key={q.day + q.title} title={q.title} sub={`${q.day} · ${inUnits(q.detail, state.units)}`} onPress={() => openSession(race, mine.level, at, k)}
                       left={past || current ? <View accessible accessibilityLabel={done.includes(k) ? 'Done' : 'Not done'}><Check on={done.includes(k)} /></View> : undefined}
                     />
                   ))}
@@ -73,7 +81,11 @@ export default function WholePlan() {
           );
         })}
       </View>
-      <T kind="small">Example plan, not written by a coach.</T>
+      <View style={{ gap: 10 }}>
+        <Sources title="What this plan is built on" note="We wrote the plan. These are where its numbers and ideas come from." keys={BUILT_ON[race.type]} />
+        <Button quiet title="Plans from other coaches" onPress={() => openPlans(race.type)} />
+      </View>
+      <T kind="small">Example plan, not written by a coach. Skip a session if something hurts.</T>
     </Screen>
   );
 }

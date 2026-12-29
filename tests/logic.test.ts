@@ -7,7 +7,9 @@ import { daysTo, isPast, monday, toGo } from '../src/lib/dates';
 import { CONDITIONS } from '../src/lib/conditions';
 import { COURSES, raceFacts } from '../src/lib/facts';
 import { GEAR, TIPS } from '../src/lib/gear';
-import { MOVES, movesIn, STATIONS } from '../src/lib/moves';
+import { MOVES, STATIONS } from '../src/lib/moves';
+import { BUILT_ON, LIBRARY, plansFor, SOURCES } from '../src/lib/library';
+import { inUnits, isShort, sessionsIn, SHAPE } from '../src/lib/sessions';
 import { arc, declutter, linesFor, pinsFor, project, USA } from '../src/lib/map-model';
 import { GUIDES } from '../src/lib/guide';
 import { brief, distance, EXTRAS, FEELS, headline, isEmpty, kindOf, pace, readDistance, span, tooQuick, totalsLine, typed } from '../src/lib/workout';
@@ -15,9 +17,9 @@ import { CITIES as CITY_MAP } from '../src/lib/cities';
 import { cityLabel, clubLink, clubsByCity, clubsIn, daysOf, findClub, friendsLine, isClock, nextRun, runLine, searchClubs, timeWord } from '../src/lib/club';
 import { CLUBS } from '../src/lib/clubs';
 import { byDistance, fromHome, kmBetween, kmFrom } from '../src/lib/near';
-import { aimLine, aimProblem, paceNotes, predict, racePlan, sessionPace } from '../src/lib/pace';
+import { aimLine, aimProblem, paceNotes, predict, racePlan, sessionPace, stepPace } from '../src/lib/pace';
 import { privatePart } from '../src/lib/snapshot';
-import { planWeek, sessionDate, wholePlan } from '../src/lib/plan';
+import { keySessions, planWeek, readyFor, sessionDate, weekTotal, wholePlan } from '../src/lib/plan';
 import { RACES } from '../src/lib/races';
 import { raceAsks, toInvite, whoSees } from '../src/lib/private';
 import { demoState } from '../src/lib/sample';
@@ -96,11 +98,11 @@ test('the plan peaks, then tapers', () => {
     const w = planWeek(race({ type: 'marathon', start: '2027-12-05' }), 0, new Date(2027, 11, 5 - (left - 1) * 7));
     return parseInt(w.sessions.at(-1)!.detail, 10);
   };
-  assert.equal(long(16), 7);
-  assert.ok(long(12) < long(13), 'recovery weeks are shorter');
+  assert.equal(long(16), 9);
+  assert.ok(long(13) < long(14), 'recovery weeks are shorter');
   for (const type of Object.keys(TYPES) as RaceType[]) assert.equal(wholePlan(race({ type, start: '2027-12-05' }), 0)[0].week.phase, 'Base', 'a plan never starts with a recovery week');
-  assert.equal(long(5), 19);
-  assert.ok(long(2) < long(5));
+  assert.deepEqual([long(5), long(4)], [12, 18], 'the longest run is three weeks before the race');
+  assert.ok(long(3) < long(4) && long(2) < long(3));
   assert.equal(planWeek(race({ type: 'marathon', start: '2027-12-05' }), 0, new Date(2027, 11, 5)).phase, 'Race week');
 });
 
@@ -147,16 +149,133 @@ test('the advanced plan asks for more than the others', () => {
   const peak = wholePlan(race({ type: 'marathon', start: '2027-12-05' }), 2)[11].week.sessions;
   assert.equal(peak.at(-1)!.title, 'Long run'); assert.equal(kindOf('Speed repeats'), 'run'); assert.equal(kindOf('Ride then run'), 'ride');
 });
+const PLANS = (Object.keys(TYPES) as RaceType[]).flatMap((type) => ([0, 1, 2] as const).map((level) => ({ type, level, name: `${type} ${level}`, all: wholePlan(race({ type, start: '2027-12-05' }), level).map((w) => w.week) })));
+const LAST = (type: RaceType) => SHAPE[type].taper;
+
 test('every exercise is explained and belongs to a session in a plan', () => {
   const used = new Set(STATIONS.map(([, m]) => m)); assert.equal(STATIONS.length, 8);
-  for (const type of Object.keys(TYPES) as RaceType[]) {
-    const titles = new Set(([0, 1, 2] as const).flatMap((l) => planWeek(race({ type, start: '2027-12-05' }), l, new Date(2027, 9, 4)).sessions.map((x) => x.title)));
-    for (const t of titles) {
-      movesIn(type, t).forEach((m) => used.add(m));
-      if (kindOf(t) === 'gym') assert.ok(movesIn(type, t).length, `${type} ${t} says which exercises to do`);
-    }
+  for (const { name, all } of PLANS) for (const week of all) for (const q of week.sessions) {
+    q.moves.forEach((m) => { used.add(m.name); assert.ok(m.amount, `${name} ${m.name}`); });
+    assert.equal(new Set(q.moves.map((m) => m.name)).size, q.moves.length, `${name} ${q.title} lists a move twice`);
+    if (kindOf(q.title) === 'gym') assert.ok(q.moves.length, `${name} ${q.title} says which exercises to do`);
   }
   assert.deepEqual([...used].filter((m) => !MOVES[m]), []); assert.deepEqual(Object.keys(MOVES).filter((m) => !used.has(m)), []);
+});
+
+test('every session says what to do, and how long it takes', () => {
+  for (const { type, name, all } of PLANS) {
+    assert.equal(all.length, TYPES[type].weeks, name); assert.equal(LAST(type), TYPES[type].weeks - 1, `${name}: the taper ends the week before the race`);
+    all.forEach((week, i) => {
+      for (const q of week.sessions) {
+        const at = `${name} week ${i + 1} ${q.title}`;
+        assert.ok(q.steps.length && q.steps.every((x) => x.name && x.text.length > 5), at);
+        for (const x of q.steps) assert.doesNotMatch(x.text, /NaN|undefined|Infinity|\b0 (min|miles?|yards|×)|\b1 (miles|yards|minutes)\b/, at);
+        if (q.day !== 'Race') assert.ok(q.mins >= 15 && q.mins <= 420, `${at}: ${q.mins}`);
+        assert.ok(q.hard <= q.mins || q.day === 'Race', at);
+      }
+      if (i < all.length - 1) assert.ok(weekTotal(week, 'mi').startsWith('About '), name);
+    });
+    assert.equal(weekTotal(all.at(-1)!, 'mi'), '');
+    assert.match(readyFor(type, 0, 'mi'), /^(run|swim) /);
+  }
+});
+
+test('no run is a big jump, and the plan keeps its own promises', () => {
+  const far = (type: RaceType, level: 0 | 1 | 2, short = false) => Array.from({ length: LAST(type) }, (_, i) => {
+    const runs = sessionsIn(type, level, i + 1, short).filter((q) => kindOf(q.title) === 'run' && q.title !== 'Compromised run');
+    return Math.max(...runs.map((q) => (type === 'mid' || type === 'full' ? q.mins : q.miles)));
+  });
+  for (const { type, level, name } of PLANS) for (const short of type === 'ultra' ? [false, true] : [false]) {
+    const all = far(type, level, short), step = type === 'mid' || type === 'full' ? 10 : 1;
+    // The longest run of the week may beat the longest of the last four weeks by a tenth, or by one mile (ten minutes).
+    all.forEach((x, i) => { if (i) { const had = Math.max(...all.slice(Math.max(0, i - 4), i)); assert.ok(x <= Math.max(had + step, had * 1.1 + 0.01), `${name}${short ? ' short' : ''} week ${i + 1}: ${had} to ${x}`); } });
+    // Anyone on plan passes the check the plan asks for.
+    for (let n = 2; n <= LAST(type); n++) for (const q of sessionsIn(type, level, n, short)) {
+      const need = /run (\d+) miles? or more in one go/.exec(q.steps.find((x) => x.name === 'Check first')?.text ?? '');
+      if (need) assert.ok(Math.max(...all.slice(Math.max(0, n - 5), n - 1)) >= +need[1], `${name} week ${n} asks for ${need[1]}`);
+    }
+  }
+});
+
+test('recovery weeks, peak and taper have the right size', () => {
+  for (const { type, name, all } of PLANS) {
+    const { easy, peak, taper } = SHAPE[type], mins = all.map((w) => w.mins), top = Math.max(...mins);
+    for (const n of easy) assert.ok(mins[n - 1] < mins[n - 2] * 0.88 && all[n - 1].phase === 'Recovery week', `${name} week ${n}`);
+    // A HYROX plan peaks in how hard it is, because the day after a rehearsal is short.
+    const load = type === 'hyrox' ? all.map((w) => w.sessions.reduce((n, q) => n + (q.day === 'Race' ? 0 : q.hard), 0)) : mins, big = load.indexOf(Math.max(...load)) + 1;
+    assert.ok(big > SHAPE[type].build && big <= peak, `${name} is biggest in week ${big}`);
+    assert.ok(mins[taper - 1] < top * 0.65, `${name} last week before the race: ${mins[taper - 1]} of ${top}`);
+    if (taper - peak === 2) assert.ok(mins[peak] < top * 0.8 && mins[peak] > mins[taper - 1], `${name} tapers in two steps`);
+    assert.ok(all[taper - 1].sessions.some((q) => q.hard || /quick/.test(q.steps.map((x) => x.text).join())), `${name} stays quick in the taper`);
+  }
+  // Most of the running is easy.
+  for (const { name, type, all } of PLANS.filter((p) => ['marathon', 'half', 'ultra'].includes(p.type))) {
+    const runs = all.slice(0, LAST(type)).flatMap((w) => w.sessions).filter((q) => kindOf(q.title) === 'run');
+    const hard = runs.reduce((n, q) => n + q.hard, 0) / runs.reduce((n, q) => n + q.mins, 0);
+    assert.ok(hard <= 0.22, `${name}: ${Math.round(hard * 100)}% hard`);
+  }
+});
+
+test('swim and bike sets add up', () => {
+  const yards = (t: string) => [...t.replace(/,/g, '').matchAll(/(?:(\d+) × )?(\d+)(?= yards| easy| the same)/g)].reduce((n, [, a, b]) => n + (a ? +a : 1) * +b, 0);
+  for (const { type, name, all } of PLANS.filter((p) => p.type === 'mid' || p.type === 'full')) for (const [i, week] of all.entries()) for (const q of week.sessions) {
+    const at = `${name} week ${i + 1} ${q.title}`;
+    if (kindOf(q.title) === 'swim') {
+      const parts = q.steps.filter((x) => /^(Warm up|Drills|Main set|Cool down)$/.test(x.name)).map((x) => x.text);
+      assert.equal(parts.reduce((n, t) => n + yards(t), 0), +/^[\d,]+/.exec(q.detail)![0].replace(/,/g, ''), `${at}: ${parts.join(' | ')}`);
+      assert.ok(week.left === 1 || +/^[\d,]+/.exec(q.detail)![0].replace(',', '') <= (type === 'full' ? 4500 : 3300), at);
+    }
+    if (q.title === 'Bike intervals') {
+      const [, reps, on, off] = /^(\d+) × (\d+) minutes.* for (\d+) minutes between/.exec(q.steps[1].text)!.map(Number);
+      assert.ok(Math.abs(15 + reps * on + (reps - 1) * off + 10 - q.mins) <= 3, at);
+    }
+    // The race blocks fit inside the ride they are part of.
+    const block = q.title === 'Long ride' && /^(?:(\d+) h)?(?: ?(\d+) min)?\. After the first hour, ride (\d) × (\d+)/.exec(q.steps.find((x) => x.name === 'Main set')?.text ?? '');
+    if (block) assert.ok(60 + +block[3] * +block[4] + (+block[3] - 1) * 10 <= +(block[1] ?? 0) * 60 + +(block[2] ?? 0), `${at}: ${block[0]}`);
+  }
+});
+
+test('what a plan expects of someone who joins late', () => {
+  assert.equal(readyFor('marathon', 0, 'mi'), 'run 8 miles without stopping');
+  assert.equal(readyFor('marathon', 0, 'mi', 9), 'run 14 miles without stopping', 'the longest of weeks 5 to 8');
+  assert.equal(readyFor('marathon', 0, 'km', 9), 'run 23 km without stopping');
+  assert.equal(readyFor('full', 0, 'mi', 8), 'swim 2,000 yards with short rests, ride for 2 h 30 min and run for 1 h 5 min');
+  for (const { type, level, name } of PLANS) for (let n = 1; n <= LAST(type); n++) assert.doesNotMatch(readyFor(type, level, 'mi', n), /NaN|undefined|Infinity/, name);
+});
+test('races of 50 miles or less get shorter long runs', () => {
+  const kinds = RACES.filter((r) => r.type === 'ultra').map((r) => [r.dist, isShort(r)] as const);
+  assert.ok(kinds.some(([, x]) => x) && kinds.filter(([, x]) => x).every(([d]) => /^(About )?5\d/.test(d) && !/100/.test(d)), JSON.stringify(kinds));
+  const at = (short: boolean) => sessionsIn('ultra', 0, 17, short).find((q) => q.title === 'Long trail run')!.miles;
+  assert.deepEqual([at(false), at(true)], [24, 20]);
+});
+
+test('plans read right in km', () => {
+  assert.equal(inUnits('15 miles, 4 near the end at race pace', 'km'), '24 km, 6.5 near the end at race pace');
+  assert.equal(inUnits('7 miles, 2 × 2 at tempo pace', 'km'), '11 km, 2 × 3 at tempo pace');
+  assert.equal(inUnits('1 mile easy.', 'km'), '1.5 km easy.'); assert.equal(inUnits('3,200 yards: 12 × 200', 'km'), '3,200 meters: 12 × 200');
+  assert.equal(inUnits('15 miles', 'mi'), '15 miles');
+  for (const { name, all } of PLANS) for (const w of all) for (const q of w.sessions) for (const t of [q.detail, ...q.steps.map((x) => x.text)]) assert.doesNotMatch(inUnits(t, 'km'), /\bmiles?\b|\byards?\b/, `${name}: ${t}`);
+});
+
+test('the public plans cover every race and level, with safe links', () => {
+  for (const type of Object.keys(TYPES) as RaceType[]) {
+    assert.ok(plansFor(type, null).length >= 7, type);
+    for (const level of [0, 1, 2] as const) assert.ok(plansFor(type, level).length >= 2, `${type} ${level}`);
+    assert.ok(BUILT_ON[type].length >= 5 && new Set(BUILT_ON[type]).size === BUILT_ON[type].length, type);
+  }
+  for (const { url } of [...LIBRARY, ...Object.values(SOURCES)]) { assert.equal(new URL(url).protocol, 'https:', url); assert.doesNotMatch(url, /\s/); }
+  for (const type of Object.keys(TYPES) as RaceType[]) { const urls = plansFor(type, null).map((p) => p.url); assert.equal(new Set(urls).size, urls.length, `${type} has a link twice`); }
+  assert.ok(LIBRARY.every((p) => p.note.endsWith('.') && p.levels.length && p.weeks));
+  // Every source is used somewhere
+  const used = new Set([...Object.values(BUILT_ON).flat(), ...Object.values(GUIDES).flatMap((g) => g.links)]);
+  assert.deepEqual(Object.keys(SOURCES).filter((k) => !used.has(k as keyof typeof SOURCES)), []);
+});
+
+test('the sessions to keep in a busy week', () => {
+  const week = PLANS.find((p) => p.name === 'marathon 1')!.all[5];
+  assert.deepEqual(keySessions(week), ['Tempo run', 'Long run']);
+  for (const { name, all } of PLANS) for (const w of all.slice(0, -1)) { const k = keySessions(w); assert.ok(k.length >= 1 && k.length < w.sessions.length, `${name} week ${w.number}: ${k}`); }
+  assert.deepEqual(keySessions(PLANS[0].all.at(-1)!), []);
 });
 test('race facts are sensible and follow miles or km', () => {
   const outside = RACES.filter((r) => r.type !== 'hyrox'), by = (id: string) => RACES.find((r) => r.id === id)!;
@@ -218,7 +337,7 @@ test('the feed reads well', () => {
   assert.equal(fivesLine(me, { ...me.feed[0], fives: ['maya', ME] }), 'High five from Maya and you');
   assert.equal(listNames(['A', 'B', 'C', 'D']), 'A, B and 2 more');
   assert.equal(usedBy(me, 'hyrox', 'shoes')[0][0], 'Saucony Endorphin Pro 5');
-  const text = planMessage(RACES.find((x) => x.id === 'hx-phx')!, 1, 'ABC234');
+  const text = planMessage(RACES.find((x) => x.id === 'hx-phx')!, 1, 'ABC234', 'mi');
   assert.match(text, /HYROX Phoenix/); assert.match(text, /Compromised run/); assert.match(text, /ABC234/);
 });
 
@@ -298,11 +417,9 @@ test('plan weeks follow the calendar, whatever day the race is on', () => {
 });
 
 test('every session in every plan has a guide', () => {
-  for (const type of Object.keys(TYPES) as RaceType[]) for (const level of [0, 1] as const)
-    for (const { week } of wholePlan(race({ type, start: '2027-12-05' }), level)) for (const q of week.sessions) {
-      const g = GUIDES[q.title];
-      assert.ok(g && g.steps.length > 2 && g.why && g.effort, `${type}: ${q.title}`);
-    }
+  const seen = new Set(PLANS.flatMap((p) => p.all.flatMap((w) => w.sessions.map((q) => q.title))));
+  for (const title of seen) { const g = GUIDES[title]; assert.ok(g && g.tips.length > 1 && g.why && g.effort && g.links.length, title); }
+  assert.deepEqual(Object.keys(GUIDES).filter((t) => !seen.has(t)), []);
 });
 
 test('week goals, streaks and weeks off', () => {
@@ -362,7 +479,7 @@ test('workouts: kinds, distances, pace and words', () => {
   const kinds = Object.fromEntries(Object.keys(GUIDES).map((t) => [t, kindOf(t)]));
   const of = (k: string) => Object.keys(kinds).filter((t) => kinds[t] === k).sort();
   assert.deepEqual(of('ride'), ['Bike intervals', 'Long ride', 'Ride then run']); assert.deepEqual(of('swim'), ['Swim', 'Swim and strength']); assert.deepEqual(of('race'), ['Race day']);
-  assert.deepEqual(of('gym'), ['Carry circuit', 'Grip and pull', 'Stations', 'Strength']);
+  assert.deepEqual(of('gym'), ['Carry circuit', 'Grip and pull', 'Race simulation', 'Stations', 'Strength']);
   for (const [t, kind, units] of [['26.2', 'run', 'mi'], ['5', 'run', 'mi'], ['42.2', 'run', 'km'], ['112', 'ride', 'mi'], ['1200', 'swim', 'mi'], ['1500', 'swim', 'km'], ['0.25', 'run', 'mi']] as const)
     assert.equal(typed(readDistance(t, kind, units), kind, units), t, `${t} comes back as typed`);
   assert.equal(readDistance('5,2', 'run', 'km'), 5200); assert.equal(readDistance('1,200', 'swim', 'km'), 1200); assert.equal(readDistance(' ', 'run', 'mi'), null);
@@ -514,7 +631,10 @@ test('paces for each session', () => {
   assert.equal(run('Marathon-pace run', at(4, 0)), '9:09 a mile');
   assert.equal(run('Easy run', at(4, 0)), '10:30 to 11:50 a mile');
   assert.equal(run('Speed repeats', at(4, 0), [], '4 × 800 m with 2 minutes of jogging'), 'Each 800 m in 3:56 to 4:01');
+  assert.equal(run('Speed repeats', at(4, 0), [], '5 × 1600 m with 3 min of jogging'), 'Each 1600 m in 8:12 to 8:23', 'longer repeats are a little slower');
   assert.equal(run('Strength', at(4, 0)), '');
+  const part = (effort: Parameters<typeof stepPace>[3], detail = '') => stepPace(chi, 'Long run', detail, effort, at(4, 0), [], 'mi', on);
+  assert.deepEqual([part('easy'), part('race'), part('lift'), part(undefined)], ['10:30 to 11:50 a mile', '9:09 a mile', '', '']);
   assert.equal(run('Easy run', null), '', 'nothing to go on');
   // A big goal changes race pace, not what someone can hold on easy days.
   const slow = [medal('marathon', at(4, 30))];
@@ -532,7 +652,8 @@ test('paces for each session', () => {
     const aim = { hyrox: at(1, 30), marathon: at(4, 0), half: at(2, 0), mid: at(6, 0), full: at(13, 0) }[race.type as 'half'] ?? null;
     const line = sessionPace(race, q.title, q.detail, aim, [], 'mi', on);
     assert.ok(!/NaN|undefined|Infinity|:6\d/.test(line), line);
-    if ((race.type === 'marathon' || race.type === 'half') && kindOf(q.title) === 'run') assert.ok(line, `${race.type} ${q.title}`);
+    if ((race.type === 'marathon' || race.type === 'half') && kindOf(q.title) === 'run' && q.title !== 'Hill repeats') assert.ok(line, `${race.type} ${q.title}`);
+    for (const x of q.steps) assert.doesNotMatch(stepPace(race, q.title, q.detail, x.effort, aim, [], 'mi', on), /NaN|undefined|Infinity|:6\d/);
   }
 });
 

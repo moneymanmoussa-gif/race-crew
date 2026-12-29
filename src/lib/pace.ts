@@ -76,28 +76,58 @@ export function aimLine(type: RaceType, aim: number, units: Units) {
   return paceText(aim / (type === 'marathon' ? MARATHON : HALF), units);
 }
 
+/** How hard one part of a session is */
+export type Effort = 'easy' | 'steady' | 'race' | 'tempo' | '10k' | '5k' | 'hill' | 'lift' | 'strong' | 'hard' | 'pool';
+/** Compared with half-marathon pace. Longer repeats are about 10K pace, shorter ones about 5K pace or a touch faster. */
+const ROAD: Partial<Record<Effort, [number, number]>> = { easy: [1.2, 1.35], steady: [1.08, 1.15], tempo: [0.97, 1], '10k': [0.94, 0.96], '5k': [0.9, 0.92] };
+const roadPace = (effort: Effort, detail: string, base: number | null, units: Units) => {
+  const at = base && ROAD[effort], rep = /× (\d+) m\b/.exec(detail);
+  if (!at) return '';
+  if (effort !== '10k' && effort !== '5k') return range(base, ...at, units);
+  return rep ? `Each ${rep[1]} m in ${mmss(Math.round(base * at[0] * (+rep[1] / 1000)))} to ${mmss(Math.round(base * at[1] * (+rep[1] / 1000)))}` : '';
+};
+/** Race speeds for a triathlon goal, in words */
+const triPaces = (type: 'mid' | 'full', aim: number, units: Units) => {
+  const leg = legs(type, aim), run = leg.run / LEGS[type].run;
+  return { run: paceText(run, units), easy: type === 'full' ? range(run, 1, 1.12, units) : range(run, 1.05, 1.2, units), ride: speed((LEGS[type].bike / leg.bike) * 3600, units), pool: swim(leg.swim / LEGS[type].swim, units) };
+};
+const kmSplit = (aim: number) => `${mmss((aim * SHARES.hyrox.run) / 8)} for each 1 km`;
+
 /** How fast to do one session of the plan. Empty when there is nothing useful to say. */
 export function sessionPace(race: Race, title: string, detail: string, aim: number | null, medals: Medal[], units: Units, now?: Date): string {
   const { type } = race;
   if (title === 'Race day') return aim && canAim(type) ? aimLine(type, aim, units) : '';
   if (isTri(type)) {
     if (!aim) return '';
-    const leg = legs(type, aim), run = leg.run / LEGS[type].run, ride = speed((LEGS[type].bike / leg.bike) * 3600, units), pool = swim(leg.swim / LEGS[type].swim, units);
-    if (title === 'Run' || title === 'Long run') return type === 'full' ? range(run, 1, 1.12, units) : range(run, 1.05, 1.2, units);
-    if (title === 'Long ride') return `Race day is ${ride}. Go a bit slower.`;
-    if (title === 'Ride then run') return `${ride}, then ${paceText(run, units)}`;
-    return title.startsWith('Swim') ? `Race day is ${pool}` : '';
+    const p = triPaces(type, aim, units);
+    if (title === 'Run' || title === 'Long run') return p.easy;
+    if (title === 'Long ride') return `Race day is ${p.ride}. Go a bit slower.`;
+    if (title === 'Ride then run') return `${p.ride}, then ${p.run}`;
+    return title.startsWith('Swim') ? `Race day is ${p.pool}` : '';
   }
-  if (title === 'Race-pace runs') return aim ? `${mmss((aim * SHARES.hyrox.run) / 8)} for each 1 km` : '';
+  if (type === 'hyrox' && ['Race-pace runs', 'Compromised run', 'Race simulation'].includes(title)) return aim ? kmSplit(aim) : '';
   if (title === 'Marathon-pace run') return aim ? paceText(aim / MARATHON, units) : '';
-  const base = fitness(type, aim, medals, now);
-  if (!base) return '';
-  if (title === 'Easy run' || title === 'Long run' || title === 'Shakeout') return range(base, 1.2, 1.35, units);
-  if (title === 'Steady run') return range(base, 1.08, 1.15, units);
-  if (title === 'Tempo run') return range(base, 0.97, 1, units);
-  const rep = title === 'Speed repeats' && /× (\d+) m\b/.exec(detail);
-  // About 5K pace, or a touch faster
-  return rep ? `Each ${rep[1]} m in ${mmss(Math.round(base * 0.9 * (+rep[1] / 1000)))} to ${mmss(Math.round(base * 0.92 * (+rep[1] / 1000)))}` : '';
+  const effort: Effort | undefined = title === 'Easy run' || title === 'Long run' || title === 'Shakeout' ? 'easy' : title === 'Steady run' ? 'steady' : title === 'Tempo run' ? 'tempo'
+    : title === 'Speed repeats' ? (/× \d{4,} m/.test(detail) ? '10k' : '5k') : undefined;
+  return effort ? roadPace(effort, detail, fitness(type, aim, medals, now), units) : '';
+}
+
+/** How fast to do one part of a session, such as the warm-up or the main set. */
+export function stepPace(race: Race, title: string, detail: string, effort: Effort | undefined, aim: number | null, medals: Medal[], units: Units, now?: Date): string {
+  const { type } = race;
+  if (!effort) return '';
+  if (isTri(type)) {
+    if (!aim) return '';
+    if (title === 'Race day') return effort === 'race' ? aimLine(type, aim, units) : '';
+    const p = triPaces(type, aim, units);
+    if (title.startsWith('Swim')) return effort === 'pool' ? `Quicker than your race-day ${p.pool}` : effort === 'steady' ? p.pool : '';
+    // On a ride only the run after it is marked as race effort.
+    if (effort === 'race') return p.run;
+    if (title === 'Run' || title === 'Long run') return effort === 'easy' ? p.easy : '';
+    return effort === 'steady' ? `${p.ride} in the race parts` : '';
+  }
+  if (effort === 'race') return aim && canAim(type) ? (type === 'hyrox' ? kmSplit(aim) : aimLine(type, aim, units)) : '';
+  return roadPace(effort, detail, fitness(type, aim, medals, now), units);
 }
 
 /** 2746 → "45:46", 10985 → "3:03:05" */

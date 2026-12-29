@@ -5,6 +5,7 @@ import { Linking, Pressable, View } from 'react-native';
 import { addMedal, MedalRow } from '@/components/medals';
 import { MoveList } from '@/components/moves';
 import { GoalTimeRow } from '@/components/goal-bits';
+import { openPlans } from '@/components/plan-bits';
 import { Close, GearSummary, RaceFacts } from '@/components/race-bits';
 import { openRaceWeek } from '@/components/race-week';
 import { openShare } from '@/components/training';
@@ -18,7 +19,7 @@ import { planWeek, wholePlan } from '@/lib/plan';
 import { whoSees } from '@/lib/private';
 import { committed, crewOf, findRace, headcount, inRaceWeek, ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
-import { STAGES, type Stage } from '@/lib/types';
+import { STAGES, TYPES, type Stage } from '@/lib/types';
 
 export default function RaceSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -128,6 +129,7 @@ export default function RaceSheet() {
           </View>
           {asked && <Button quiet title="No thanks" onPress={() => { router.back(); declineRace(race.id); }} />}
           {!past && <T kind="small">{planLine}</T>}
+          {!past && <Button quiet title={`See ${TYPES[race.type].name} training plans`} onPress={() => openPlans(race.type)} />}
         </View>
       )}
 
@@ -142,7 +144,7 @@ export default function RaceSheet() {
         {more > 0 && <T kind="small" style={{ paddingTop: 8 }}>{mine ? `And ${more} more.` : shown.length ? `And ${more} more. Join the race to meet the crew.` : 'Join the race to meet the crew.'}</T>}
       </View>
       <RaceFacts race={race} />
-      {race.type === 'hyrox' && <MoveList title="The 8 stations" note="You run 1 km before each one. Tap a station to see how it works." moves={STATIONS.map(([amount, name]) => ({ name, amount }))} />}
+      {race.type === 'hyrox' && <MoveList title="The 8 stations" note="You run 1 km before each one. Weights are for women, then men, in the Open division. Check the rulebook for your race." moves={STATIONS.map(([amount, name, weight]) => ({ name, amount: weight ? `${amount} · ${weight}` : amount }))} />}
       <GearSummary race={race} />
       <T kind="small">
         {whoSees(state, race)}

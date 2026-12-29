@@ -5,17 +5,19 @@ import { View } from 'react-native';
 import { openPerson, WeekRow } from '@/components/friend-bits';
 import { GoalTimeRow, usePace } from '@/components/goal-bits';
 import { NoRace } from '@/components/no-race';
+import { openPlans, ReadyCard } from '@/components/plan-bits';
 import { TodaysMeets } from '@/components/meet-bits';
 import { MyRaceCards } from '@/components/race-week';
 import { DoneRow, GoalBar, GoalPicker, NudgeButton, NudgeCard, openExtra, openProgress, openSeason, openSession, openShare, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
 import { Button, Chips, FIXED, Row, s, Screen, success, T, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { format, iso, isPast, midnight, monday, parse, toGo } from '@/lib/dates';
-import { planWeek, sessionDate } from '@/lib/plan';
+import { keySessions, planWeek, sessionDate, weekTotal } from '@/lib/plan';
 import { HOURS } from '@/lib/reminders';
-import { alsoDid, committed, doneThisWeek, lastWeeks, mainRace, me, ME, myCommitted, myNudges, progress, weekKey, workouts } from '@/lib/select';
+import { alsoDid, committed, doneThisWeek, lastWeeks, listNames, mainRace, me, ME, myCommitted, myNudges, progress, weekKey, workouts } from '@/lib/select';
+import { inUnits } from '@/lib/sessions';
 import { useStore } from '@/lib/store';
-import { LEVELS, type Level } from '@/lib/types';
+import { LEVELS, TYPES, type Level } from '@/lib/types';
 import { totalsLine } from '@/lib/workout';
 
 /** This week's workouts outside the plan, and a way to add one. */
@@ -78,6 +80,8 @@ export default function TrainScreen() {
   const logOf = (i: number) => state.logs[`${weekKey(race.id)}|${i}`];
   const total = totalsLine(workouts(state, self).filter((w) => w.week === start && (w.extra || w.race.id === race.id)), state.units);
   const friends = committed(state, race.id).filter((m) => m.person.friend);
+  // What to keep in a busy week, less what is done already
+  const key = keySessions(week), open = [...new Set(week.sessions.filter((q, i) => q.key && !done.includes(i)).map((q) => q.title))];
 
   return (
     <Screen
@@ -93,7 +97,10 @@ export default function TrainScreen() {
               <View key={i} style={{ flex: 1, height: 26, borderRadius: 3, backgroundColor: week.waiting || i >= week.number ? '#ffffff44' : i === week.number - 1 ? '#ff6a4a' : FIXED.white }} />
             ))}
           </View>
-          <T color={FIXED.white}>{week.note}</T>
+          <View>
+            <T color={FIXED.white}>{week.note}</T>
+            {!!weekTotal(week, state.units) && <T color={FIXED.onBlue}>{weekTotal(week, state.units)}</T>}
+          </View>
           <Button quiet title="See the whole plan" onPress={() => router.push({ pathname: '/whole-plan', params: { race: race.id } })} />
         </>
       }>
@@ -105,6 +112,7 @@ export default function TrainScreen() {
         </View>
       )}
       <MyRaceCards />
+      {week.number > 1 && <ReadyCard race={race} />}
       <TodaysMeets />
       {myNudges(state).map((n) => <NudgeCard key={n.from} nudge={n} />)}
 
@@ -118,7 +126,7 @@ export default function TrainScreen() {
         <View style={{ gap: 10 }}>
           <View>
             <T kind="heading">Today: {week.sessions[now].title}</T>
-            <T>{week.sessions[now].detail}</T>
+            <T>{inUnits(week.sessions[now].detail, state.units)}</T>
             {!!paceOf(week.sessions[now]) && <T kind="bold" color={c.blue}>{paceOf(week.sessions[now])}</T>}
           </View>
           <View style={s.pair}>
@@ -153,6 +161,7 @@ export default function TrainScreen() {
             />
           ))}
         </View>
+        {!!key.length && open.length > 0 && x < goal && !resting && <T kind="small"><T kind="small" style={{ fontWeight: '600' }}>Busy week? </T>Keep {listNames(open)}, and skip the rest.</T>}
         <Extras />
       </View>
 
@@ -186,6 +195,7 @@ export default function TrainScreen() {
           <Chips items={[['0', LEVELS[0]], ['1', LEVELS[1]], ['2', LEVELS[2]]] as const} value={String(level) as '0'} onChange={(v) => { setLevel(race.id, Number(v) as Level); }} />
           {level === 2 && <T kind="small">For people who already train most days of the week. If that isn’t you yet, start with Intermediate.</T>}
         </View>
+        <Row first title="Plans from other coaches" sub={`Public ${TYPES[race.type].name} plans, with links`} onPress={() => openPlans(race.type)} />
         <View style={{ gap: 8 }}>
           <T kind="bold">Remind me on training days</T>
           <Chips items={HOURS} value={state.remind === null ? '' : (String(state.remind) as '7')} onChange={(h) => { setRemind(h ? Number(h) : null); }} />

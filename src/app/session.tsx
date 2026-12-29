@@ -3,15 +3,16 @@ import { View } from 'react-native';
 
 import { openGoalTime, usePace } from '@/components/goal-bits';
 import { MoveList } from '@/components/moves';
+import { Sources, StepList } from '@/components/plan-bits';
 import { Close } from '@/components/race-bits';
 import { HowItWent, openWorkout, useToggle } from '@/components/training';
 import { Avatar, Button, Row, s, Screen, T, useColors } from '@/components/ui';
 import { format, isPast, monday, parse } from '@/lib/dates';
 import { GUIDES } from '@/lib/guide';
-import { movesIn } from '@/lib/moves';
 import { canAim, sessionPace } from '@/lib/pace';
 import { planWeek, sessionDate } from '@/lib/plan';
 import { alsoDid, doneThisWeek, findRace } from '@/lib/select';
+import { inUnits, time } from '@/lib/sessions';
 import { useStore } from '@/lib/store';
 import type { Level } from '@/lib/types';
 
@@ -46,7 +47,8 @@ export default function SessionScreen() {
         <Close />
       </View>
       <View style={{ gap: 4 }}>
-        <T kind="heading">{session.detail}</T>
+        <T kind="heading">{inUnits(session.detail, state.units)}</T>
+        {session.mins > 0 && !/^\d+ (h|min)/.test(session.detail) && <T>About {time(session.mins)}</T>}
         {!!pace && <T kind="bold" color={c.blue}>{pace}</T>}
       </View>
       {couldPace && <Button quiet title="Set a goal time to get a pace" onPress={() => openGoalTime(race.id)} />}
@@ -62,18 +64,19 @@ export default function SessionScreen() {
             <T kind="sub">How hard</T>
             <T>{guide.effort}</T>
           </View>
-          <View style={{ gap: 8 }}>
-            <T kind="sub">How to do it</T>
-            {guide.steps.map((step, k) => (
-              <View key={step} style={{ flexDirection: 'row', gap: 10 }}>
-                <T kind="sub" style={{ width: 16 }}>{k + 1}</T>
-                <T style={s.flex}>{step}</T>
-              </View>
-            ))}
-          </View>
         </>
       )}
-      <MoveList title="The moves" moves={movesIn(race.type, session.title).map((name) => ({ name }))} />
+      <StepList race={race} session={session} />
+      <MoveList title="The moves" note="Tap one to see how to do it." moves={session.moves} />
+      {guide && (
+        <>
+          <View style={{ gap: 6 }}>
+            <T kind="sub">Good to know</T>
+            {guide.tips.map((tip) => <T key={tip}>{tip}</T>)}
+          </View>
+          <Sources title="Read more" keys={guide.links} />
+        </>
+      )}
       {!!others.length && (
         <View>
           <T kind="sub">Did this one this week</T>

@@ -52,7 +52,7 @@ export default function SendPlan() {
         />
       )}
       {!friends.length && <Button title="Add a friend" onPress={() => router.replace('/add-friend')} />}
-      {!closed && <Button quiet title="Send it as a message" onPress={() => { Share.share({ message: planMessage(race, mine.level, state.code) }).catch(() => {}); }} />}
+      {!closed && <Button quiet title="Send it as a message" onPress={() => { Share.share({ message: planMessage(race, mine.level, state.code, state.units) }).catch(() => {}); }} />}
       <T kind="small">{race.private ? `This race is private.${closed ? '' : ' Sending the plan invites them to it, and a message shows its name.'}` : 'A message works for friends who don’t have the app yet.'}</T>
     </Screen>
   );

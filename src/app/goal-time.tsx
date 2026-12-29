@@ -7,7 +7,7 @@ import { Close } from '@/components/race-bits';
 import { Button, Field, Row, s, Screen, success, T, useColors } from '@/components/ui';
 import { article, clock, rankFor, toSecs } from '@/lib/medals';
 import { aimLine, aimProblem, canAim, predict, sessionPace } from '@/lib/pace';
-import { planWeek } from '@/lib/plan';
+import { wholePlan } from '@/lib/plan';
 import { findRace } from '@/lib/select';
 import { useStore } from '@/lib/store';
 
@@ -29,7 +29,7 @@ export default function GoalTime() {
   const hint = guess && Math.ceil(guess.secs / 60) * 60;
   const rank = aim ? rankFor(race.type, state.division, aim) : 0;
   const seen = new Set<string>();
-  const training = aim ? planWeek(race, mine.level, new Date(0)).sessions.flatMap((q) => {
+  const training = aim ? wholePlan(race, mine.level).flatMap((w) => w.week.sessions).flatMap((q) => {
     const pace = seen.has(q.title) ? '' : sessionPace(race, q.title, q.detail, aim, state.medals, state.units);
     seen.add(q.title);
     return pace ? [{ title: q.title, pace }] : [];

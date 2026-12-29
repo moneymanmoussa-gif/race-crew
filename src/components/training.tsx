@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { ask } from '@/lib/ask';
 import { format, monday, parse, timeAgo } from '@/lib/dates';
 import { planWeek } from '@/lib/plan';
+import { inUnits } from '@/lib/sessions';
 import { findPerson, findRace, firstName, isResting, lastWeeks, levelOn, listNames, ME, nudgeState, progress, streak, weekKey, type Done, type WeekStat } from '@/lib/select';
 import { NUDGES } from '@/lib/social';
 import { useStore } from '@/lib/store';
@@ -70,6 +71,7 @@ export function SessionRow({ session, on, log, others, pace, first, onToggle, on
   onLog: () => void; pace?: string; log?: Workout; session: Session; on: boolean; others: Person[]; first?: boolean; onToggle: () => void; onInfo: () => void;
 }) {
   const c = useColors();
+  const { state: { units } } = useStore();
   return (
     <View style={{ borderTopColor: c.rule, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth }}>
     <View style={s.row}>
@@ -79,7 +81,7 @@ export function SessionRow({ session, on, log, others, pace, first, onToggle, on
         <Check on={on} />
         <View style={s.flex}>
           <T kind="bold">{session.title}</T>
-          <T kind="small">{session.day} · {session.detail}</T>
+          <T kind="small">{session.day} · {inUnits(session.detail, units)}</T>
           {!!pace && !on && <T kind="small" color={c.blue} style={{ fontWeight: '600' }}>{pace}</T>}
           {!!others.length && <T kind="small">{listNames(others.map(firstName))} did this</T>}
         </View>
@@ -180,7 +182,7 @@ export function PlanProgress({ person, race }: { person: Person; race: Race }) {
       <View>
         {week.sessions.map((session, i) => (
           <Row
-            key={session.day + session.title} first={!i} title={session.title} sub={[`${session.day} · ${session.detail}`, ...went(session.title, i)].join('\n')}
+            key={session.day + session.title} first={!i} title={session.title} sub={[`${session.day} · ${inUnits(session.detail, state.units)}`, ...went(session.title, i)].join('\n')}
             left={<View accessible accessibilityLabel={done.includes(i) ? 'Done' : 'Not done yet'}><Check on={done.includes(i)} /></View>}
             onPress={() => openSession(race, level, monday(), i)}
           />

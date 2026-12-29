@@ -8,6 +8,7 @@ import { s, Screen, success, T } from '@/components/ui';
 import { format, parse } from '@/lib/dates';
 import { planWeek, sessionDate } from '@/lib/plan';
 import { findRace } from '@/lib/select';
+import { inUnits } from '@/lib/sessions';
 import { useStore } from '@/lib/store';
 import { isEmpty, kindOf } from '@/lib/workout';
 
@@ -28,7 +29,7 @@ export default function WorkoutForm() {
         <View style={s.flex}>
           <T kind="title">How did it go?</T>
           <T>{session.title} · {format(parse(sessionDate(race, week, session)), { weekday: 'long', month: 'short', day: 'numeric' })}</T>
-          <T kind="small">The plan: {session.detail}</T>
+          <T kind="small">The plan: {inUnits(session.detail, state.units)}</T>
         </View>
         <Close />
       </View>
