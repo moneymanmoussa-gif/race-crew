@@ -18,6 +18,8 @@ import { planWeek, sessionDate, wholePlan } from '../src/lib/plan';
 import { RACES } from '../src/lib/races';
 import { demoState } from '../src/lib/sample';
 import { article, best, canCheck, clock, hangs, isResultLink, profileRank, readDate, typeDate, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
+import { canShareRace, drawing, medalWords, raceWords, weekWords } from '../src/lib/share';
+import { startSteps } from '../src/lib/start';
 import { remindersFor } from '../src/lib/reminders';
 import { findCities, searchRaces, wordMatch, friendsRacing, inRaceWeek, justRaced, myRaceWeek, packed, raceWhen, workouts, allPeople, alsoDid, committed, crewOf, doneThisWeek, extrasThisWeek, friendsOf, headcount, hitGoal, lastWeeks, listNames, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
 import { endOf, invites, isOver, MEASURES, myChallenges, myScore, nextMonday, scoreText, standings, status } from '../src/lib/challenge';
@@ -544,4 +546,69 @@ test('a goal time stays private and comes back', () => {
   const s: State = { ...EMPTY, mine: { a: { stage: 1, level: 0, goal: null, bib: '', aim: 14400 }, b: { stage: 1, level: 0, goal: null, bib: '77' }, c: { stage: 1, level: 0, goal: null, bib: '' } } };
   assert.deepEqual(privatePart(s).entries, { a: { aim: 14400 }, b: { bib: '77' } });
   assert.ok(!JSON.stringify(self(s)).includes('14400'), 'not in what others could be shown');
+});
+
+const sharer = (): State => ({
+  ...EMPTY, onboarded: true, name: 'Alex', home: 'Denver', code: 'ABC234',
+  mine: { 'ma-chi': { stage: 1, level: 0, goal: null, bib: '4821', aim: 13500 }, 'ul-lea': { stage: 0, level: 0, goal: null, bib: '' } },
+  people: [{ ...self(EMPTY), id: 'f', name: 'Maya R.', friend: true, races: [{ race: 'ma-chi', stage: 2, level: 0, goal: null }] }],
+});
+
+test('a race picture says what I did, and nothing private', () => {
+  const race = RACES.find((r) => r.id === 'ma-chi')!, now = new Date(2027, 0, 4), s = sharer();
+  const w = raceWords(s, race, '', now);
+  assert.equal(w.big, 'I’m in');
+  assert.equal(w.message, 'I’m in for Chicago Marathon on October 10. Who’s coming with me?');
+  const all = JSON.stringify(w);
+  for (const secret of ['Maya', '4821', '3:45', '13500', 'ABC234']) assert.ok(!all.includes(secret), secret);
+  assert.ok(raceWords(s, race, s.code, now).message.endsWith('My Race Crew friend code is ABC234.'));
+  assert.equal(raceWords({ ...s, mine: { 'ma-chi': { ...s.mine['ma-chi'], stage: 2 } } }, race, '', now).big, 'I’m registered');
+  assert.ok(canShareRace(s, race));
+  assert.ok(!canShareRace(s, RACES.find((r) => r.id === 'ul-lea')!), 'only interested');
+});
+
+test('a medal picture can leave the time out, and never shows a gold that is not checked', () => {
+  const s = sharer(), m = { id: 'a', type: 'marathon' as const, name: 'Austin Marathon', date: '2026-02-15', secs: 10800, rank: 2 as const, goal: 3 as const, shown: true, verified: false };
+  s.medals = [m, { ...m, id: 'b', secs: 12000, name: 'Old one' }];
+  const w = medalWords(s, m, true);
+  assert.deepEqual([w.big, w.rank, w.lines.at(-1)], ['3:00:00', 2, 'Personal best']);
+  assert.equal(medalWords(s, s.medals[1], true).lines.length, 1);
+  const quiet = JSON.stringify(medalWords(s, m, false));
+  assert.ok(!quiet.includes('3:00') && !quiet.includes('Personal best') && quiet.includes('Finisher'));
+});
+
+test('a week picture counts plan sessions and extra workouts', () => {
+  const now = new Date(2027, 6, 7), s = sharer();
+  assert.equal(weekWords(s, '', now), null);
+  s.done = { [`ma-chi|${monday(now)}`]: [0, 1] };
+  s.extras = [{ id: 'x', day: '2027-07-06', kind: 'run', log: { meters: 8047, secs: 2700, feel: 2, note: 'secret spot' } }];
+  const w = weekWords(s, '', now)!;
+  assert.equal(w.big, '3');
+  assert.ok(w.lines.includes('Training for Chicago Marathon') && w.lines.some((l) => l.includes('5 miles')), w.lines.join('|'));
+  assert.ok(!JSON.stringify(w).includes('secret spot'));
+  assert.ok(!w.lines.some((l) => l.includes('goal hit')), 'two of the plan is not the goal');
+  s.mine['ma-chi'].goal = 2;
+  s.mine['ma-nyc'] = { stage: 1, level: 0, goal: null, bib: '' };
+  assert.ok(weekWords(s, '', now)!.lines.includes('Week goal hit'), 'the goal of the race it names, not of every race');
+});
+
+test('the map on a picture holds the whole line, for every race and from both sides of the world', () => {
+  const W = 343, H = 214;
+  for (const home of [[39.74, -104.98], [-33.87, 151.21], [35.68, 139.69], [21.31, -157.86]] as const)
+    for (const r of RACES) {
+      const d = drawing({ latitude: home[0], longitude: home[1] }, { latitude: r.lat, longitude: r.lon }, W, H);
+      for (const q of [d.home, d.race]) assert.ok(q.x > 40 && q.x < W - 40 && q.y > 30 && q.y < H - 10, `${home} to ${r.id}: ${q.x}, ${q.y}`);
+      const xs = [...d.line.matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((m) => +m[1]);
+      assert.ok(Math.min(...xs) > 0 && Math.max(...xs) < W && xs.every((x, i) => !i || Math.abs(x - xs[i - 1]) < W / 4), `${r.id} does not jump`);
+      assert.ok(d.land.length > 0, `${r.id} has land`);
+    }
+});
+
+test('getting started ticks off as you go', () => {
+  const now = new Date(2027, 0, 4), done = (s: State) => startSteps(s, now).filter((x) => x.done).map((x) => x.key);
+  assert.deepEqual(done(EMPTY), []);
+  assert.deepEqual(done({ ...EMPTY, asked: ['z'] }), ['friend']);
+  assert.deepEqual(done(sharer()), ['race', 'friend', 'goal']);
+  assert.deepEqual(done({ ...sharer(), done: { 'ma-chi|2027-01-04': [1] } }), ['race', 'friend', 'goal', 'workout']);
+  assert.deepEqual(startSteps({ ...EMPTY, mine: { 'ul-lea': { stage: 1, level: 0, goal: null, bib: '' } } }, now).map((x) => x.key), ['race', 'friend', 'workout'], 'no goal time for an ultra');
 });

@@ -7,7 +7,7 @@ import { GoalTimeRow, usePace } from '@/components/goal-bits';
 import { NoRace } from '@/components/no-race';
 import { TodaysMeets } from '@/components/meet-bits';
 import { MyRaceCards } from '@/components/race-week';
-import { DoneRow, GoalBar, GoalPicker, NudgeButton, NudgeCard, openExtra, openSession, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
+import { DoneRow, GoalBar, GoalPicker, NudgeButton, NudgeCard, openExtra, openSession, openShare, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
 import { Button, Chips, FIXED, s, Screen, T, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { format, iso, isPast, midnight, monday, parse, toGo } from '@/lib/dates';
@@ -137,6 +137,7 @@ export default function TrainScreen() {
         <GoalBar done={x} goal={goal} />
         {!!total && <T kind="bold">{total}</T>}
         {!!streakLine(weeks) && <T kind="small">{streakLine(weeks)}</T>}
+        {x >= goal && <Button quiet title="Share my week" onPress={() => openShare()} />}
         <View>
           {week.sessions.map((q, i) => (
             <SessionRow

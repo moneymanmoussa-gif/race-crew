@@ -110,7 +110,7 @@ export function focusPoints(s: State, focus: Focus): LatLon[] {
   return [homeOf(p), ...p.races.flatMap((x) => { const r = findRace(s, x.race); return r ? [at(r.lat, r.lon)] : []; })];
 }
 
-const mercator = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * (180 / Math.PI);
+export const mercator = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * (180 / Math.PI);
 export function project(p: LatLon, region: Region, w: number) {
   const k = w / region.longitudeDelta;
   return { x: (p.longitude - region.longitude) * k + w / 2, y: (mercator(region.latitude) - mercator(p.latitude)) * k };

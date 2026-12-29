@@ -7,6 +7,7 @@ import { MoveList } from '@/components/moves';
 import { GoalTimeRow } from '@/components/goal-bits';
 import { Close, GearSummary, RaceFacts } from '@/components/race-bits';
 import { openRaceWeek } from '@/components/race-week';
+import { openShare } from '@/components/training';
 import { useSafety } from '@/components/safety';
 import { Avatar, Button, Field, FIXED, Row, s, Screen, success, T, tap, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
@@ -106,6 +107,7 @@ export default function RaceSheet() {
           </View>
           <GoalTimeRow race={race} />
           {mine.stage > 0 && !past && <Button quiet title="Send my plan to friends" onPress={() => router.push({ pathname: '/send-plan', params: { race: race.id } })} />}
+          {mine.stage > 0 && <Button quiet title="Share a picture" onPress={() => openShare(medal ? { medal: medal.id } : { race: race.id })} />}
         </>
       ) : (
         <View style={{ gap: 10 }}>

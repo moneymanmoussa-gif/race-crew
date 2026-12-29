@@ -86,6 +86,7 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     wished: x.wished,
     remind: s.remind,
     units: s.units,
+    startHidden: s.startHidden,
   };
 }
 

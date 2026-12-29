@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { DateField } from '@/components/date-field';
 import { checkLine, Medal } from '@/components/medals';
 import { Close } from '@/components/race-bits';
+import { openShare } from '@/components/training';
 import { Button, Check, Chips, Field, Row, s, Screen, success, T } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { dateRange, iso, midnight, parse } from '@/lib/dates';
@@ -54,6 +55,8 @@ export default function MedalForm() {
     if (!sent) return;
     success();
     if (needsCheck && !same) router.replace({ pathname: '/check', params: { id } });
+    // Just finished it: show the medal off right away.
+    else if (raceId && !old) router.replace({ pathname: '/share', params: { medal: id, done: '1' } });
     else router.back();
   };
   const remove = () => ask('Remove this medal?', 'It leaves your race log and your profile.', [{ text: 'Remove', danger: true, onPress: () => { deleteMedal(old!); router.back(); } }]);
@@ -99,6 +102,7 @@ export default function MedalForm() {
       {same && canCheck(old) && <Button title={old.note ? 'Send my result again' : 'Get my result checked'} onPress={() => router.replace({ pathname: '/check', params: { id: old.id } })} />}
       <Row first title="Show on my profile" sub="Your friends and your race crews see it" left={<Check on={shown} />} checked={shown} onPress={() => setShown(!shown)} />
       <Button quiet={same && canCheck(old)} title={old ? 'Save' : 'Hang it up'} disabled={!ok} onPress={() => { save(); }} />
+      {old && same && <Button quiet title="Share a picture" onPress={() => openShare({ medal: old.id })} />}
       {old && <Button quiet title="Remove this medal" onPress={remove} />}
     </Screen>
   );

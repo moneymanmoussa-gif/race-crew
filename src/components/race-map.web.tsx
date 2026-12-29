@@ -4,7 +4,7 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { declutter, focusPoints, linesFor, pinsFor, project, USA, type Region } from '@/lib/map-model';
 import { useStore } from '@/lib/store';
 import { PinView } from './pin';
-import { LAKES, LAND, STATES } from './preview-land.web';
+import { LAKES, LAND, STATES } from '@/lib/land';
 import type { RaceMapProps } from './race-map';
 import { FIXED, useColors } from './ui';
 

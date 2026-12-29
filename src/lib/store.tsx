@@ -288,6 +288,7 @@ function useStoreValue() {
           () => rpc('set_pick', { p_type: type, p_slot: slot, p_item: next }),
         );
       },
+      hideStart: () => setState((s) => ({ ...s, startHidden: true })),
       setDivision: (division: Division) => {
         setState((s) => ({ ...s, division }));
         savePrivate();

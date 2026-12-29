@@ -9,6 +9,7 @@ import { daysTo, format, parse } from '@/lib/dates';
 import type { Pin } from '@/lib/map-model';
 import { farAway, kmFrom } from '@/lib/near';
 import { committed, friendsOf, headcount, mapPeople, nameList, nextRace, searchRaces, upcoming, wordMatch } from '@/lib/select';
+import { startSteps } from '@/lib/start';
 import { useStore } from '@/lib/store';
 import { FILTERS, type Person } from '@/lib/types';
 
@@ -21,6 +22,8 @@ export default function MapScreen() {
   const inset = useSafeAreaInsets();
   const [q, setQ] = useState('');
   const next = nextRace(state);
+  const steps = startSteps(state);
+  const pill = [s.shadow, { backgroundColor: c.bg, alignSelf: 'center' as const }];
   const nearest = next ? undefined : upcoming(state).map((race) => ({ race, km: kmFrom(state.home, race) ?? Infinity })).sort((a, b) => a.km - b.km)[0];
 
   const find = q.trim();
@@ -62,7 +65,9 @@ export default function MapScreen() {
         {!find && <Chips raised items={FILTERS} value={filter} onChange={setFilter} />}
       </View>
       <View style={[m.bottom, { bottom: inset.bottom + TAB_BAR + 12 }]} pointerEvents="box-none">
-      {!friendsOf(state).length && <Button quiet title="Add friends to see them here" style={[s.shadow, { backgroundColor: c.bg, alignSelf: 'center' }]} onPress={() => router.push('/add-friend')} />}
+      {steps.some((x) => !x.done) && !state.startHidden
+        ? <Button quiet title={`Getting started: ${steps.filter((x) => x.done).length} of ${steps.length} done`} style={pill} onPress={() => router.push('/start')} />
+        : !friendsOf(state).length && <Button quiet title="Add friends to see them here" style={pill} onPress={() => router.push('/add-friend')} />}
       <Pressable
         accessibilityRole="button" onPress={() => { tap(); if (next) openRace(next.id); else router.navigate({ pathname: '/races', params: { near: '1' } }); }}
         style={[m.next, s.shadow, { backgroundColor: c.bg }]}>

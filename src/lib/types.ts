@@ -189,6 +189,8 @@ export type State = {
   remind: number | null;
   /** Miles or km. Kept on the phone. */
   units: Units;
+  /** The getting started list was put away on this phone */
+  startHidden: boolean;
 };
 
 /** Someone's result to compare with the official one. Reviewers only. */
@@ -240,6 +242,7 @@ export const EMPTY: State = {
   wished: [],
   remind: null,
   units: 'mi',
+  startHidden: false,
 };
 
 export const LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;

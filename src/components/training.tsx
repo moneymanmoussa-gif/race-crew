@@ -17,6 +17,8 @@ export const openSession = (race: Race, level: Level, week: string, i: number) =
 
 export const openWorkout = (race: string, week: string, i: number) => router.push({ pathname: '/workout', params: { race, week, i: String(i) } });
 export const openExtra = (id?: string) => router.push({ pathname: '/extra', params: id ? { id } : {} });
+/** A picture to send: of a race, a medal, or this week when neither is given */
+export const openShare = (of: { race?: string; medal?: string } = {}) => router.push({ pathname: '/share', params: of });
 export const openWorkouts = (person: string) => router.push({ pathname: '/workouts', params: { person } });
 
 /** Tick a session on or off. Asks first when that would throw away what was logged. */

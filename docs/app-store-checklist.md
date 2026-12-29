@@ -42,4 +42,5 @@
 - [ ] Check the gear picks and race tips (`docs/gear-sources.md`) and the medal times (`docs/medal-standards.md`) against their sources
 - [ ] Use race brands such as HYROX and IRONMAN only to name the events. No logos, and no suggestion of a partnership
 - [ ] Test on real iPhones through TestFlight
+- [ ] On a real iPhone: share a race, medal and week picture, save one to Photos, and send one in Messages
 - [ ] App Store screenshots, description, age rating and privacy answers
