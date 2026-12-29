@@ -8,14 +8,16 @@ import { TheirClubs } from '@/components/club-bits';
 import { shareCode } from '@/components/friend-bits';
 import { Cabinet, GearUsed } from '@/components/medals';
 import { GearSummary, RaceRow, SampleNote } from '@/components/race-bits';
-import { openProgress, openSeason } from '@/components/training';
+import { openConnect, openProgress, openSeason } from '@/components/training';
 import { Bib, Button, Chips, CityField, Field, Row, Screen, T, useColors } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
 import { profileRank } from '@/lib/medals';
-import { friendsOf, mainRace, me, myRaces, nextRace } from '@/lib/select';
+import { friendsOf, listNames, mainRace, me, myRaces, nextRace } from '@/lib/select';
 import { useStore } from '@/lib/store';
+import type { Source } from '@/lib/types';
+import { APPS } from '@/lib/workout';
 
 export default function YouScreen() {
   const { state, saveProfile, setNudgeable, setBlock, signOut, deleteAccount, refresh } = useStore();
@@ -28,6 +30,7 @@ export default function YouScreen() {
   const bib = next && state.mine[next.id].bib;
   const name = state.name || 'You';
   const self = me(state), main = mainRace(state, self);
+  const links = (Object.keys(state.links) as Source[]).map((k) => APPS[k]);
 
   const saveName = () => {
     if (!draft.trim()) setDraft(state.name);
@@ -48,6 +51,7 @@ export default function YouScreen() {
       <View>
         <Row first title="My progress" sub="Your weeks and best times" onPress={openProgress} />
         <Row title="My season" sub={main ? `Training for ${main.name}` : 'Your races, and the one to train for'} onPress={openSeason} />
+        {!LIVE && <Row title="Connect Garmin or Strava" sub={links.length ? `${listNames(links)} connected` : 'So your workouts add themselves'} onPress={openConnect} />}
         <Row title="Compare" sub="With friends, people just ahead of you and top athletes" onPress={() => openAthletes()} />
       </View>
       <View>

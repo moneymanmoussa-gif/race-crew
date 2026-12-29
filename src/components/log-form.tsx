@@ -25,7 +25,7 @@ export function LogForm({ kind, old, needed, off, foot, children, onSave }: {
     : Number.isNaN(secs) ? 'Minutes and seconds go up to 59.'
     : secs !== null && (secs < 60 || secs > 172800) ? 'Check the time.'
     : tooQuick(kind, meters, secs) ? 'That looks too fast. Check the numbers.' : '';
-  const work = { meters, secs, feel: Number(feel) || null, note: note.trim() || null };
+  const work: Workout = { meters, secs, feel: Number(feel) || null, note: note.trim() || null, ...(old?.from && { from: old.from }) };
   const speed = wrong ? '' : pace(work, kind, state.units);
   const change = (units: Units) => {
     // Keep the same distance when the unit changes, unless nothing sensible is typed yet.

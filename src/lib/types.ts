@@ -59,8 +59,13 @@ export type Person = {
 /** `goal` is how many sessions a week they aim for. Empty means all of them. */
 export type Entry = { race: string; stage: Stage; level: Level; goal: number | null };
 
-/** How a session went. Everything is optional. `feel` picks the words from FEELS. */
-export type Workout = { meters: number | null; secs: number | null; feel: number | null; note: string | null };
+/** Apps that can add my workouts by themselves */
+export type Source = 'garmin' | 'strava';
+/** A workout the way Garmin or Strava sends it. `sport` is their word for it, and `start` is local time as YYYY-MM-DDTHH:MM. */
+export type Activity = { id: string; source: Source; sport: string; start: string; meters: number | null; secs: number | null };
+
+/** How a session went. Everything is optional. `feel` picks the words from FEELS, and `from` is the app that sent it. */
+export type Workout = { meters: number | null; secs: number | null; feel: number | null; note: string | null; from?: Source };
 export type Units = 'mi' | 'km';
 export type ExtraKind = 'run' | 'ride' | 'swim' | 'gym';
 /** A workout outside the plan. `day` is YYYY-MM-DD. */
@@ -215,6 +220,10 @@ export type State = {
   units: Units;
   /** The getting started list was put away on this phone */
   startHidden: boolean;
+  /** Apps I connected, and when they last sent something. Only in the demo so far, see docs/connect-apps.md. */
+  links: Partial<Record<Source, { last: string | null }>>;
+  /** Everything those apps sent, by id, so nothing is added twice or comes back after I remove it */
+  seen: string[];
 };
 
 /** Someone in a list of people to compare with, with their best race of that kind. */
@@ -286,6 +295,8 @@ export const EMPTY: State = {
   remind: null,
   units: 'mi',
   startHidden: false,
+  links: {},
+  seen: [],
 };
 
 export const LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;

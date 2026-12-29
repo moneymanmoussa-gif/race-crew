@@ -1,4 +1,4 @@
-import type { ExtraKind, Units, Workout } from './types';
+import type { ExtraKind, Source, Units, Workout } from './types';
 
 export type Kind = 'run' | 'ride' | 'swim' | 'gym' | 'race';
 /** What sort of session it is, from its title in the plan. */
@@ -13,6 +13,10 @@ export const EXTRA_CHIPS = [['run', 'Run'], ['ride', 'Ride'], ['swim', 'Swim'], 
 export const FEELS = [['1', 'Easy'], ['2', 'Strong'], ['3', 'Hard'], ['4', 'A struggle']] as const;
 const FELT = ['', 'felt easy', 'felt strong', 'felt hard', 'a struggle'];
 export const felt = (w: Workout) => FELT[w.feel ?? 0] ?? '';
+
+export const APPS: Record<Source, string> = { garmin: 'Garmin', strava: 'Strava' };
+/** "From Garmin", for a workout that added itself */
+export const via = (w?: Workout | null) => (w?.from ? `From ${APPS[w.from]}` : '');
 
 /** Meters in the unit people use for this kind of session: miles or km, and yards or meters in the pool. */
 const size = (kind: Kind, units: Units) => (kind === 'swim' ? (units === 'mi' ? 0.9144 : 1) : units === 'mi' ? 1609.344 : 1000);

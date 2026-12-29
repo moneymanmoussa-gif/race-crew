@@ -1,8 +1,10 @@
-import { iso, monday, parse } from './dates';
+import { iso, midnight, monday, parse } from './dates';
 import { best, profileRank, rankFor, STANDARDS } from './medals';
-import { planWeek } from './plan';
+import { planWeek, sessionDate } from './plan';
 import { RACES } from './races';
-import { EMPTY, type Act, type Athlete, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
+import { mainRace, me, workouts } from './select';
+import { kindOf } from './workout';
+import { EMPTY, type Act, type Activity, type Athlete, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
 
 // Made-up people for the demo, which is what runs when no server is set up. The real app never shows them.
 
@@ -203,4 +205,22 @@ export function demoAthlete(id: string): Athlete {
     });
   }).flat();
   return { id, name: p.name, home: p.home, friend: !!pal, main: race.id, gear: pal?.gear ?? {}, medals: p.medals, sessions, extras: [] };
+}
+
+/** What someone might do outside their plan: the sport, meters a second and minutes */
+const OTHER: [sport: string, speed: number, mins: number][] = [['cycling', 7.4, 50], ['lap_swimming', 0.8, 30], ['strength_training', 0, 35], ['running', 2.8, 28]];
+const SPEED = { run: 2.8, ride: 7.4, swim: 0.8, gym: 0, race: 0 };
+/** A workout that ended just now, for trying out connected apps: the next open session of my plan, or else something extra. */
+export function demoActivity(s: State, now = new Date()): Omit<Activity, 'id' | 'source'> {
+  const self = me(s), race = mainRace(s, self, now), today = iso(midnight(now)), week = monday(now);
+  const plan = race ? planWeek(race, s.mine[race.id].level, now).sessions : [];
+  const near = (d: string) => Math.round((+parse(d) - +parse(today)) / 864e5);
+  const [next] = plan.map((q, i) => ({ q, off: near(sessionDate(race!, week, q)), open: !(s.done[`${race!.id}|${week}`] ?? []).includes(i) }))
+    .filter(({ q, off, open }) => open && q.mins && kindOf(q.title) !== 'race' && Math.abs(off) <= 1).sort((a, b) => Math.abs(a.off) - Math.abs(b.off));
+  const kind = next && kindOf(next.q.title);
+  // Each extra one is a little longer than the last, so no two look the same.
+  const n = workouts(s, self).filter((w) => w.extra && w.log?.from).length, other = OTHER[n % OTHER.length];
+  const [sport, speed, mins] = next ? [{ run: 'running', ride: 'cycling', swim: 'lap_swimming', gym: 'strength_training', race: '' }[kind], SPEED[kind], next.q.mins * 0.97] : [other[0], other[1], other[2] * (1 + n * 0.08)];
+  const secs = Math.round(mins * 60) + 17, meters = Math.round(next?.q.miles ? next.q.miles * 1609.344 * 1.02 : speed * secs);
+  return { sport, start: `${today}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, meters: meters || null, secs };
 }

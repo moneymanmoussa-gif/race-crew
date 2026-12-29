@@ -43,6 +43,7 @@
 ## Still to build
 - [ ] Finish turning on Apple sign-in: see `docs/accounts-setup.md`
 - [ ] A way to alert the owner when a report comes in
+- [ ] Connect Garmin and Strava so workouts add themselves. The screen and the rules work in the demo, and the real connection needs an account with each: see `docs/connect-apps.md`
 - [ ] Phone notifications for nudges, friend requests, plans and challenges. They need an Apple push key and `enableRemoteNotifications` turned on in `app.json`. For now they show as a number on the Train and Friends tabs
 
 ## Check before submitting

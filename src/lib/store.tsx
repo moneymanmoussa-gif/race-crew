@@ -6,6 +6,7 @@ import { AppState } from 'react-native';
 import { revokeApple } from './apple';
 import { tell } from './ask';
 import { db, explain, LIVE, rpc } from './backend';
+import { receive } from './connect';
 import { monday } from './dates';
 import type { Focus } from './map-model';
 import { hangs } from './medals';
@@ -13,7 +14,7 @@ import { allowReminders, clearReminders } from './remind';
 import { demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, threadKey, type Snapshot } from './snapshot';
-import { EMPTY, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Stage, type State, type Units, type Workout } from './types';
+import { EMPTY, type Activity, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Source, type Stage, type State, type Units, type Workout } from './types';
 import { isEmpty } from './workout';
 
 const CACHE = 'race-crew/v7/';
@@ -227,6 +228,18 @@ function useStoreValue() {
           () => rpc('save_extra', { p_id: x.id, p_kind: x.kind, p_day: x.day, p_meters: x.log.meters, p_secs: x.log.secs, p_feel: x.log.feel, p_note: x.log.note }),
         ),
       deleteExtra: (id: string) => act((s) => ({ ...log(s, `extra|${id}|`), extras: s.extras.filter((x) => x.id !== id) }), () => rpc('delete_extra', { p_id: id })),
+      /** Let an app add my workouts by itself, or stop it. Only in the demo so far, see docs/connect-apps.md. */
+      setLink: (app: Source, on: boolean) =>
+        setState((s) => {
+          const { [app]: _, ...links } = s.links;
+          return { ...s, links: on ? { ...links, [app]: { last: null } } : links };
+        }),
+      /** Workouts a connected app sent. Says where they went. */
+      bringIn: (list: Activity[]) => {
+        const got = receive(now.current.state, list);
+        setState(got.state);
+        return got;
+      },
       startChallenge: (c: Pick<Challenge, 'measure' | 'starts' | 'weeks'>, to: string[]) => {
         const id = Crypto.randomUUID();
         return act(

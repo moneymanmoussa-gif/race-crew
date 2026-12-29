@@ -92,6 +92,8 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     remind: s.remind,
     units: s.units,
     startHidden: s.startHidden,
+    links: s.links,
+    seen: s.seen,
   };
 }
 
