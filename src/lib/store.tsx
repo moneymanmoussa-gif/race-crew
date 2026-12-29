@@ -168,6 +168,9 @@ function useStoreValue() {
         act((s) => ({ ...s, rests: on ? [...s.rests, week()] : s.rests.filter((w) => w !== week()) }), () => rpc('set_rest', { p_week: week(), p_on: on })),
       /** Train for this race first. Null lets the app pick. */
       setMain: (race: string | null) => act((s) => ({ ...s, main: race }), () => rpc('set_main', { p_race: race })),
+      /** Say I run with this club, or take it off. */
+      setClub: (club: string, on: boolean) =>
+        act((s) => log({ ...s, clubs: on ? [club, ...s.clubs.filter((x) => x !== club)] : s.clubs.filter((x) => x !== club) }, `club|${club}`, on ? `club|${club}` : undefined), () => rpc('set_club', { p_club: club, p_on: on }), true),
       setNudgeable: (on: boolean) => act((s) => ({ ...s, nudgeable: on }), () => rpc('set_nudges', { p_on: on })),
       nudge: (to: string, race: string, note: number) =>
         act((s) => ({ ...s, nudged: [{ to, race, at: new Date().toISOString(), did: null }, ...s.nudged.filter((n) => n.to !== to)] }), () => rpc('send_nudge', { p_to: to, p_race: race, p_note: note })),

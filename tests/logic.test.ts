@@ -11,6 +11,9 @@ import { MOVES, movesIn, STATIONS } from '../src/lib/moves';
 import { arc, declutter, linesFor, pinsFor, project, USA } from '../src/lib/map-model';
 import { GUIDES } from '../src/lib/guide';
 import { brief, distance, EXTRAS, FEELS, headline, isEmpty, kindOf, pace, readDistance, span, tooQuick, totalsLine, typed } from '../src/lib/workout';
+import { CITIES as CITY_MAP } from '../src/lib/cities';
+import { cityLabel, clubLink, clubsByCity, clubsIn, daysOf, findClub, friendsLine, isClock, nextRun, runLine, searchClubs, timeWord } from '../src/lib/club';
+import { CLUBS } from '../src/lib/clubs';
 import { byDistance, fromHome, kmBetween, kmFrom } from '../src/lib/near';
 import { aimLine, aimProblem, paceNotes, predict, racePlan, sessionPace } from '../src/lib/pace';
 import { privatePart } from '../src/lib/snapshot';
@@ -703,4 +706,77 @@ test('best times say how far you have come', () => {
   const [b] = bests([m('marathon', '2026-10-01', 14148), m('marathon', '2025-10-01', 14400), m('ultra', '2026-01-01', null)]);
   assert.deepEqual([b.medal.secs, b.line], [14148, '4:12 faster than your first, in Oct 2025']);
   assert.equal(bests([m('half', '2025-10-01', 7000), m('half', '2026-10-01', 7200)])[0].line, '', 'the first is still the best');
+});
+
+test('every run club has a place on the map, days that make sense and an honest time', () => {
+  assert.ok(CLUBS.length > 250);
+  assert.equal(new Set(CLUBS.map((c) => c.id)).size, CLUBS.length);
+  assert.equal(new Set(CLUBS.map((c) => `${c.name}|${c.city}`)).size, CLUBS.length);
+  for (const c of CLUBS) {
+    assert.match(c.id, /^[a-z0-9]+(-[a-z0-9]+)*$/); assert.ok(c.id.length <= 40, c.id);
+    assert.ok(CITY_MAP[c.city], c.city);
+    assert.ok(!c.site || /^[a-z0-9.-]+\.[a-z]+(\/[\w-]+)?$/.test(c.site), c.id);
+    assert.ok(!c.cost || ['Free', 'Membership fee', 'Free or by donation'].includes(c.cost), c.id);
+    assert.ok(c.runs.length || c.about || c.site || c.cost || c.city === 'Baltimore, MD', `${c.id} says nothing`);
+    for (const r of c.runs) {
+      assert.ok(daysOf(r).length && daysOf(r).every((d) => d >= 0 && d < 7), `${c.id} ${r[0]}`);
+      assert.match(r[1], /^(([01]\d|2[0-3]):[0-5]\d|morning|evening|)$/, c.id);
+      assert.ok(r[2].length <= 60, `${c.id} ${r[2]}`);
+    }
+    for (const text of [c.name, c.about ?? '', ...c.runs.flatMap((r) => [r[2], r[3] ?? ''])]) assert.ok(!/['"]/.test(text) && text === text.trim(), `${c.id} ${text}`);
+  }
+});
+
+test('run club times read well, and the next run is the next one', () => {
+  assert.equal(runLine(['Mon Wed', '18:30', '']), 'Mondays and Wednesdays at 6:30 pm');
+  assert.equal(runLine(['Mon Tue Wed Thu', '19:00', '']), 'Mondays, Tuesdays, Wednesdays and Thursdays at 7:00 pm');
+  assert.equal(runLine(['Thu', 'evening', '']), 'Thursday evenings');
+  assert.equal(runLine(['Wed Sat', 'morning', '']), 'Wednesday and Saturday mornings');
+  assert.equal(runLine(['Tue', '', '']), 'Tuesdays');
+  assert.deepEqual([timeWord('19:00'), timeWord('06:14'), timeWord('evening'), timeWord('')], ['7 pm', '6:14 am', 'evening', 'see page']);
+  const club = { id: 'x', name: 'X', city: 'Denver', runs: [['Tue', '18:30', 'A'], ['Sat', 'morning', 'B'], ['Tue', '06:00', 'C'], ['Thu', '', 'D']] as any };
+  const tue = (h: number, m = 0) => new Date(2026, 11, 29, h, m); // a Tuesday
+  const next = (d: Date, w: number | null = null, ok?: any) => { const n = nextRun(club, w, d, ok); return n && [n.run[2], n.inDays, n.date]; };
+  assert.deepEqual(next(tue(5)), ['C', 0, '2026-12-29']);
+  assert.deepEqual(next(tue(12)), ['A', 0, '2026-12-29']);
+  assert.deepEqual(next(tue(18, 30)), ['D', 2, '2026-12-31'], 'the one that just left does not count');
+  assert.deepEqual(next(tue(19), 2), ['C', 7, '2027-01-05'], 'over the new year');
+  assert.deepEqual(next(tue(19), 6), ['B', 4, '2027-01-02']);
+  assert.deepEqual(next(tue(19), null, (r: any) => isClock(r[1])), ['C', 7, '2027-01-05']);
+  assert.equal(next(tue(19), 0), null);
+  assert.equal(nextRun({ ...club, runs: [] }), null);
+});
+
+test('run clubs come nearest first and can be searched', () => {
+  const groups = clubsByCity(CLUBS, 'Denver');
+  assert.deepEqual(groups.slice(0, 2).map((g) => g.city), ['Denver', 'Boulder, CO']);
+  assert.ok(groups.every((g, i) => !i || g.km >= groups[i - 1].km));
+  assert.equal(groups.flatMap((g) => g.clubs).length, CLUBS.length, 'nobody is lost');
+  assert.ok(searchClubs('chicago').every((c) => c.city === 'Chicago') && searchClubs('chicago').length >= 10);
+  assert.ok(searchClubs('prospect park').some((c) => c.id === 'nyc-crown'), 'by meeting place');
+  assert.ok(searchClubs('', 'trail').every((c) => c.tags?.includes('trail')));
+  assert.ok(searchClubs('', '', 0).every((c) => c.runs.some((r) => r[0].includes('Sun'))));
+  assert.equal(searchClubs('zzzz').length, 0);
+  assert.equal(cityLabel('Denver'), 'Denver, CO'); assert.equal(cityLabel('Boulder, CO'), 'Boulder, CO');
+  assert.equal(clubLink(findClub('bos-srr')!), 'https://srr.org');
+  assert.match(clubLink(findClub('la-323')!), /^https:\/\/www\.google\.com\/search\?q=323%20Runners/);
+});
+
+test('friends show up on their run clubs, on the map and in the feed', () => {
+  const s = demoState();
+  assert.equal(friendsLine(s, 'den-park'), 'Nina runs here');
+  assert.equal(friendsLine(s, 'nyc-nbr'), '');
+  assert.deepEqual(clubsIn(['den-park', 'no-such-club']).map((c) => c.id), ['den-park'], 'an id we do not know is skipped');
+  assert.equal(describe(s, { who: 'nina', item: 'club|den-park', at: new Date().toISOString(), fives: [], comments: [] })!.title, 'Nina runs with Denver City Park Running Club');
+  assert.equal(describe(s, { who: 'nina', item: 'club|gone', at: new Date().toISOString(), fives: [], comments: [] }), null);
+  const pins = pinsFor({ ...s, clubs: ['bos-srr'] }, 'clubs', {});
+  assert.equal(pins.filter((p) => p.kind === 'race' && !p.faded).length, 0, 'races make way');
+  const cities = pins.filter((p) => p.kind === 'clubs');
+  assert.equal(cities.reduce((n, p) => n + p.count, 0), CLUBS.length);
+  assert.ok(cities.find((p) => p.target === 'Boston')!.mine);
+  assert.ok(pins.some((p) => p.kind === 'people' && p.title.includes('Nina')));
+  assert.ok(!pinsFor(s, 'all', {}).some((p) => p.kind === 'clubs'));
+  const spots = declutter(pins, USA, 393);
+  assert.equal(spots[`clubs-${s.home}`].shape, 'full', 'clubs at home always show their name');
+  assert.equal(spots[s.home].shape, 'full', 'and so do I');
 });

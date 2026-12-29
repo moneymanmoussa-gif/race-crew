@@ -46,6 +46,7 @@ function Root() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="race/[id]" options={sheet} />
           <Stack.Screen name="person/[id]" options={sheet} />
+          <Stack.Screen name="club/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="add-race" options={{ presentation: 'modal' }} />
           <Stack.Screen name="gear/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="add-friend" options={{ presentation: 'modal' }} />

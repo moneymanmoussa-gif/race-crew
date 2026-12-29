@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -18,11 +18,13 @@ const plus = (n: number) => { const d = midnight(); d.setDate(d.getDate() + n); 
 /** Ask friends to train together at a time and place. */
 export default function NewMeet() {
   const { state, planMeet } = useStore();
+  /** Filled in when this starts from a run club */
+  const from = useLocalSearchParams<{ day?: string; time?: string; place?: string; note?: string }>();
   const [kind, setKind] = useState<ExtraKind>('run');
-  const [day, setDay] = useState(() => plus(1));
-  const [time, setTime] = useState('08:00');
-  const [place, setPlace] = useState('');
-  const [note, setNote] = useState('');
+  const [day, setDay] = useState(() => from.day || plus(1));
+  const [time, setTime] = useState(from.time || '08:00');
+  const [place, setPlace] = useState(from.place ?? '');
+  const [note, setNote] = useState(from.note ?? '');
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const friends = friendsOf(state), ready = picked.filter((id) => friends.some((p) => p.id === id)).slice(0, 30);

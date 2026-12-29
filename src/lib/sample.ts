@@ -77,6 +77,7 @@ const EXTRAS: Record<string, Extra[]> = {
   ben: [extra('ben-swim', 'swim', 7, { meters: 1829, secs: 2100, feel: 1, note: 'Week off from running, not from the pool.' })],
   theo: [extra('theo-ride', 'ride', 30, log(18, 62, 2))],
 };
+const CLUBS_OF: Record<string, string[]> = { nina: ['den-trail', 'den-park'], maya: ['slc-pub'], sofia: ['san-ob'], ben: ['bos-srr'] };
 const WINS: Record<string, number> = { theo: 2, sofia: 1 };
 const PEOPLE: Person[] = RAW.map(({ level, ...p }) => ({
   ...p,
@@ -87,6 +88,7 @@ const PEOPLE: Person[] = RAW.map(({ level, ...p }) => ({
   logs: logsOf(p.id, monday()),
   extras: EXTRAS[p.id] ?? [],
   wins: WINS[p.id] ?? 0,
+  clubs: CLUBS_OF[p.id] ?? [],
   done: Object.fromEntries(Object.entries(p.done).map(([race, n]) => [race, Array.from({ length: n }, (_, i) => i)])),
   friend: FRIENDS.includes(p.id),
   gear: GEAR[p.id] ?? {},
@@ -99,6 +101,7 @@ const FEED: { who: string; hours: number; item: (week: string) => string; fives:
   { who: 'maya', hours: 5, item: () => 'race|ha-zio|1', fives: [] },
   { who: 'ben', hours: 7, item: () => 'extra|ben-swim|swim', fives: ['nina'] },
   { who: 'sofia', hours: 9, item: () => 'gear|hyrox|shoes|Saucony Endorphin Pro 5', fives: ['theo'] },
+  { who: 'nina', hours: 12, item: () => 'club|den-park', fives: ['maya'] },
   { who: 'nina', hours: 20, item: (w) => `done|ul-lea|${w}|3`, fives: ['ben'] },
   { who: 'ben', hours: 27, item: () => 'race|ma-bos|2', fives: ['maya', 'theo', 'nina'] },
   { who: 'maya', hours: 31, item: (w) => `done|hx-phx|${w}|1`, fives: [] },

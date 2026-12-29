@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Wins } from '@/components/challenge-bits';
+import { TheirClubs } from '@/components/club-bits';
 import { shareCode } from '@/components/friend-bits';
 import { Cabinet, GearUsed } from '@/components/medals';
 import { GearSummary, RaceRow, SampleNote } from '@/components/race-bits';
@@ -52,6 +53,8 @@ export default function YouScreen() {
         {races.map((r, i) => <RaceRow key={r.id} race={r} first={!i} />)}
         {!races.length && <T kind="small">None yet. Tap a bib on the map.</T>}
       </View>
+      <TheirClubs person={self} title="My run clubs" />
+      <Button quiet title={state.clubs.length ? 'Find another run club' : 'Find a run club near you'} onPress={() => router.navigate({ pathname: '/races', params: { clubs: 'near' } })} />
       <GearUsed person={self} />
       {next && <GearSummary race={next} />}
       <View>

@@ -4,7 +4,7 @@ import type { Pin, Shape } from '@/lib/map-model';
 import { TYPES } from '@/lib/types';
 import { CONDENSED, FIXED, Icon } from './ui';
 
-/** A race bib or a name tag, drawn on the map. */
+/** A race bib, a name tag or a city’s run clubs, drawn on the map. */
 export function PinView({ pin, shape }: { pin: Pin; shape: Shape }) {
   const fill = pin.mine ? FIXED.red : pin.kind === 'race' ? FIXED.blue : FIXED.ink;
   const fade = pin.faded ? { opacity: 0.35 } : null;
@@ -30,6 +30,13 @@ export function PinView({ pin, shape }: { pin: Pin; shape: Shape }) {
       </View>
     );
   }
+  if (pin.kind === 'clubs')
+    return (
+      <View style={[p.club, { backgroundColor: pin.mine ? FIXED.red : FIXED.blue }, shape === 'dot' && { paddingHorizontal: 4 }]}>
+        <Icon ios="figure.run" web="directions_run" size={14} color={FIXED.white} />
+        {shape === 'full' && <Text style={p.name} allowFontScaling={false}>{pin.title}</Text>}
+      </View>
+    );
   if (shape === 'dot') return <View style={[p.small, fade, { backgroundColor: fill }]} />;
   return (
     <View style={[p.tag, fade, { backgroundColor: fill }]}>
@@ -48,6 +55,7 @@ const p = StyleSheet.create({
   stem: { width: 2, height: 7, backgroundColor: FIXED.ink },
   dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: FIXED.ink, alignItems: 'center', justifyContent: 'center' },
   tag: { height: 24, borderRadius: 12, paddingHorizontal: 9, justifyContent: 'center', borderWidth: 1.5, borderColor: FIXED.white },
+  club: { height: 26, borderRadius: 13, paddingHorizontal: 9, gap: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: FIXED.white },
   name: { color: FIXED.white, fontSize: 13, fontWeight: '700', lineHeight: 17 },
   small: { width: 13, height: 13, borderRadius: 7, borderWidth: 1.5, borderColor: FIXED.white },
 });

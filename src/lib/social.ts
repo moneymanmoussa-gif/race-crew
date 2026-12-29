@@ -1,3 +1,4 @@
+import { cityLabel, findClub } from './club';
 import { dateRange, parse, timeAgo } from './dates';
 import { GEAR } from './gear';
 import { article, clock, RANKS } from './medals';
@@ -37,6 +38,10 @@ export function describe(s: State, act: Act): { title: string; sub: string; note
   if (kind === 'win') {
     const measure = MEASURES[b as Measure];
     return measure ? { title: `${who} won a challenge`, sub: dots([measure.name(s.units), scoreText(b as Measure, Number(rest[0]), s.units), when]) } : null;
+  }
+  if (kind === 'club') {
+    const club = findClub(a);
+    return club ? { title: `${who} ${person.id === ME ? 'run' : 'runs'} with ${club.name}`, sub: `Run club in ${cityLabel(club.city)} · ${when}` } : null;
   }
   const race = findRace(s, a);
   if (!race) return null;

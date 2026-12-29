@@ -46,7 +46,7 @@ export function RaceMap({ onPin }: RaceMapProps) {
         if (shape === 'hidden') return null;
         const bib = pin.kind === 'race' && shape === 'full';
         return (
-          <Pressable key={pin.key} accessibilityLabel={pin.title} onPress={() => onPin(pin)} style={{ position: 'absolute', left: q.x, top: q.y + dy, transform: [{ translateX: '-50%' }, { translateY: bib ? '-100%' : '-50%' }] }}>
+          <Pressable key={pin.key} accessibilityLabel={pin.label ?? pin.title} onPress={() => onPin(pin)} style={{ position: 'absolute', width: 'max-content' as never, left: q.x, top: q.y + dy, transform: [{ translateX: '-50%' }, { translateY: bib ? '-100%' : '-50%' }] }}>
             <PinView pin={pin} shape={shape} />
           </Pressable>
         );

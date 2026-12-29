@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 
 import { Wins } from '@/components/challenge-bits';
+import { TheirClubs } from '@/components/club-bits';
 import { FriendButton, WeekRow } from '@/components/friend-bits';
 import { Cabinet, GearUsed } from '@/components/medals';
 import { Close, DateTile } from '@/components/race-bits';
@@ -71,6 +72,7 @@ export default function PersonSheet() {
         ))}
         {!races.length && <T kind="small">No races yet. Tap a bib on the map.</T>}
       </View>
+      <TheirClubs person={person} title="Runs with" onPress={(club) => router.push({ pathname: '/club/[id]', params: { id: club } })} />
       <GearUsed person={person} />
       {!!neighbours.length && (
         <View>

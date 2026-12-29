@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { ClubsView } from '@/components/club-bits';
 import { RaceRow } from '@/components/race-bits';
 import { Button, Chips, Field, s, Screen, T } from '@/components/ui';
 import { format, parse } from '@/lib/dates';
@@ -12,19 +13,25 @@ import { FILTERS, type Race } from '@/lib/types';
 
 /** Rows drawn before "Show more", so the list opens fast with a long calendar. */
 const PAGE = 40;
+const VIEWS = [['races', 'Races'], ['clubs', 'Run clubs']] as const;
 
 export default function RacesScreen() {
   const { state, filter, setFilter } = useStore();
   const [q, setQ] = useState('');
   const [shown, setShown] = useState(PAGE);
   const [sort, setSort] = useState<'date' | 'near'>('date');
-  // The map can ask for the nearest first.
-  const { near } = useLocalSearchParams<{ near?: string }>();
+  // The map can ask for the nearest races first, for run clubs near me, or for the clubs in one city.
+  const { near, clubs } = useLocalSearchParams<{ near?: string; clubs?: string }>();
   useEffect(() => {
-    if (!near) return;
-    setSort('near');
-    router.setParams({ near: '' });
-  }, [near]);
+    if (!near && !clubs) return;
+    if (near) setSort('near');
+    setFilter(clubs ? 'clubs' : 'all');
+    setQ(clubs && clubs !== 'near' ? clubs : '');
+    router.setParams({ near: '', clubs: '' });
+  }, [near, clubs, setFilter]);
+  // The map shows whichever of the two is open here.
+  const top = <Chips items={VIEWS} value={filter === 'clubs' ? 'clubs' : 'races'} onChange={(v) => { setFilter(v === 'clubs' ? 'clubs' : 'all'); setQ(''); setShown(PAGE); }} />;
+  if (filter === 'clubs') return <ClubsView top={top} q={q} setQ={setQ} />;
   const all = searchRaces(state, q, filter);
   const rows: { race: Race; group: string; away?: string }[] = sort === 'near'
     ? byDistance(all, state.home, state.units).flatMap((g) => g.races.map(({ race, km }) => ({ race, group: g.title, away: farAway(km, state.units) })))
@@ -37,6 +44,7 @@ export default function RacesScreen() {
         <T kind="title">Races</T>
         <Button quiet title="Add a race" onPress={() => router.push('/add-race')} />
       </View>
+      {top}
       <Field
         value={q} onChangeText={(t) => { setQ(t); setShown(PAGE); }} placeholder="Find a race, city, state or month" autoCorrect={false}
         clearButtonMode="while-editing" returnKeyType="search"

@@ -704,3 +704,32 @@ test('one main race, which only friends learn about', async () => {
   await go(a, 'leave_race', { p_race: 'ma-chi' }); assert.equal((await snap(a)).me.main, null); assert.equal((await seen(b)).main, null);
   await go(a, 'set_main', { p_race: null });
 });
+
+test('run clubs are between friends', async () => {
+  const [a, b, c] = [await person('Pia'), await person('Quin'), await person('Rae')];
+  await join(a); await join(b); await join(c);
+  await db.query('insert into app.friends (from_user, to_user, state) values ($1, $2, 1)', [a, b]);
+  const set = (who: string, club: string, on = true) => go(who, 'set_club', { p_club: club, p_on: on });
+  assert.deepEqual((await snap(a)).me.clubs, []);
+  await set(a, 'den-park'); await tick(); await set(a, 'den-trail'); await set(a, 'den-trail');
+  assert.deepEqual((await snap(a)).me.clubs, ['den-trail', 'den-park'], 'the newest first, and once each');
+  assert.deepEqual(applySnapshot(EMPTY, await snap(a), a).clubs, ['den-trail', 'den-park']);
+  const theirs = await snap(b);
+  assert.deepEqual(theirs.people.find((p: any) => p.id === a).clubs, ['den-trail', 'den-park']);
+  assert.ok(theirs.feed.some((f: any) => f.who === a && f.item === 'club|den-park'));
+  const crew = await snap(c);
+  assert.deepEqual(crew.people.find((p: any) => p.id === a).clubs, []);
+  assert.ok(!JSON.stringify(crew).includes('den-park'), 'a crewmate never learns where they run');
+  await go(b, 'high_five', { p_to: a, p_item: 'club|den-park', p_on: true });
+  assert.deepEqual((await snap(a)).feed.find((f: any) => f.item === 'club|den-park').fives, [b]);
+  await set(a, 'den-park', false); assert.deepEqual((await snap(b)).people.find((p: any) => p.id === a).clubs, ['den-trail']);
+  assert.ok(!(await snap(b)).feed.some((f: any) => f.item === 'club|den-park'));
+  for (const bad of ['', 'Den Park', 'den-', "x'); drop", 'a'.repeat(41)]) await assert.rejects(set(a, bad), /check constraint/);
+  for (let i = 0; i < 9; i++) await set(a, `test-${i}`);
+  await assert.rejects(set(a, 'one-more'), /too_many_clubs/); await set(a, 'test-0'); await set(a, 'not-there', false);
+  await assert.rejects(call(db, null, 'set_club', { p_club: 'den-park', p_on: true }), /permission denied/);
+  for (const role of ['anon', 'authenticated'])
+    await assert.rejects(db.transaction(async (tx) => { await tx.exec(`set local role ${role}`); await tx.query('select * from app.club_members'); }), /permission denied/);
+  await go(b, 'remove_friend', { p_user: a }); assert.ok(!JSON.stringify(await snap(b)).includes('den-trail'));
+  await go(a, 'delete_account'); assert.equal((await db.query<any>('select count(*)::int as n from app.club_members where user_id = $1', [a])).rows[0].n, 0);
+});

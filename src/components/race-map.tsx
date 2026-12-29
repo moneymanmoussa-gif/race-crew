@@ -49,7 +49,7 @@ export function RaceMap({ onPin }: RaceMapProps) {
           <Marker
             key={`${pin.key}-${shape}-${pin.mine}-${pin.faded}-${pin.title}`} coordinate={pin.at} anchor={{ x: 0.5, y: bib ? 1 : 0.5 }}
             centerOffset={{ x: 0, y: bib ? -pin.height / 2 : dy }} zIndex={shape === 'dot' ? 1 : pin.priority + 1000}
-            accessibilityLabel={pin.title} tracksViewChanges={Platform.OS === 'ios'} onPress={() => onPin(pin)}>
+            accessibilityLabel={pin.label ?? pin.title} tracksViewChanges={Platform.OS === 'ios'} onPress={() => onPin(pin)}>
             <PinView pin={pin} shape={shape} />
           </Marker>
         );

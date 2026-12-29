@@ -46,6 +46,8 @@ export type Person = {
   nudges: boolean;
   /** The race they train for first. Friends only, and empty when the app picks. */
   main?: string | null;
+  /** Friends only: the run clubs they run with, by id, the newest first */
+  clubs: string[];
 };
 /** `goal` is how many sessions a week they aim for. Empty means all of them. */
 export type Entry = { race: string; stage: Stage; level: Level; goal: number | null };
@@ -85,6 +87,11 @@ export type Nudged = { to: string; race: string; at: string; did: string | null 
 /** A good luck message to me */
 export type Wish = { from: string; race: string; text: string; at: string };
 
+export type ClubTag = 'all' | 'social' | 'track' | 'trail' | 'lgbtq';
+/** Days like "Mon Wed", then HH:MM, "morning", "evening" or empty, then the place and anything extra */
+export type ClubRun = [days: string, time: string, place: string, extra?: string];
+export type Club = { id: string; name: string; /** A key of CITIES */ city: string; runs: ClubRun[]; cost?: string; tags?: ClubTag[]; about?: string; site?: string };
+
 /** 0 none, 1 finisher, 2 silver, 3 gold, 4 elite */
 export type Rank = 0 | 1 | 2 | 3 | 4;
 export type Medal = {
@@ -110,7 +117,7 @@ export type Medal = {
 /** Whose times to compare mine with. Never shown to anyone else. */
 export type Division = '' | 'm' | 'w';
 
-/** Something a friend did. `item` is race|id|stage, done|race|week|session, gear|type|slot|item or medal|type|rank|name, extra|id|kind or win|id|measure|score. */
+/** Something a friend did. `item` is race|id|stage, done|race|week|session, gear|type|slot|item or medal|type|rank|name, extra|id|kind or win|id|measure|score or club|id. */
 export type Act = { who: string; item: string; at: string; fives: string[]; comments: Comment[]; log?: Workout | null };
 /** Written under something in the feed */
 export type Comment = { id: string; who: string; text: string; at: string };
@@ -140,6 +147,8 @@ export type State = {
   nudgeable: boolean;
   /** The race I train for first. Null lets the app pick. */
   main: string | null;
+  /** The run clubs I run with, by id, the newest first. Friends see them. */
+  clubs: string[];
   /** `aim` is the finish time I want, in seconds. Only I see it. */
   mine: Record<string, { stage: Stage; level: Level; goal: number | null; bib: string; aim?: number | null }>;
   /** Ticked session numbers, keyed by race id and the Monday of that week */
@@ -212,6 +221,7 @@ export const EMPTY: State = {
   level: 0,
   nudgeable: true,
   main: null,
+  clubs: [],
   mine: {},
   done: {},
   logs: {},
@@ -253,7 +263,8 @@ export const EMPTY: State = {
 export const LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;
 export const STAGES = ['Interested', 'Committed', 'Registered', 'Finished'] as const;
 
-export type Filter = 'all' | 'friends' | 'hyrox' | 'marathon' | 'half' | 'tri' | 'obstacle' | 'ultra';
+/** `clubs` shows run clubs instead of races. */
+export type Filter = 'all' | 'friends' | 'clubs' | 'hyrox' | 'marathon' | 'half' | 'tri' | 'obstacle' | 'ultra';
 
 export const TYPES: Record<RaceType, { name: string; filter: Filter; weeks: number; ios: string; web: string }> = {
   hyrox: { name: 'HYROX', filter: 'hyrox', weeks: 12, ios: 'dumbbell.fill', web: 'fitness_center' },

@@ -1,4 +1,6 @@
 import { CITIES } from './cities';
+import { clubsByCity } from './club';
+import { CLUBS } from './clubs';
 import { isPast } from './dates';
 import { allRaces, findRace, firstName, headcount, mapPeople, matches, ME } from './select';
 import { TYPES, type Filter, type Person, type RaceType, type State } from './types';
@@ -7,9 +9,12 @@ export type Focus = { race?: string; person?: string };
 export type LatLon = { latitude: number; longitude: number };
 export type Pin = {
   key: string;
-  kind: 'race' | 'people';
+  /** `clubs` is every run club in one city */
+  kind: 'race' | 'people' | 'clubs';
   at: LatLon;
   title: string;
+  /** Read aloud in place of the title */
+  label?: string;
   type?: RaceType;
   /** Where a tap goes */
   target: string;
@@ -60,7 +65,7 @@ export function pinsFor(s: State, filter: Filter, focus: Focus): Pin[] {
       ? all.filter((p) => p.races.some((x) => x.race === focus.race))
       : person
         ? all.filter((p) => p.id === person.id)
-        : all.filter((p) => p.id === ME || filter === 'all' || filter === 'friends' || p.races.some((x) => shows(x.race)));
+        : all.filter((p) => p.id === ME || filter === 'all' || filter === 'friends' || (filter === 'clubs' ? p.clubs.length > 0 : p.races.some((x) => shows(x.race))));
     if (!who.length && !focused) continue;
     const list = who.length ? who : all;
     const title = list.slice(0, 2).map(firstName).join(', ') + (list.length > 2 ? ` +${list.length - 2}` : '');
@@ -72,6 +77,11 @@ export function pinsFor(s: State, filter: Filter, focus: Focus): Pin[] {
       width: title.length * 7.6 + 22, height: 24,
     });
   }
+  if (filter === 'clubs' && !focused)
+    for (const { city, clubs } of clubsByCity(CLUBS, s.home)) {
+      const title = `${city.split(',')[0]} ${clubs.length}`, mine = clubs.some((c) => s.clubs.includes(c.id)), home = city === s.home;
+      pins.push({ key: `clubs-${city}`, kind: 'clubs', at: at(...CITIES[city]), title, label: `${clubs.length} run club${clubs.length > 1 ? 's' : ''} in ${city.split(',')[0]}`, target: city, count: clubs.length, mine, faded: false, priority: (home ? 700 : mine ? 400 : 100) + clubs.length, width: title.length * 7.6 + 42, height: 28 });
+    }
   return pins.sort((a, b) => b.priority - a.priority);
 }
 
@@ -128,8 +138,8 @@ export function declutter(pins: Pin[], region: Region, w: number): Record<string
   for (const pin of pins) {
     const { x, y } = project(pin.at, region, w);
     const box = (dy: number): [number, number, number, number] =>
-      pin.kind === 'race' ? [x - pin.width / 2, y - pin.height, pin.width, pin.height] : [x - pin.width / 2, y + dy - 12, pin.width, 24];
-    const dy = pin.faded ? undefined : (pin.kind === 'race' ? [0] : [0, -14, 14, -25, 25]).find((d) => !clash(box(d), 1));
+      pin.kind === 'race' ? [x - pin.width / 2, y - pin.height, pin.width, pin.height] : [x - pin.width / 2, y + dy - pin.height / 2, pin.width, pin.height];
+    const dy = pin.faded ? undefined : (pin.kind === 'race' ? [0] : [0, -14, 14, -28, 28]).find((d) => !clash(box(d), 1));
     if (dy !== undefined) {
       placed.push(box(dy));
       out[pin.key] = { shape: 'full', dy };
