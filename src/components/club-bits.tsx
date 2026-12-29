@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { CLUB_TAGS, cityLabel, clubsByCity, clubsIn, DAYS, friendsLine, nextRun, searchClubs, timeWord } from '@/lib/club';
 import { farAway } from '@/lib/near';
+import { ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import type { Club, ClubTag, Person } from '@/lib/types';
 import { Button, Chips, Field, FIXED, Icon, Row, s, Screen, T, useColors } from './ui';
@@ -28,7 +29,7 @@ export function DayTile({ day, time, mine }: { day?: number; time?: string; mine
   );
 }
 
-export function ClubRow({ club, first, weekday = null, city, onPress }: { club: Club; first?: boolean; weekday?: number | null; city?: boolean; onPress?: () => void }) {
+export function ClubRow({ club, first, weekday = null, city, of, onPress }: { club: Club; first?: boolean; weekday?: number | null; city?: boolean; /** Whose profile this is on */ of?: string; onPress?: () => void }) {
   const { state } = useStore();
   const mine = state.clubs.includes(club.id);
   const next = nextRun(club, weekday);
@@ -36,7 +37,7 @@ export function ClubRow({ club, first, weekday = null, city, onPress }: { club: 
   return (
     <Row
       first={first} title={club.name} left={<DayTile day={next?.day} time={next?.run[1]} mine={mine} />}
-      sub={[city && cityLabel(club.city), where, club.cost, mine && 'You run here', friendsLine(state, club.id)].filter(Boolean).join(' · ')} onPress={onPress ?? (() => open(club.id))}
+      sub={[city && cityLabel(club.city), where, club.cost, mine && of !== ME && 'You run here', friendsLine(state, club.id, of)].filter(Boolean).join(' · ')} onPress={onPress ?? (() => open(club.id))}
     />
   );
 }
@@ -48,7 +49,7 @@ export function TheirClubs({ person, title, onPress }: { person: Person; title: 
   return (
     <View>
       <T kind="heading">{title}</T>
-      {clubs.map((club, i) => <ClubRow key={club.id} club={club} first={!i} city onPress={onPress && (() => onPress(club.id))} />)}
+      {clubs.map((club, i) => <ClubRow key={club.id} club={club} first={!i} city of={person.id} onPress={onPress && (() => onPress(club.id))} />)}
     </View>
   );
 }

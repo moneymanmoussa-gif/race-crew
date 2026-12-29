@@ -766,6 +766,7 @@ test('friends show up on their run clubs, on the map and in the feed', () => {
   const s = demoState();
   assert.equal(friendsLine(s, 'den-park'), 'Nina runs here');
   assert.equal(friendsLine(s, 'nyc-nbr'), '');
+  assert.equal(friendsLine(s, 'den-park', 'nina'), '', 'not on her own page');
   assert.deepEqual(clubsIn(['den-park', 'no-such-club']).map((c) => c.id), ['den-park'], 'an id we do not know is skipped');
   assert.equal(describe(s, { who: 'nina', item: 'club|den-park', at: new Date().toISOString(), fives: [], comments: [] })!.title, 'Nina runs with Denver City Park Running Club');
   assert.equal(describe(s, { who: 'nina', item: 'club|gone', at: new Date().toISOString(), fives: [], comments: [] }), null);

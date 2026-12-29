@@ -60,8 +60,8 @@ export function clubsByCity(clubs: Club[], home: string, weekday: number | null 
 }
 
 export const friendsAt = (s: State, club: string) => friendsOf(s).filter((p) => p.clubs.includes(club));
-/** "Maya runs here" */
-export const friendsLine = (s: State, club: string) => { const all = friendsAt(s, club).map((p) => p.name.split(' ')[0]); return all.length ? `${listNames(all)} ${all.length > 1 ? 'run' : 'runs'} here` : ''; };
+/** "Maya runs here", leaving out whoever's page this is */
+export const friendsLine = (s: State, club: string, but?: string) => { const all = friendsAt(s, club).filter((p) => p.id !== but).map((p) => p.name.split(' ')[0]); return all.length ? `${listNames(all)} ${all.length > 1 ? 'run' : 'runs'} here` : ''; };
 export const tagLine = (c: Club) => (c.tags ?? []).map((t) => TAG_LINES[t]).join(' · ');
 
 /** Their own page when we know it, or a web search for them. */
