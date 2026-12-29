@@ -25,6 +25,9 @@
 - [x] Race week: good luck messages, a packing list, and asking for your time afterwards
 - [x] 305 races with usual weather, altitude and course, an Advanced plan for every race type, how to do each exercise, and home cities worldwide
 - [x] Run `supabase/migrations/0009_advanced.sql` and the new races on the live database
+- [x] One main race at a time, a season page with all your races, and a progress page with weekly charts and best times
+- [ ] Run `supabase/migrations/0010_main_race.sql` on the live database
+- [x] Every main screen checked on a small phone and with large text (in a browser, not yet on a real iPhone)
 - [x] Training reminders planned on the phone itself (not yet tried on a real iPhone)
 - [x] Gold and elite medals only after a reviewer matches the official result
 - [x] The live database, linked to the iPhone builds

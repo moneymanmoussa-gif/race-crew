@@ -50,7 +50,7 @@ export default function MapScreen() {
         <View style={[m.search, s.shadow, { backgroundColor: c.bg }]}>
           <Icon ios="magnifyingglass" web="search" color={c.dim} />
           <TextInput
-            value={q} onChangeText={setQ} placeholder="Find a race, city or friend" placeholderTextColor={c.dim} accessibilityLabel="Find a race, city or friend"
+            maxFontSizeMultiplier={1.5} value={q} onChangeText={setQ} placeholder="Find a race, city or friend" placeholderTextColor={c.dim} accessibilityLabel="Find a race, city or friend"
             autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" style={[m.input, { color: c.ink }]}
           />
         </View>

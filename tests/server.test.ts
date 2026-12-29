@@ -684,3 +684,23 @@ test('meetups: only the people asked know where and when', async () => {
   await db.query('update app.meets set day = current_date - 3 where id = $1', [id]); assert.equal(await meet(a), undefined); await assert.rejects(answer(b, false), /meet_gone/);
   await go(a, 'cancel_meet', { p_id: id }); assert.equal((await db.query<any>('select count(*)::int as n from app.meet_guests where meet_id = $1', [id])).rows[0].n, 0);
 });
+
+test('one main race, which only friends learn about', async () => {
+  const [a, b, c] = [await person('Mara'), await person('Nils'), await person('Oda')];
+  await join(a); await join(a, 'ma-chi'); await join(b); await join(c);
+  await db.query('insert into app.friends (from_user, to_user, state) values ($1, $2, 1)', [a, b]);
+  assert.equal((await snap(a)).me.main, null);
+  await go(a, 'set_main', { p_race: 'ma-chi' });
+  assert.equal((await snap(a)).me.main, 'ma-chi');
+  const seen = async (who: string) => (await snap(who)).people.find((p: any) => p.id === a);
+  assert.equal((await seen(b)).main, 'ma-chi');
+  const mate = await seen(c);
+  assert.equal(mate.main, null); assert.ok(!JSON.stringify(mate).includes('ma-chi'), 'a race we do not share stays unknown');
+  await assert.rejects(go(a, 'set_main', { p_race: 'ma-nyc' }), /not_on_race/);
+  await assert.rejects(call(db, null, 'set_main', { p_race: 'ma-chi' }), /permission denied/);
+  // Leaving it, or only being interested, lets the app pick again
+  await join(a, 'ma-chi', 0); assert.equal((await snap(a)).me.main, null);
+  await join(a, 'ma-chi', 1); assert.equal((await snap(a)).me.main, 'ma-chi');
+  await go(a, 'leave_race', { p_race: 'ma-chi' }); assert.equal((await snap(a)).me.main, null); assert.equal((await seen(b)).main, null);
+  await go(a, 'set_main', { p_race: null });
+});

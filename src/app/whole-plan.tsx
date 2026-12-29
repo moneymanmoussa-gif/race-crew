@@ -51,7 +51,7 @@ export default function WholePlan() {
                 accessibilityRole="button" accessibilityState={{ expanded: on }} onPress={() => { tap(); setOpen(on ? '' : at); }}
                 style={({ pressed }) => [s.row, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.rule }, pressed && { opacity: 0.6 }]}>
                 <View style={{ width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: current ? FIXED.red : c.soft }}>
-                  <T kind="heading" color={current ? FIXED.white : c.ink}>{week.number}</T>
+                  <T kind="heading" maxFontSizeMultiplier={1.2} color={current ? FIXED.white : c.ink}>{week.number}</T>
                 </View>
                 <View style={s.flex}>
                   <T kind="bold">{current ? 'This week' : `Week of ${format(parse(at))}`}</T>

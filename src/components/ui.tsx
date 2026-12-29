@@ -42,9 +42,11 @@ export const success = () => {
 };
 
 type Kind = 'title' | 'heading' | 'sub' | 'huge' | 'body' | 'bold' | 'small';
+/** How much iPhone's text size setting may grow each kind. Headings start big, so they grow less. */
+const GROWS: Record<Kind, number> = { title: 1.4, heading: 1.4, sub: 1.4, huge: 1.4, body: 2, bold: 1.7, small: 2 };
 export function T({ kind = 'body', color, style, ...rest }: TextProps & { kind?: Kind; color?: string }) {
   const c = useColors();
-  return <Text {...rest} style={[type[kind], { color: color ?? (kind === 'small' ? c.dim : c.ink) }, style]} />;
+  return <Text maxFontSizeMultiplier={GROWS[kind]} {...rest} style={[type[kind], { color: color ?? (kind === 'small' ? c.dim : c.ink) }, style]} />;
 }
 const type = StyleSheet.create({
   title: { fontFamily: CONDENSED, fontSize: 34, lineHeight: 38 },
@@ -71,7 +73,7 @@ export function Button({ title, onPress, quiet, disabled, style }: {
       accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled}
       onPress={() => { tap(); onPress(); }}
       style={({ pressed }) => [s.button, { backgroundColor: quiet ? c.soft : FIXED.red, opacity: disabled ? 0.55 : pressed ? 0.75 : 1 }, style]}>
-      <Text style={[type.bold, { color: quiet ? c.ink : FIXED.white, fontWeight: '700' }]} numberOfLines={1}>{title}</Text>
+      <Text maxFontSizeMultiplier={1.6} style={[type.bold, { color: quiet ? c.ink : FIXED.white, fontWeight: '700', textAlign: 'center' }]} numberOfLines={2}>{title}</Text>
     </Pressable>
   );
 }
@@ -82,7 +84,7 @@ export function Chip({ label, on, raised, onPress }: { label: string; on: boolea
     <Pressable
       accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tap(); onPress(); }}
       style={[s.chip, { backgroundColor: on ? FIXED.ink : raised ? c.bg : c.soft, borderColor: on ? FIXED.white : 'transparent' }, raised && s.shadow]}>
-      <Text style={[type.bold, { fontSize: 15, color: on ? FIXED.white : c.ink }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.6} style={[type.bold, { fontSize: 15, color: on ? FIXED.white : c.ink }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -106,7 +108,7 @@ export function Avatar({ person, size = 38 }: { person: Pick<Person, 'id' | 'nam
     <View
       accessible accessibilityLabel={rank > 1 ? `${RANKS[rank]} athlete` : undefined}
       style={[s.avatar, { width: size, height: size, backgroundColor: person.id === ME ? FIXED.red : FIXED.ink }, rank > 1 && { borderWidth: size * 0.08, borderColor: rank === 4 ? metal.edge : metal.fill }]}>
-      <Text style={{ fontFamily: CONDENSED, fontSize: size * (rank > 1 ? 0.4 : 0.44), color: FIXED.white }}>{initials}</Text>
+      <Text allowFontScaling={false} style={{ fontFamily: CONDENSED, fontSize: size * (rank > 1 ? 0.4 : 0.44), color: FIXED.white }}>{initials}</Text>
       {rank > 2 && size >= 34 && (
         <View style={{ position: 'absolute', right: -size * 0.16, bottom: -size * 0.12, width: size * 0.42, height: size * 0.42, borderRadius: size, backgroundColor: metal.fill, borderWidth: 1, borderColor: metal.edge, alignItems: 'center', justifyContent: 'center' }}>
           <Icon ios={rank === 4 ? 'crown.fill' : 'star.fill'} web={rank === 4 ? 'crown' : 'star'} size={size * 0.25} color={metal.on} />
@@ -154,9 +156,9 @@ export function Field({ label, ...rest }: TextInputProps & { label?: string }) {
   const c = useColors();
   return (
     <View style={s.field}>
-      {!!label && <T kind="bold" style={{ fontSize: 15 }}>{label}</T>}
+      {!!label && <T kind="bold" maxFontSizeMultiplier={1.4} style={{ fontSize: 15 }}>{label}</T>}
       <TextInput
-        accessibilityLabel={label ?? rest.placeholder} placeholderTextColor={c.dim} {...rest}
+        maxFontSizeMultiplier={2} accessibilityLabel={label ?? rest.placeholder} placeholderTextColor={c.dim} {...rest}
         style={[s.input, { color: c.ink, borderColor: c.rule, backgroundColor: c.bg }]}
       />
     </View>
@@ -204,11 +206,11 @@ export function Bib({ race, name, foot, size = 76, rank = 0 }: { race: string; n
     <View style={s.bib}>
       <View style={[s.bibTop, { backgroundColor: metal.fill }]}>
         <View style={s.hole} />
-        <Text style={[type.bold, { color: metal.on, fontWeight: '700', flexShrink: 1 }]} numberOfLines={1}>{race}</Text>
+        <Text maxFontSizeMultiplier={1.4} style={[type.bold, { color: metal.on, fontWeight: '700', flexShrink: 1 }]} numberOfLines={1}>{race}</Text>
         <View style={s.hole} />
       </View>
-      <Text style={[s.bibName, { fontSize: size, lineHeight: size * 1.1, marginTop: size < 76 ? 8 : 0 }]} numberOfLines={1} adjustsFontSizeToFit>{name}</Text>
-      <Text style={[type.bold, { color: FIXED.ink, paddingBottom: 12, paddingHorizontal: 12, textAlign: 'center' }]}>{foot}</Text>
+      <Text allowFontScaling={false} style={[s.bibName, { fontSize: size, lineHeight: size * 1.1, marginTop: size < 76 ? 8 : 0 }]} numberOfLines={1} adjustsFontSizeToFit>{name}</Text>
+      <Text maxFontSizeMultiplier={1.6} style={[type.bold, { color: FIXED.ink, paddingBottom: 12, paddingHorizontal: 12, textAlign: 'center' }]}>{foot}</Text>
     </View>
   );
 }
@@ -243,11 +245,11 @@ export const s = StyleSheet.create({
   header: { backgroundColor: FIXED.blue, paddingHorizontal: 16, paddingBottom: 18, gap: 14 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   pair: { flexDirection: 'row', gap: 10 },
-  button: { minHeight: 48, borderRadius: 14, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 48, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
   iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   chipBar: { flexGrow: 0, marginHorizontal: -16 },
   chips: { gap: 6, paddingHorizontal: 16, paddingBottom: 4 },
-  chip: { height: 44, borderRadius: 22, paddingHorizontal: 15, justifyContent: 'center', borderWidth: 1.5 },
+  chip: { minHeight: 44, borderRadius: 22, paddingHorizontal: 15, paddingVertical: 4, justifyContent: 'center', borderWidth: 1.5 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   shadow: { boxShadow: '0 2px 5px rgba(11,19,51,0.28)' },
   avatar: { borderRadius: 99, borderWidth: 1.5, borderColor: 'rgba(179,189,230,0.55)', alignItems: 'center', justifyContent: 'center' },
@@ -257,7 +259,7 @@ export const s = StyleSheet.create({
   input: { minHeight: 48, borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 13, fontSize: 16 },
   card: { borderRadius: 16, padding: 14 },
   bib: { backgroundColor: FIXED.white, borderRadius: 10, overflow: 'hidden', alignItems: 'center', boxShadow: '0 5px 0 rgba(11,19,51,0.35)' },
-  bibTop: { backgroundColor: FIXED.red, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 11, height: 38, gap: 8 },
+  bibTop: { backgroundColor: FIXED.red, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 11, minHeight: 38, gap: 8 },
   hole: { width: 10, height: 10, borderRadius: 5, backgroundColor: FIXED.ink },
   bibName: { fontFamily: CONDENSED, color: FIXED.ink, paddingHorizontal: 12 },
 });

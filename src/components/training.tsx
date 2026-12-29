@@ -19,6 +19,8 @@ export const openWorkout = (race: string, week: string, i: number) => router.pus
 export const openExtra = (id?: string) => router.push({ pathname: '/extra', params: id ? { id } : {} });
 /** A picture to send: of a race, a medal, or this week when neither is given */
 export const openShare = (of: { race?: string; medal?: string } = {}) => router.push({ pathname: '/share', params: of });
+export const openProgress = () => router.push('/progress');
+export const openSeason = () => router.push('/season');
 export const openWorkouts = (person: string) => router.push({ pathname: '/workouts', params: { person } });
 
 /** Tick a session on or off. Asks first when that would throw away what was logged. */
@@ -106,7 +108,7 @@ export function WeekBars({ weeks, mine }: { weeks: WeekStat[]; mine: boolean }) 
             <View style={{ height: BAR, alignSelf: 'stretch', borderRadius: 6, backgroundColor: c.soft, justifyContent: 'flex-end', overflow: 'hidden' }}>
               <View style={{ height: Math.min(1, w.done / Math.max(1, w.goal)) * BAR, backgroundColor: tone, opacity: hit ? 1 : 0.45 }} />
             </View>
-            <T kind="small" style={{ fontSize: 12, lineHeight: 15 }} numberOfLines={1}>{w.current ? 'Now' : w.rest ? 'Off' : `${w.done}/${w.goal}`}</T>
+            <T kind="small" maxFontSizeMultiplier={1.2} style={{ fontSize: 12, lineHeight: 15 }} numberOfLines={1}>{w.current ? 'Now' : w.rest ? 'Off' : `${w.done}/${w.goal}`}</T>
           </View>
         );
       })}

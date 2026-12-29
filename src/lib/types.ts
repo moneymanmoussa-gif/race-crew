@@ -44,6 +44,8 @@ export type Person = {
   wins: number;
   /** Is this a friend who takes nudges? */
   nudges: boolean;
+  /** The race they train for first. Friends only, and empty when the app picks. */
+  main?: string | null;
 };
 /** `goal` is how many sessions a week they aim for. Empty means all of them. */
 export type Entry = { race: string; stage: Stage; level: Level; goal: number | null };
@@ -136,6 +138,8 @@ export type State = {
   level: Level;
   /** Friends may nudge me */
   nudgeable: boolean;
+  /** The race I train for first. Null lets the app pick. */
+  main: string | null;
   /** `aim` is the finish time I want, in seconds. Only I see it. */
   mine: Record<string, { stage: Stage; level: Level; goal: number | null; bib: string; aim?: number | null }>;
   /** Ticked session numbers, keyed by race id and the Monday of that week */
@@ -207,6 +211,7 @@ export const EMPTY: State = {
   home: 'Denver',
   level: 0,
   nudgeable: true,
+  main: null,
   mine: {},
   done: {},
   logs: {},

@@ -16,8 +16,8 @@ export function DateTile({ race, mine }: { race: Race; mine: boolean }) {
   const ink = mine ? FIXED.white : c.ink;
   return (
     <View style={{ width: 52, borderRadius: 8, paddingVertical: 5, alignItems: 'center', backgroundColor: mine ? FIXED.red : c.soft }}>
-      <T kind="small" color={ink} style={{ fontSize: 13, lineHeight: 16 }}>{format(d, { month: 'short' })}</T>
-      <T kind="heading" color={ink} style={{ lineHeight: 25 }}>{d.getDate()}</T>
+      <T kind="small" maxFontSizeMultiplier={1.2} color={ink} style={{ fontSize: 13, lineHeight: 16 }}>{format(d, { month: 'short' })}</T>
+      <T kind="heading" maxFontSizeMultiplier={1.2} color={ink} style={{ lineHeight: 25 }}>{d.getDate()}</T>
     </View>
   );
 }

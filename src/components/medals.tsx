@@ -63,8 +63,8 @@ export function Cabinet({ person }: { person: Person }) {
               key={k} accessibilityRole="button" accessibilityLabel={`${TYPES[k].name}, ${of.length ? `${RANKS[typeRank(k, medals)]}${top ? `, best time ${clock(top.secs)}` : ''}` : 'not earned yet'}`}
               onPress={() => { tap(); if (of.length) openLog(person.id); else addMedal(); }} style={({ pressed }) => [m.hook, pressed && { opacity: 0.6 }]}>
               <Medal type={k} rank={typeRank(k, medals)} />
-              <T kind="small" numberOfLines={1} style={{ fontSize: 13, marginTop: 6 }}>{k === 'half' ? 'Half' : TYPES[k].name}</T>
-              {!!of.length && <T kind="bold" numberOfLines={1} style={{ fontSize: 14 }}>{top ? clock(top.secs) : of.length > 1 ? `${of.length} done` : 'Done'}</T>}
+              <T kind="small" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontSize: 13, marginTop: 6 }}>{k === 'half' ? 'Half' : TYPES[k].name}</T>
+              {!!of.length && <T kind="bold" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontSize: 14 }}>{top ? clock(top.secs) : of.length > 1 ? `${of.length} done` : 'Done'}</T>}
             </Pressable>
           );
         })}

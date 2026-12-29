@@ -1,6 +1,6 @@
 import { daysTo, iso, midnight, monday, parse } from './dates';
 import { planWeek, sessionDate } from './plan';
-import { doneThisWeek, levelOn, me, packed, progress, training, weekKey } from './select';
+import { doneThisWeek, levelOn, mainRace, me, packed, progress, training, weekKey } from './select';
 import { hour, meetTitle, myMeets } from './together';
 import type { State } from './types';
 
@@ -29,11 +29,13 @@ export function remindersFor(s: State, now = new Date()): Reminder[] {
     const week = monday(day);
     if (at <= now || s.rests.includes(week)) continue;
     // Races that will be over by that day drop out.
-    const today = training(s, me(s), day).filter((race) => iso(day) <= race.start).flatMap((race) => {
+    // One plan at a time, but race day itself always counts.
+    const main = mainRace(s, me(s), day);
+    const today = training(s, me(s), day).filter((race) => iso(day) <= race.start && (race.id === main?.id || iso(day) === race.start)).flatMap((race) => {
       const [x, y] = progress(s, me(s), race, day);
       const done = s.done[weekKey(race.id, day)] ? doneThisWeek(s, race, day) : [];
       return planWeek(race, levelOn(me(s), race.id), day).sessions
-        .filter((session, n) => sessionDate(race, week, session) === iso(day) && !done.includes(n) && (x < y || session.day === 'Race'))
+        .filter((session, n) => sessionDate(race, week, session) === iso(day) && !done.includes(n) && (race.id === main?.id || session.day === 'Race') && (x < y || session.day === 'Race'))
         .map((session) => ({ race, session }));
     });
     if (!today.length) continue;

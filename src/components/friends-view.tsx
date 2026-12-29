@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { LIVE } from '@/lib/backend';
-import { extrasThisWeek, findPerson, firstName, friendsOf, hitGoal, me, ME, nextRace, nudgeRace, weekOf } from '@/lib/select';
+import { extrasThisWeek, findPerson, firstName, friendsOf, hitGoal, mainRace, me, ME, nudgeRace, weekOf } from '@/lib/select';
 import { describe, nudgeWorked } from '@/lib/social';
 import { useStore } from '@/lib/store';
 import { newComments } from '@/lib/together';
@@ -18,11 +18,11 @@ import { Avatar, Button, FIXED, Row, s, Screen, T } from './ui';
 export function FriendsView({ top }: { top: ReactNode }) {
   const { state, refresh } = useStore();
   const friends = friendsOf(state);
-  const board = [me(state), ...friends].map((person) => ({ person, week: weekOf(state, person), hit: hitGoal(state, person), extra: extrasThisWeek(person), race: nudgeRace(state, person) }))
+  const board = [me(state), ...friends].map((person) => ({ person, week: weekOf(state, person), hit: hitGoal(state, person), extra: extrasThisWeek(state, person), race: nudgeRace(state, person) }))
     .sort((a, b) => b.week[0] + b.extra - a.week[0] - a.extra || Number(b.person.id === ME) - Number(a.person.id === ME));
   const total = board.reduce((n, x) => n + x.week[0] + x.extra, 0);
   const hits = board.filter((x) => x.hit).length;
-  const next = nextRace(state);
+  const next = mainRace(state, me(state));
   const worked = state.nudged.flatMap((n) => { const text = nudgeWorked(state, n), who = findPerson(state, n.to); return text && who ? [{ text, who }] : []; });
   const talk = newComments(state).flatMap(({ act, comment }) => { const text = describe(state, act), who = findPerson(state, comment.who); return text && who ? [{ act, comment, text, who }] : []; });
   const feed = state.feed.filter((a) => describe(state, a)).slice(0, 25);

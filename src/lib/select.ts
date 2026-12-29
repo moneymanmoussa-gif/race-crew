@@ -53,6 +53,7 @@ export const me = (s: State): Person => ({
   extras: s.extras,
   wins: s.wins,
   nudges: false,
+  main: s.main,
 });
 export const friendsOf = (s: State) => s.people.filter((p) => p.friend);
 /** Who goes on the map: me and my friends, nobody else. */
@@ -119,21 +120,39 @@ export const isResting = (p: Person, now?: Date) => p.rests.includes(monday(now)
 /** Races someone is training for right now, soonest first. */
 export const training = (s: State, p: Person, now?: Date) =>
   p.races.flatMap((x) => { const race = x.stage > 0 && x.stage < 3 && findRace(s, x.race); return race && !isPast(race, now) ? [race] : []; }).sort(byDate);
-/** Has someone reached their goal on every race they are training for? */
+/**
+ * The one race someone trains for now. Nobody can follow three plans in one week, so the others wait.
+ * Unless they chose, it is the one with the longest plan among those that have started, or else the soonest.
+ */
+export function mainRace(s: State, p: Person, now?: Date): Race | undefined {
+  const all = training(s, p, now);
+  const chosen = all.find((r) => r.id === p.main);
+  if (chosen || all.length < 2) return chosen ?? all[0];
+  const started = all.filter((r) => !planWeek(r, levelOn(p, r.id), now).waiting);
+  return started.sort((a, b) => TYPES[b.type].weeks - TYPES[a.type].weeks || byDate(a, b))[0] ?? all[0];
+}
+/** Has someone reached this week's goal on the race they train for? */
 export const hitGoal = (s: State, p: Person, now?: Date) => {
-  const races = training(s, p, now);
-  return races.length > 0 && races.every((r) => { const [x, y] = progress(s, p, r, now); return x >= y; });
+  const [x, y] = weekOf(s, p, now);
+  return y > 0 && x >= y;
 };
 
 export type WeekStat = { week: string; done: number; goal: number; rest: boolean; current: boolean };
-/** The last eight weeks on a race, oldest first, starting with the first week they trained. */
+/**
+ * The last eight weeks on a race, oldest first, starting with the first week they trained.
+ * On their main race, earlier weeks count whichever race they trained for then, so moving on to the next one keeps the streak.
+ */
 export function lastWeeks(s: State, p: Person, race: Race, now?: Date): WeekStat[] {
+  const theirs = mainRace(s, p, now)?.id === race.id ? p.races.flatMap((x) => (x.stage > 0 && x.race !== race.id && findRace(s, x.race)) || []) : [];
+  const count = (r: Race, week: string) => (p.id === ME ? s.done[`${r.id}|${week}`]?.length : p.history[r.id]?.[week]) ?? 0;
   const all = Array.from({ length: 8 }, (_, i) => {
     const at = parse(monday(now));
     at.setDate(at.getDate() - (7 - i) * 7);
     const week = iso(at), current = i === 7;
-    const done = current ? progress(s, p, race, now)[0] : p.id === ME ? (s.done[`${race.id}|${week}`] ?? []).length : (p.history[race.id]?.[week] ?? 0);
-    return { week, done, goal: goalOn(p, race, at), rest: p.rests.includes(week), current };
+    const best = current
+      ? { done: progress(s, p, race, now)[0], goal: goalOn(p, race, at) }
+      : [race, ...theirs].map((r) => ({ done: count(r, week), goal: goalOn(p, r, at) })).reduce((a, b) => (b.done / b.goal > a.done / a.goal ? b : a));
+    return { week, ...best, rest: p.rests.includes(week), current };
   });
   const first = all.findIndex((w) => w.done > 0 || w.current);
   return all.slice(first);
@@ -162,8 +181,12 @@ export function workouts(s: State, p: Person): Done[] {
   return [...p.extras.map((extra): Done => ({ key: extra.id, week: monday(parse(extra.day)), day: extra.day, title: EXTRAS[extra.kind], log: extra.log, extra })), ...plan]
     .sort((a, b) => b.week.localeCompare(a.week) || b.day.localeCompare(a.day) || (b.i ?? 0) - (a.i ?? 0));
 }
-/** How many workouts outside the plan someone did this week. */
-export const extrasThisWeek = (p: Person, now?: Date) => p.extras.filter((x) => monday(parse(x.day)) === monday(now)).length;
+/** How many workouts someone did this week outside their main plan: extra ones, and sessions for their other races. */
+export const extrasThisWeek = (s: State, p: Person, now?: Date) => {
+  const main = mainRace(s, p, now)?.id;
+  const others = p.races.reduce((n, x) => { const race = x.stage > 0 && x.race !== main && findRace(s, x.race); return race ? n + progress(s, p, race, now)[0] : n; }, 0);
+  return others + p.extras.filter((x) => monday(parse(x.day)) === monday(now)).length;
+};
 
 /** The last six days before a race, up to its last day. */
 export const inRaceWeek = (r: Race, now?: Date) => daysTo(r, now) <= 6 && !isPast(r, now);
@@ -187,25 +210,25 @@ export const packed = (s: State, race: Race): [number, number] => {
 const DAY = 864e5;
 /** Can I nudge this friend about a race? Mirrors send_nudge on the server. */
 export function nudgeState(s: State, p: Person, race: Race, now?: Date): 'no' | 'resting' | 'sent' | 'ready' {
-  if (!p.friend || !p.nudges || !training(s, p, now).some((r) => r.id === race.id)) return 'no';
+  if (!p.friend || !p.nudges || mainRace(s, p, now)?.id !== race.id) return 'no';
   if (isResting(p, now)) return 'resting';
   const [x, y] = progress(s, p, race, now);
   if (x >= y) return 'no';
   return s.nudged.some((n) => n.to === p.id && +(now ?? new Date()) - +new Date(n.at) < (DAY * 20) / 24) ? 'sent' : 'ready';
 }
-/** The race to nudge a friend about: the soonest one where they are short of their goal. */
-export const nudgeRace = (s: State, p: Person, now?: Date) => training(s, p, now).find((r) => nudgeState(s, p, r, now) !== 'no');
+/** The race to nudge a friend about: the one they train for, when they are short of their goal. */
+export const nudgeRace = (s: State, p: Person, now?: Date) => {
+  const race = mainRace(s, p, now);
+  return race && nudgeState(s, p, race, now) !== 'no' ? race : undefined;
+};
 /** Nudges for me, about races I am training for. */
 export const myNudges = (s: State, now?: Date) => s.nudges.filter((n) => training(s, me(s), now).some((r) => r.id === n.race) && s.people.some((p) => p.id === n.from));
 
-/** Everything someone aims for and has done this week, over all the races they committed to. */
-export const weekOf = (s: State, p: Person, now?: Date): [number, number] =>
-  p.races.reduce<[number, number]>(([x, y], r) => {
-    const race = r.stage > 0 && findRace(s, r.race);
-    if (!race || isPast(race, now)) return [x, y];
-    const [a, b] = progress(s, p, race, now);
-    return [x + a, y + b];
-  }, [0, 0]);
+/** Sessions done and aimed for this week on the race someone trains for. */
+export const weekOf = (s: State, p: Person, now?: Date): [number, number] => {
+  const race = mainRace(s, p, now);
+  return race ? progress(s, p, race, now) : [0, 0];
+};
 /** Friends and crewmates who did the same session this week, even if their plan has more sessions than mine. */
 export const alsoDid = (s: State, race: Race, session: { day: string; title: string }, now?: Date) =>
   committed(s, race.id).map((m) => m.person).filter((p) => {

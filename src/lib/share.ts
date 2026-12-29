@@ -2,7 +2,7 @@ import { dateRange, format, isPast, iso, monday, parse, toGo } from './dates';
 import { LAKES, LAND, STATES } from './land';
 import { arc, mercator, type LatLon } from './map-model';
 import { best, clock, STANDARDS, typeRank } from './medals';
-import { lastWeeks, me, myCommitted, nextRace, progress, streak, workouts } from './select';
+import { lastWeeks, mainRace, me, myCommitted, streak, weekOf, workouts } from './select';
 import type { Medal, Race, Rank, State } from './types';
 import { totalsLine } from './workout';
 
@@ -36,7 +36,7 @@ export function weekWords(s: State, code = '', now?: Date): Words | null {
   const self = me(s), start = monday(now);
   const list = workouts(s, self).filter((w) => w.week === start);
   if (!list.length) return null;
-  const n = list.length, race = nextRace(s, now), [done, goal] = race ? progress(s, self, race, now) : [0, 0];
+  const n = list.length, race = mainRace(s, self, now), [done, goal] = weekOf(s, self, now);
   const run = race ? streak(lastWeeks(s, self, race, now)) : 0;
   const end = parse(start);
   end.setDate(end.getDate() + 6);

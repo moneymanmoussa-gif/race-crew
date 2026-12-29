@@ -12,7 +12,7 @@ import { Avatar, Button, Row, s, Screen, T } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
-import { byDate, findPerson, findRace, firstName, hitGoal, mapPeople, ME, nextRace, training, weekOf } from '@/lib/select';
+import { byDate, findPerson, findRace, firstName, hitGoal, mainRace, mapPeople, me, ME, weekOf } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES } from '@/lib/types';
 
@@ -32,10 +32,10 @@ export default function PersonSheet() {
     .flatMap((x) => { const race = findRace(state, x.race); return race ? [{ race, stage: x.stage }] : []; })
     .sort((a, b) => byDate(a.race, b.race));
   const both = person.id === ME ? [] : races.filter((x) => state.mine[x.race.id]).map((x) => x.race.name);
-  const plans = training(state, person);
+  const main = mainRace(state, person);
   const neighbours = mapPeople(state).filter((p) => p.home === person.home && p.id !== person.id);
 
-  const next = nextRace(state);
+  const next = mainRace(state, me(state));
   const together = person.races.some((x) => x.race === next?.id && x.stage > 0);
   const remove = () => ask(`Remove ${person.name}?`, 'You stop seeing each other’s races and check-ins, unless you share a race. They are not told.', [{ text: 'Remove friend', danger: true, onPress: () => { removeFriend(person.id); router.back(); } }]);
 
@@ -55,10 +55,10 @@ export default function PersonSheet() {
       <Cabinet person={person} />
       <Wins person={person} />
       {person.id === ME && <WeekRow first person={person} week={weekOf(state, person)} hit={hitGoal(state, person)} />}
-      {person.friend && !!plans.length && (
+      {person.friend && !!main && (
         <View style={{ gap: 10 }}>
           <T kind="heading">How training is going</T>
-          {plans.map((race) => <PlanProgress key={race.id} person={person} race={race} />)}
+          <PlanProgress person={person} race={main} />
         </View>
       )}
       {(!!Object.keys(person.logs).length || !!person.extras.length) && person.id !== ME && <Button quiet title={`See all of ${firstName(person)}’s workouts`} onPress={() => openWorkouts(person.id)} />}

@@ -9,7 +9,7 @@ export function DateField({ value, onChange, past, from, label = 'Race date' }: 
   return (
     <View style={s.between}>
       <T kind="bold" style={{ fontSize: 15 }}>{label}</T>
-      <DateTimePicker mode="date" display="compact" value={parse(value)} minimumDate={past ? from ?? new Date(1950, 0, 1) : midnight()} maximumDate={past ? midnight() : undefined} onChange={(_, d) => { if (d) onChange(iso(d)); }} />
+      <DateTimePicker mode="date" display="compact" value={parse(value)} minimumDate={past ? from ?? new Date(1950, 0, 1) : midnight()} maximumDate={past ? midnight() : undefined} onValueChange={(_, d) => { onChange(iso(d)); }} />
     </View>
   );
 }

@@ -20,8 +20,12 @@ import { demoState } from '../src/lib/sample';
 import { article, best, canCheck, clock, hangs, isResultLink, profileRank, readDate, typeDate, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
 import { canShareRace, drawing, medalWords, raceWords, weekWords } from '../src/lib/share';
 import { startSteps } from '../src/lib/start';
+import { bests, looks, say, scale, sum, trend, weeksBack } from '../src/lib/progress';
+import { monthMarks, seasonOf, tooClose, weeksApart } from '../src/lib/season';
+import { applySnapshot } from '../src/lib/snapshot';
 import { remindersFor } from '../src/lib/reminders';
 import { findCities, searchRaces, wordMatch, friendsRacing, inRaceWeek, justRaced, myRaceWeek, packed, raceWhen, workouts, allPeople, alsoDid, committed, crewOf, doneThisWeek, extrasThisWeek, friendsOf, headcount, hitGoal, lastWeeks, listNames, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
+import { mainRace } from '../src/lib/select';
 import { endOf, invites, isOver, MEASURES, myChallenges, myScore, nextMonday, scoreText, standings, status } from '../src/lib/challenge';
 import { describe, fivesLine, NUDGES, nudgeWorked, planMessage } from '../src/lib/social';
 import { goingLine, hour, meetAsks, meetWaiting, myMeets, newComment, newComments, when } from '../src/lib/together';
@@ -192,7 +196,7 @@ test('friends come first, count in the week, and show who did a session', () => 
   assert.deepEqual(alsoDid(me, r, { day: 'Fri', title: 'Stations' }, NOW).map((p) => p.id).sort(), ['maya', 'sofia', 'theo']);
   assert.deepEqual(alsoDid(me, r, { day: 'Sun', title: 'Easy run' }, NOW).map((p) => p.id), [], 'a session counts by what it is, not its number');
   const maya = friendsOf(me).find((p) => p.id === 'maya')!;
-  assert.equal(weekOf(me, maya, NOW)[0], 6);
+  assert.equal(weekOf(me, maya, NOW)[0], 3); assert.equal(extrasThisWeek(me, maya, NOW), 3, 'the other plan counts as extra');
   assert.equal(weekOf(EMPTY, { ...maya, id: ME, races: [] }, NOW)[1], 0);
   assert.ok(upcoming(me, 'friends', NOW).every((x) => friendsOf(me).some((p) => p.races.some((y) => y.race === x.id))));
   const pins = pinsFor(me, 'friends', {});
@@ -393,7 +397,7 @@ test('extra workouts: words, lists and totals', () => {
   const now = new Date(2026, 11, 30), s: State = { ...me, done: { 'hx-phx|2026-12-28': [0, 1] }, logs: {}, extras: [
     { id: 'a', kind: 'run', day: '2026-12-29', log: { meters: 5000, secs: 1500, feel: null, note: null } }, { id: 'b', kind: 'gym', day: '2026-12-27', log: w } ] };
   assert.deepEqual(workouts(s, self(s)).map((x) => [x.title, x.week, x.day]), [['Race-pace runs', '2026-12-28', '2026-12-30'], ['Run', '2026-12-28', '2026-12-29'], ['Strength', '2026-12-28', '2026-12-28'], ['Gym session', '2026-12-21', '2026-12-27']]);
-  assert.equal(extrasThisWeek(self(s), now), 1); assert.deepEqual(extrasThisWeek(self(s), new Date(2026, 11, 27)), 1);
+  assert.equal(extrasThisWeek(s, self(s), now), 1); assert.deepEqual(extrasThisWeek(s, self(s), new Date(2026, 11, 27)), 1);
 });
 
 test('challenges: scores, places and status', () => {
@@ -611,4 +615,92 @@ test('getting started ticks off as you go', () => {
   assert.deepEqual(done(sharer()), ['race', 'friend', 'goal']);
   assert.deepEqual(done({ ...sharer(), done: { 'ma-chi|2027-01-04': [1] } }), ['race', 'friend', 'goal', 'workout']);
   assert.deepEqual(startSteps({ ...EMPTY, mine: { 'ul-lea': { stage: 1, level: 0, goal: null, bib: '' } } }, now).map((x) => x.key), ['race', 'friend', 'workout'], 'no goal time for an ultra');
+});
+
+const racing = (ids: string[], more: Partial<State> = {}): State => ({ ...EMPTY, onboarded: true, mine: Object.fromEntries(ids.map((id) => [id, { stage: 1 as const, level: 0 as const, goal: null, bib: '' }])), ...more });
+
+test('people train for one race at a time', () => {
+  // Four months before Chicago, two before the HYROX in the same summer
+  const now = new Date(2027, 6, 7), all = ['ma-chi', 'ma-nyc', 'ha-den', 'tr-kon'], s = racing(all);
+  const left = (id: string) => daysTo(RACES.find((r) => r.id === id)!, now);
+  assert.ok(left('ha-den') < 0, 'the half is over');
+  assert.equal(mainRace(s, self(s), now)?.id, 'tr-kon', 'the longest plan that has started');
+  assert.equal(mainRace(racing(all, { main: 'ma-nyc' }), self(racing(all, { main: 'ma-nyc' })), now)?.id, 'ma-nyc', 'unless they chose');
+  const gone = racing(['ma-chi'], { main: 'ma-nyc' });
+  assert.equal(mainRace(gone, self(gone), now)?.id, 'ma-chi', 'a choice that is no longer theirs');
+  const early = new Date(2027, 0, 4), two = racing(['ma-nyc', 'ma-chi']);
+  assert.equal(mainRace(two, self(two), early)?.id, 'ma-chi', 'none has started, so the soonest');
+  assert.equal(mainRace(EMPTY, self(EMPTY), now), undefined);
+  // One plan's worth of sessions, not three
+  assert.ok(weekOf(s, self(s), now)[1] <= 7);
+  const ticked = racing(all, { main: 'ma-chi', done: { [weekKey('ma-chi', now)]: [0, 1], [weekKey('ma-nyc', now)]: [0] } });
+  assert.equal(weekOf(ticked, self(ticked), now)[0], 2);
+  assert.equal(extrasThisWeek(ticked, self(ticked), now), 1);
+});
+
+test('moving on to the next race keeps the streak', () => {
+  const now = new Date(2027, 6, 7), back = (n: number) => weekKey('ha-den', new Date(2027, 6, 7 - n * 7)), full = [0, 1, 2, 3];
+  const s = racing(['ma-chi', 'ha-den'], { done: { [back(1)]: full, [back(2)]: full, [back(3)]: full } }), chi = RACES.find((r) => r.id === 'ma-chi')!;
+  assert.equal(mainRace(s, self(s), now)?.id, 'ma-chi');
+  assert.equal(streak(lastWeeks(s, self(s), chi, now)), 3);
+  assert.equal(streak(lastWeeks({ ...s, main: 'ma-nyc' }, self(s), chi, now)), 3);
+  const nyc = racing(['ma-chi', 'ma-nyc', 'ha-den'], { main: 'ma-nyc', done: s.done });
+  assert.equal(streak(lastWeeks(nyc, self(nyc), chi, now)), 0, 'a race that waits only counts its own weeks');
+});
+
+test('reminders follow the main race, and race day for every race', () => {
+  const chi = RACES.find((r) => r.id === 'ma-chi')!, d = new Date(2027, 9, 4, 5), s = racing(['ma-chi', 'ma-nyc'], { remind: 7, main: 'ma-nyc' });
+  const list = remindersFor(s, d);
+  assert.ok(list.some((r) => r.title === 'Race day' && r.body.includes(chi.name)));
+  assert.ok(list.every((r) => !r.title.includes('sessions today')), 'never two plans on one day');
+});
+
+test('a friend is nudged about the race they train for', () => {
+  const maya = DEMO.people.find((p) => p.id === 'maya')!, race = mainRace(DEMO, maya)!;
+  const other = maya.races.find((x) => x.race !== race.id)!;
+  assert.equal(nudgeState(DEMO, maya, RACES.find((r) => r.id === other.race)!), 'no');
+  assert.equal(mainRace(DEMO, { ...maya, main: other.race })?.id, other.race);
+});
+
+test('the season says when two races are too close', () => {
+  const r = (type: RaceType, start: string) => race({ type, start });
+  assert.equal(weeksApart(r('marathon', '2027-04-04'), r('half', '2027-04-25')), 3);
+  assert.match(tooClose(r('marathon', '2027-04-04'), r('half', '2027-04-25')), /about 3 easy weeks after a marathon/);
+  assert.equal(tooClose(r('marathon', '2027-04-04'), r('half', '2027-05-16')), '');
+  assert.match(tooClose(r('marathon', '2027-04-04'), r('marathon', '2027-06-13')), /about 4 months/);
+  assert.equal(tooClose(r('marathon', '2027-04-04'), r('marathon', '2027-10-10')), '');
+  assert.match(tooClose(r('hyrox', '2027-04-04'), r('hyrox', '2027-04-10')), /an easy week after a HYROX/);
+  const now = new Date(2027, 6, 7), stops = seasonOf(racing(['ma-chi', 'ma-nyc', 'tr-kon']), now);
+  assert.deepEqual(stops.map((x) => x.race.id), ['tr-kon', 'ma-chi', 'ma-nyc']);
+  assert.equal(stops.filter((x) => x.main).length, 1);
+  assert.equal(stops[1].gap, 'The same week'); assert.ok(stops[1].tight && stops[2].tight);
+  assert.match(stops[0].plan, /^Week \d+ of 24$/); assert.equal(stops[1].plan, `Waits while you train for ${stops[0].race.label}`);
+  for (const x of stops) assert.ok(x.from >= 0 && x.to > x.from, x.race.id);
+  assert.ok(monthMarks(400, now).length <= 6 && monthMarks(60, now)[0].name === 'Aug');
+});
+
+test('progress adds up weeks, and compares fairly', () => {
+  const now = new Date(2027, 6, 7), day = (back: number) => { const d = new Date(2027, 6, 7 - back); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const x = (id: string, back: number, meters: number | null, secs: number | null, kind: 'run' | 'swim' | 'gym' = 'run') => ({ id, kind, day: day(back), log: { meters, secs, feel: null, note: null } });
+  const s = racing([], { extras: [x('a', 1, 8047, 2700), x('b', 8, 8047, 2700), x('c', 9, null, 1800, 'gym'), x('d', 36, 8047, 2400), x('e', 400, 8047, 2400)] });
+  const weeks = weeksBack(s, 12, now);
+  assert.equal(weeks.length, 12); assert.equal(weeks.at(-1)!.week, monday(now)); assert.equal(weeks.flatMap((w) => w.list).length, 4, 'a year ago is not in it');
+  assert.deepEqual(looks(weeks).map(([k]) => k), ['count', 'time', 'run']);
+  assert.equal(sum('run', weeks.at(-1)!.list), 8047); assert.equal(sum('swim', weeks.at(-1)!.list), 0);
+  assert.equal(trend('count', weeks, 'mi'), '2 workouts in the last 4 full weeks, 1 more than the 4 before.');
+  assert.equal(trend('run', weeks, 'mi'), '5 miles in the last 4 full weeks, about the same as the 4 before.');
+  const fewer = racing([], { extras: [x('a', 8, null, 60), x('b', 36, null, 60), x('c', 37, null, 60)] });
+  assert.equal(trend('count', weeksBack(fewer, 12, now), 'mi'), '1 workout in the last 4 full weeks, 1 fewer than the 4 before.');
+  assert.equal(trend('count', weeksBack(EMPTY, 12, now), 'mi'), '');
+  assert.equal(say('time', 0, 'mi'), 'Nothing logged');
+  for (const [look, most] of [['count', 1], ['count', 7], ['time', 40000], ['run', 90000], ['ride', 400000], ['swim', 9000], ['run', 0]] as const)
+    for (const u of ['mi', 'km'] as const) { const { top, marks } = scale(look, most, u); assert.ok(top >= most * 0.999 && top > 0, `${look} ${most}`); assert.equal(marks.length, 3); }
+  assert.deepEqual(scale('count', 5, 'mi').marks.map((m) => m.label), ['0', '3', '6']);
+});
+
+test('best times say how far you have come', () => {
+  const m = (type: RaceType, date: string, secs: number | null): Medal => ({ id: date, type, name: 'R', date, secs, rank: 1, shown: true, verified: false });
+  const [b] = bests([m('marathon', '2026-10-01', 14148), m('marathon', '2025-10-01', 14400), m('ultra', '2026-01-01', null)]);
+  assert.deepEqual([b.medal.secs, b.line], [14148, '4:12 faster than your first, in Oct 2025']);
+  assert.equal(bests([m('half', '2025-10-01', 7000), m('half', '2026-10-01', 7200)])[0].line, '', 'the first is still the best');
 });

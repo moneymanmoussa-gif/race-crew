@@ -166,6 +166,8 @@ function useStoreValue() {
       /** Take this week off, or start it again. */
       setRest: (on: boolean) =>
         act((s) => ({ ...s, rests: on ? [...s.rests, week()] : s.rests.filter((w) => w !== week()) }), () => rpc('set_rest', { p_week: week(), p_on: on })),
+      /** Train for this race first. Null lets the app pick. */
+      setMain: (race: string | null) => act((s) => ({ ...s, main: race }), () => rpc('set_main', { p_race: race })),
       setNudgeable: (on: boolean) => act((s) => ({ ...s, nudgeable: on }), () => rpc('set_nudges', { p_on: on })),
       nudge: (to: string, race: string, note: number) =>
         act((s) => ({ ...s, nudged: [{ to, race, at: new Date().toISOString(), did: null }, ...s.nudged.filter((n) => n.to !== to)] }), () => rpc('send_nudge', { p_to: to, p_race: race, p_note: note })),

@@ -7,13 +7,13 @@ import { GoalTimeRow, usePace } from '@/components/goal-bits';
 import { NoRace } from '@/components/no-race';
 import { TodaysMeets } from '@/components/meet-bits';
 import { MyRaceCards } from '@/components/race-week';
-import { DoneRow, GoalBar, GoalPicker, NudgeButton, NudgeCard, openExtra, openSession, openShare, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
-import { Button, Chips, FIXED, s, Screen, T, useColors } from '@/components/ui';
+import { DoneRow, GoalBar, GoalPicker, NudgeButton, NudgeCard, openExtra, openProgress, openSeason, openSession, openShare, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
+import { Button, Chips, FIXED, Row, s, Screen, success, T, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { format, iso, isPast, midnight, monday, parse, toGo } from '@/lib/dates';
 import { planWeek, sessionDate } from '@/lib/plan';
 import { HOURS } from '@/lib/reminders';
-import { alsoDid, committed, doneThisWeek, lastWeeks, me, ME, myCommitted, myNudges, progress, weekKey, workouts } from '@/lib/select';
+import { alsoDid, committed, doneThisWeek, lastWeeks, mainRace, me, ME, myCommitted, myNudges, progress, weekKey, workouts } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { LEVELS, type Level } from '@/lib/types';
 import { totalsLine } from '@/lib/workout';
@@ -32,7 +32,7 @@ function Extras({ empty }: { empty?: boolean }) {
 }
 
 export default function TrainScreen() {
-  const { state, setLevel, setRest, setRemind, refresh } = useStore();
+  const { state, setLevel, setMain, setRest, setRemind, refresh } = useStore();
   // Show what friends have checked off since the last look.
   useFocusEffect(useCallback(() => { if (LIVE) refresh(); }, [refresh]));
   const { race: asked } = useLocalSearchParams<{ race?: string }>();
@@ -44,7 +44,8 @@ export default function TrainScreen() {
     router.setParams({ race: '' });
   }, [asked]);
   const mine = myCommitted(state);
-  const race = mine.find((r) => r.id === pick) ?? mine.find((r) => !isPast(r)) ?? mine[0];
+  const main = mainRace(state, me(state));
+  const race = mine.find((r) => r.id === pick) ?? main ?? mine.find((r) => !isPast(r)) ?? mine[0];
   const toggle = useToggle(race);
   const paceOf = usePace(race);
   if (!race) return <NoRace title="Train"><Extras empty /></NoRace>;
@@ -97,6 +98,12 @@ export default function TrainScreen() {
         </>
       }>
       {chooser}
+      {!!main && main.id !== race.id && (
+        <View style={[s.card, { backgroundColor: c.soft, gap: 12 }]}>
+          <T>You’re training for {main.name} first, so this plan is waiting. Your week goal and streak follow your main race.</T>
+          <Button title="Train for this one first" onPress={() => { setMain(race.id); success(); }} />
+        </View>
+      )}
       <MyRaceCards />
       <TodaysMeets />
       {myNudges(state).map((n) => <NudgeCard key={n.from} nudge={n} />)}
@@ -162,12 +169,16 @@ export default function TrainScreen() {
         <View style={{ gap: 10 }}>
           <T kind="heading">{weeks.length > 1 ? 'Your last weeks' : 'Your workouts'}</T>
           {weeks.length > 1 && <WeekBars weeks={weeks} mine />}
-          <Button quiet title="See all my workouts" onPress={() => openWorkouts(ME)} />
+          <View style={s.pair}>
+            <Button style={s.flex} quiet title="My progress" onPress={openProgress} />
+            <Button style={s.flex} quiet title="My workouts" onPress={() => openWorkouts(ME)} />
+          </View>
         </View>
       )}
 
       <View style={{ gap: 16 }}>
         <T kind="heading">Make it fit you</T>
+        {mine.filter((r) => !isPast(r)).length > 1 && <Row first title="Your season" sub={`Main race: ${main?.name}`} onPress={openSeason} />}
         <GoalTimeRow race={race} />
         <GoalPicker race={race} planned={week.sessions.length} />
         <View style={{ gap: 8 }}>
