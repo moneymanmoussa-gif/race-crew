@@ -26,6 +26,8 @@ const person = async (name: string) => {
   await go(id, 'save_profile', { p_name: name, p_home: 'Denver', p_level: 0 });
   return id;
 };
+// The test database's clock only ticks every millisecond. Wait one out when the order matters.
+const tick = () => new Promise((r) => setTimeout(r, 3));
 const join = (uid: string, race = PHX, stage = 1) => go(uid, 'set_stage', { p_race: race, p_stage: stage });
 const post = async (uid: string, body: string, race = PHX) => {
   const id = randomUUID();
@@ -257,6 +259,17 @@ test('a plan goes to friends only, and saying yes starts the same plan', async (
 
 const back = (weeks: number) => { const d = new Date(`${WEEK}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - weeks * 7); return d.toISOString().slice(0, 10); };
 const nudge = (from: string, to: string, race = PHX, note = 1) => go(from, 'send_nudge', { p_to: to, p_race: race, p_note: note });
+test('the advanced plan can be picked, trained and sent, and nothing past it', async () => {
+  const [a, b] = [await person('Ada'), await person('Ben')]; await befriend(a, b);
+  await join(a, 'ma-seo', 1); await go(a, 'set_level', { p_race: 'ma-seo', p_level: 2 });
+  await go(a, 'set_checkin', { p_race: 'ma-seo', p_week: WEEK, p_session: 6, p_done: true });
+  await go(a, 'send_plan', { p_race: 'ma-seo', p_to: [b] });
+  assert.deepEqual((await snap(b)).plans.map((x: { level: number }) => x.level), [2]);
+  await go(b, 'answer_plan', { p_from: a, p_race: 'ma-seo', p_yes: true });
+  assert.deepEqual((await snap(b)).entries, [{ race: 'ma-seo', stage: 1, level: 2, goal: null }]);
+  await assert.rejects(go(a, 'set_level', { p_race: 'ma-seo', p_level: 3 }), /level_check/);
+  await go(a, 'save_profile', { p_name: 'Ada', p_home: 'São Paulo, Brazil', p_level: 2 }); assert.equal((await snap(a)).me.home, 'São Paulo, Brazil');
+});
 test('a nudge reaches a friend, goes once they train, and tells the sender it worked', async () => {
   const [a, b, crew] = [await person('Ari'), await person('Bo'), await person('Cy')];
   await befriend(a, b);
@@ -633,7 +646,7 @@ test('comments: friends only, seen by friends in common, and the owner can tidy 
   const [a, b, c, d, x] = [await person('Ana'), await person('Bo'), await person('Cy'), await person('Di'), await person('Xi')]; await befriend(a, b); await befriend(a, c); await befriend(a, d); await befriend(b, d);
   const extra = randomUUID(), save = (kind: string) => go(a, 'save_extra', { p_id: extra, p_kind: kind, p_day: new Date().toISOString().slice(0, 10), p_meters: 5000, p_secs: 1500, p_feel: 1, p_note: null }); await save('run');
   let item = `extra|${extra}|run`;
-  const say = async (uid: string | null, text: string, on = a) => { const id = randomUUID(); await go(uid, 'add_comment', { p_id: id, p_owner: on, p_item: item, p_text: text }); return id; };
+  const say = async (uid: string | null, text: string, on = a) => { const id = randomUUID(); await go(uid, 'add_comment', { p_id: id, p_owner: on, p_item: item, p_text: text }); await tick(); return id; };
   const seen = async (uid: string) => { const f = applySnapshot(EMPTY, await snap(uid), uid).feed.find((q) => q.item === item); return f?.comments.map((q) => q.text); };
   await assert.rejects(say(x, 'Hi'), /not_friends/); await assert.rejects(say(null, 'Hi'), /permission denied/); await assert.rejects(say(b, 'you cunt'), /blocked_words/); await assert.rejects(say(b, '  '), /check/); await assert.rejects(say(b, 'x'.repeat(241)), /check/);
   const one = await say(b, 'Flying'); const two = await say(c, 'Wait for me'); const three = await say(a, ' Thanks both ');

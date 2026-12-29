@@ -1,4 +1,6 @@
 import { daysTo, format, iso, isPast, monday, parse } from './dates';
+import { BARE, CITY_NAMES } from './cities';
+import { courseOf } from './facts';
 import { GEAR } from './gear';
 import { planWeek, sessionDate } from './plan';
 import { RACES } from './races';
@@ -28,7 +30,13 @@ export const wordMatch = (q: string, text: string) => { const all = words(text);
 const MONTHS = 'January February March April May June July August September October November December'.split(' ');
 export const searchRaces = (s: State, q: string, filter: Filter = 'all', now?: Date) =>
   upcoming(s, filter, now).filter((r) =>
-    wordMatch(q, `${r.name} ${r.label} ${r.city} ${STATES[r.city.slice(-2)] ?? ''} ${TYPES[r.type].name} ${MONTHS[+r.start.slice(5, 7) - 1]}`));
+    wordMatch(q, `${r.name} ${r.label} ${r.city} ${STATES[r.city.slice(-2)] ?? ''} ${TYPES[r.type].name} ${MONTHS[+r.start.slice(5, 7) - 1]} ${courseOf(r) ?? ''}`));
+/** Home cities by name, state or country, the biggest first. */
+export const findCities = (q: string, most = 8) => {
+  const start = words(q)[0] ?? '';
+  return CITY_NAMES.filter((n) => wordMatch(q, `${n} ${BARE[n] ?? ''} ${STATES[(BARE[n] ?? n).slice(-2)] ?? ''}`))
+    .sort((a, b) => Number(words(b)[0].startsWith(start)) - Number(words(a)[0].startsWith(start))).slice(0, most);
+};
 
 export const me = (s: State): Person => ({
   id: ME,

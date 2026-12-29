@@ -3,11 +3,12 @@ import { View } from 'react-native';
 
 import { LIVE } from '@/lib/backend';
 import { format, parse } from '@/lib/dates';
+import { raceFacts } from '@/lib/facts';
 import { GEAR, TIPS } from '@/lib/gear';
 import { committed, firstName, gearFor, gearKey, headcount, listNames, nameList, usedBy } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES, type Race } from '@/lib/types';
-import { Button, FIXED, IconButton, Row, T, useColors } from './ui';
+import { Button, FIXED, IconButton, Row, s, T, useColors } from './ui';
 
 export function DateTile({ race, mine }: { race: Race; mine: boolean }) {
   const c = useColors();
@@ -32,6 +33,27 @@ export function RaceRow({ race, first }: { race: Race; first?: boolean }) {
       right={mine ? <T kind="bold" color={c.red} style={{ fontSize: 14 }}>{STAGES[mine.stage]}</T> : undefined}
       onPress={() => router.push({ pathname: '/race/[id]', params: { id: race.id } })}
     />
+  );
+}
+
+/** Weather, rain, height and hills. Nothing for a race someone added. */
+export function RaceFacts({ race }: { race: Race }) {
+  const { state } = useStore();
+  const c = useColors();
+  const facts = raceFacts(race, state.units);
+  if (!facts.length) return null;
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={[s.card, { backgroundColor: c.soft, flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 }]}>
+        {facts.map((f) => (
+          <View key={f.label} accessible accessibilityLabel={`${f.label}: ${f.value}`} style={{ width: facts.length === 3 ? '33%' : '50%' }}>
+            <T kind="sub">{f.value}</T>
+            <T kind="small">{f.label}</T>
+          </View>
+        ))}
+      </View>
+      {facts[0].label === 'Usual low and high' && <T kind="small">From past weather records, not a forecast.</T>}
+    </View>
   );
 }
 

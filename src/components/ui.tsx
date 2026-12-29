@@ -7,9 +7,9 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CITY_NAMES } from '@/lib/cities';
+import { BARE } from '@/lib/cities';
 import { profileRank, RANKS } from '@/lib/medals';
-import { ME } from '@/lib/select';
+import { findCities, ME } from '@/lib/select';
 import type { Medal, Person, Rank } from '@/lib/types';
 
 const light = {
@@ -167,9 +167,9 @@ export function CityField({ label, value, onChange }: { label: string; value: st
   const c = useColors();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
-  const hits = CITY_NAMES.filter((n) => n.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 6);
+  const hits = findCities(q);
   return (
-    <View style={s.field}>
+    <View style={{ gap: 6 }}>
       <T kind="bold" style={{ fontSize: 15 }}>{label}</T>
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${value}`} onPress={() => setOpen(!open)} style={[s.input, s.between, { borderColor: c.rule, backgroundColor: c.bg }]}>
         <T>{value}</T>
@@ -177,9 +177,9 @@ export function CityField({ label, value, onChange }: { label: string; value: st
       </Pressable>
       {open && (
         <View style={[s.card, { backgroundColor: c.soft, paddingVertical: 8 }]}>
-          <Field placeholder="Search cities" value={q} onChangeText={setQ} autoFocus autoCorrect={false} />
+          <Field placeholder="City, state or country" value={q} onChangeText={setQ} autoFocus autoCorrect={false} />
           {hits.map((n, i) => (
-            <Row key={n} first={!i} title={n} onPress={() => { onChange(n); setOpen(false); setQ(''); }} right={null} />
+            <Row key={n} first={!i} title={n} sub={BARE[n]} onPress={() => { onChange(n); setOpen(false); setQ(''); }} right={null} />
           ))}
           {!hits.length && <T kind="small" style={{ paddingVertical: 12 }}>That city is not on the list yet. Pick the nearest one.</T>}
         </View>

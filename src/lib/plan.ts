@@ -69,6 +69,67 @@ const PLANS: Record<RaceType, (v: Scale, x: boolean) => Row[]> = {
   ],
 };
 
+// For people who already train most days. Same rules as above: review before launch.
+const ADVANCED: Record<RaceType, (v: Scale) => Row[]> = {
+  hyrox: (v) => [
+    ['Mon', 'Strength', 'Squat, row and press, 6 × 4'],
+    ['Tue', 'Easy run', `${v(5, 8)} miles`],
+    ['Wed', 'Race-pace runs', `${v(5, 10)} × 1 km with 60 s rest`],
+    ['Fri', 'Stations', '5 rounds: 500 m row, 50 m sled push, 25 wall balls'],
+    ['Sat', 'Compromised run', `${v(3, 6)} × (1 km run straight into 20 lunges)`],
+    ['Sun', 'Easy run', `${v(7, 12)} miles, able to talk`],
+  ],
+  marathon: (v) => [
+    ['Tue', 'Speed repeats', `${v(4, 8)} × 800 m with 2 minutes of jogging`],
+    ['Wed', 'Easy run', `${v(6, 9)} miles`],
+    ['Thu', 'Marathon-pace run', `${v(6, 12)} miles`],
+    ['Fri', 'Strength', '35 minutes: hips, calves, core'],
+    ['Sat', 'Easy run', `${v(4, 7)} miles`],
+    ['Sun', 'Long run', `${v(12, 22)} miles, easy`],
+  ],
+  half: (v) => [
+    ['Tue', 'Speed repeats', `${v(6, 12)} × 400 m with 90 s of jogging`],
+    ['Wed', 'Easy run', `${v(5, 7)} miles`],
+    ['Thu', 'Tempo run', `${v(5, 8)} miles`],
+    ['Fri', 'Strength', '30 minutes: hips, calves, core'],
+    ['Sat', 'Easy run', `${v(3, 5)} miles`],
+    ['Sun', 'Long run', `${v(9, 15)} miles, easy`],
+  ],
+  full: (v) => [
+    ['Mon', 'Swim', `${v(25, 48) * 100} yards`],
+    ['Tue', 'Bike intervals', `${v(60, 100)} minutes`],
+    ['Wed', 'Run', `${v(6, 12)} miles`],
+    ['Thu', 'Swim and strength', `${v(22, 40) * 100} yards, then 30 minutes`],
+    ['Fri', 'Ride then run', `${v(60, 90)} minutes riding, then ${v(2, 5)} miles`],
+    ['Sat', 'Long ride', `${v(45, 115)} miles`],
+    ['Sun', 'Long run', `${v(10, 20)} miles, easy`],
+  ],
+  mid: (v) => [
+    ['Mon', 'Swim', `${v(18, 32) * 100} yards`],
+    ['Tue', 'Bike intervals', `${v(50, 85)} minutes`],
+    ['Wed', 'Swim and strength', `${v(12, 24) * 100} yards, then 25 minutes`],
+    ['Thu', 'Speed repeats', `${v(4, 8)} × 800 m with 2 minutes of jogging`],
+    ['Sat', 'Ride then run', `${v(30, 60)} miles riding, then ${v(2, 4)} miles`],
+    ['Sun', 'Long run', `${v(8, 15)} miles, easy`],
+  ],
+  obstacle: (v) => [
+    ['Mon', 'Grip and pull', 'Dead hangs, rows, pull-ups 6 × 6'],
+    ['Tue', 'Easy run', `${v(4, 7)} miles`],
+    ['Wed', 'Hill repeats', `${v(6, 12)} × 90 s uphill`],
+    ['Fri', 'Carry circuit', '5 rounds: bucket carry, crawl, burpees'],
+    ['Sat', 'Strength', 'Squat, step-up and press, 5 × 5'],
+    ['Sun', 'Trail run', `${v(6, 15)} miles`],
+  ],
+  ultra: (v) => [
+    ['Tue', 'Easy run', `${v(7, 10)} miles`],
+    ['Wed', 'Hill repeats', `${v(6, 14)} × 3 minutes uphill`],
+    ['Thu', 'Strength', '40 minutes: legs and core'],
+    ['Fri', 'Easy run', `${v(4, 7)} miles`],
+    ['Sat', 'Long trail run', `${v(16, 34)} miles, hike the climbs`],
+    ['Sun', 'Tired-legs run', `${v(8, 16)} miles`],
+  ],
+};
+
 const NOTES: Record<string, string> = {
   Base: 'Base: build the habit, keep it easy.',
   'Recovery week': 'Recovery week: less volume so the work sinks in.',
@@ -123,7 +184,9 @@ export function planWeek(race: Race, level: Level, now?: Date): Week {
           ['Mid', 'Shakeout', '15 minutes easy, then lay out your gear'],
           ['Race', 'Race day', race.name],
         ]
-      : PLANS[race.type](v, level === 1);
+      : level === 2
+        ? ADVANCED[race.type](v)
+        : PLANS[race.type](v, level === 1);
 
   const phase = waiting
     ? 'Base'

@@ -14,7 +14,7 @@ import { planWeek, sessionDate } from '@/lib/plan';
 import { HOURS } from '@/lib/reminders';
 import { alsoDid, committed, doneThisWeek, lastWeeks, me, ME, myCommitted, myNudges, progress, weekKey, workouts } from '@/lib/select';
 import { useStore } from '@/lib/store';
-import { LEVELS } from '@/lib/types';
+import { LEVELS, type Level } from '@/lib/types';
 import { totalsLine } from '@/lib/workout';
 
 /** This week's workouts outside the plan, and a way to add one. */
@@ -167,7 +167,8 @@ export default function TrainScreen() {
         <GoalPicker race={race} planned={week.sessions.length} />
         <View style={{ gap: 8 }}>
           <T kind="bold">Plan</T>
-          <Chips items={[['0', LEVELS[0]], ['1', LEVELS[1]]] as const} value={level ? '1' : '0'} onChange={(v) => { setLevel(race.id, v === '1' ? 1 : 0); }} />
+          <Chips items={[['0', LEVELS[0]], ['1', LEVELS[1]], ['2', LEVELS[2]]] as const} value={String(level) as '0'} onChange={(v) => { setLevel(race.id, Number(v) as Level); }} />
+          {level === 2 && <T kind="small">For people who already train most days of the week. If that isn’t you yet, start with Intermediate.</T>}
         </View>
         <View style={{ gap: 8 }}>
           <T kind="bold">Remind me on training days</T>
@@ -176,7 +177,7 @@ export default function TrainScreen() {
         {!resting && (
           <View style={{ gap: 6 }}>
             <Button quiet title="Take this week off" onPress={() => { setRest(true); }} />
-            <T kind="small">For an injury, an illness or a holiday. You keep your streak.</T>
+            <T kind="small">For an injury, an illness or a vacation. You keep your streak.</T>
           </View>
         )}
       </View>

@@ -43,6 +43,16 @@ export const GUIDES: Record<string, Guide> = {
     effort: '7 out of 10. You can say a few words at a time.',
     steps: ['Jog for 10 minutes, then do 3 short pickups.', 'Hold a strong, even pace for the middle miles.', 'Jog the last mile.'],
   },
+  'Speed repeats': {
+    why: 'Short, fast running makes your race pace feel easier and tidies up your form.',
+    effort: '8 out of 10. Fast but smooth, never a sprint.',
+    steps: ['Jog for 15 minutes, then do 4 short pickups.', 'Run each repeat at the same pace, a bit faster than your 5K pace.', 'Jog slowly between them.', 'Stop if you slow down by more than a few seconds.', 'Jog for 10 minutes to finish.'],
+  },
+  'Ride then run': {
+    why: 'Your legs feel strange when you get off the bike. Practice makes that go away sooner.',
+    effort: '6 out of 10 on the bike, and find an easy rhythm on the run.',
+    steps: ['Put your run shoes next to the bike before you start.', 'Ride at the effort you want on race day.', 'Eat and drink like you will on race day.', 'Change quickly and start the run slower than feels natural.'],
+  },
   'Long run': {
     why: 'The most important session of the week. It gets you ready to be on your feet for a long time.',
     effort: EASY,

@@ -2,9 +2,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { CITIES } from '../src/lib/cities';
+import { BARE, CITIES, CITY_NAMES } from '../src/lib/cities';
 import { daysTo, isPast, monday, toGo } from '../src/lib/dates';
+import { CONDITIONS } from '../src/lib/conditions';
+import { COURSES, raceFacts } from '../src/lib/facts';
 import { GEAR, TIPS } from '../src/lib/gear';
+import { MOVES, movesIn, STATIONS } from '../src/lib/moves';
 import { arc, declutter, linesFor, pinsFor, project, USA } from '../src/lib/map-model';
 import { GUIDES } from '../src/lib/guide';
 import { brief, distance, EXTRAS, FEELS, headline, isEmpty, kindOf, pace, readDistance, span, tooQuick, totalsLine, typed } from '../src/lib/workout';
@@ -13,7 +16,7 @@ import { RACES } from '../src/lib/races';
 import { demoState } from '../src/lib/sample';
 import { article, best, canCheck, clock, hangs, isResultLink, profileRank, readDate, typeDate, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
 import { remindersFor } from '../src/lib/reminders';
-import { searchRaces, wordMatch, friendsRacing, inRaceWeek, justRaced, myRaceWeek, packed, raceWhen, workouts, allPeople, alsoDid, committed, crewOf, doneThisWeek, extrasThisWeek, friendsOf, headcount, hitGoal, lastWeeks, listNames, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
+import { findCities, searchRaces, wordMatch, friendsRacing, inRaceWeek, justRaced, myRaceWeek, packed, raceWhen, workouts, allPeople, alsoDid, committed, crewOf, doneThisWeek, extrasThisWeek, friendsOf, headcount, hitGoal, lastWeeks, listNames, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
 import { endOf, invites, isOver, MEASURES, myChallenges, myScore, nextMonday, scoreText, standings, status } from '../src/lib/challenge';
 import { describe, fivesLine, NUDGES, nudgeWorked, planMessage } from '../src/lib/social';
 import { goingLine, hour, meetAsks, meetWaiting, myMeets, newComment, newComments, when } from '../src/lib/together';
@@ -65,10 +68,11 @@ test('countdown', () => {
 
 test('every plan, level and week has sensible sessions', () => {
   for (const type of Object.keys(TYPES) as RaceType[])
-    for (const level of [0, 1] as const)
+    for (const level of [0, 1, 2] as const)
       for (let d = 0; d < 260; d += 7) {
         const w = planWeek(race({ type, start: '2027-12-01' }), level, new Date(2027, 11, 1 - d));
-        assert.ok(w.sessions.length >= 3);
+        assert.ok(w.sessions.length >= 3 && w.sessions.length <= 7);
+        assert.equal(new Set(w.sessions.map((x) => x.day)).size, w.sessions.length, 'one session a day');
         for (const x of w.sessions) assert.doesNotMatch(x.detail, /NaN|undefined|\b0 /, `${type} ${d}`);
         if (!w.waiting) assert.ok(w.number >= 1 && w.number <= w.length);
       }
@@ -122,6 +126,46 @@ test('lines join home to race and go the short way to Tokyo', () => {
   assert.ok(pts.every((p) => Math.abs(p.longitude) > 120)); // over the Pacific, not Europe
 });
 
+test('the advanced plan asks for more than the others', () => {
+  for (const type of Object.keys(TYPES) as RaceType[]) {
+    const at = (level: 0 | 1 | 2) => wholePlan(race({ type, start: '2027-12-05' }), level).reduce((n, w) => n + w.week.sessions.length, 0);
+    assert.ok(at(2) > at(1) && at(1) >= at(0), type);
+  }
+  const peak = wholePlan(race({ type: 'marathon', start: '2027-12-05' }), 2)[11].week.sessions;
+  assert.equal(peak.at(-1)!.title, 'Long run'); assert.equal(kindOf('Speed repeats'), 'run'); assert.equal(kindOf('Ride then run'), 'ride');
+});
+test('every exercise is explained and belongs to a session in a plan', () => {
+  const used = new Set(STATIONS.map(([, m]) => m)); assert.equal(STATIONS.length, 8);
+  for (const type of Object.keys(TYPES) as RaceType[]) {
+    const titles = new Set(([0, 1, 2] as const).flatMap((l) => planWeek(race({ type, start: '2027-12-05' }), l, new Date(2027, 9, 4)).sessions.map((x) => x.title)));
+    for (const t of titles) {
+      movesIn(type, t).forEach((m) => used.add(m));
+      if (kindOf(t) === 'gym') assert.ok(movesIn(type, t).length, `${type} ${t} says which exercises to do`);
+    }
+  }
+  assert.deepEqual([...used].filter((m) => !MOVES[m]), []); assert.deepEqual(Object.keys(MOVES).filter((m) => !used.has(m)), []);
+});
+test('race facts are sensible and follow miles or km', () => {
+  const outside = RACES.filter((r) => r.type !== 'hyrox'), by = (id: string) => RACES.find((r) => r.id === id)!;
+  assert.ok(outside.filter((r) => CONDITIONS[r.id]).length > outside.length * 0.9);
+  for (const [id, [low, high, wet, feet]] of Object.entries(CONDITIONS)) {
+    assert.ok(by(id) && low > 0 && low < high && high < 122 && high - low < 45, `${id} ${low} ${high}`);
+    assert.ok(wet >= 0 && wet <= 75 && feet >= 0 && feet < 12000, id);
+  }
+  assert.deepEqual(RACES.filter((r) => (r.type === 'marathon' || r.type === 'half') && !COURSES[r.id]).map((r) => r.id), []);
+  assert.deepEqual(Object.keys(COURSES).filter((id) => !by(id)), []);
+  const say = (id: string, u: 'mi' | 'km') => raceFacts(by(id), u).map((f) => f.value).join(', ');
+  assert.match(say('ha-den', 'mi'), /^4\d° to 7\d°F, \d+%, 5,\d00 ft, Rolling$/); assert.match(say('ha-den', 'km'), /°C, \d+%, 1,6\d0 m, Rolling$/);
+  assert.match(say('hx-phx', 'mi'), /Indoors/); assert.deepEqual(raceFacts({ ...by('ma-chi'), id: 'added-1' }, 'mi'), []);
+  assert.deepEqual(raceFacts({ ...by('hx-phx'), id: 'added-2' }, 'mi'), []);
+});
+test('home cities can be found by name, state and country', () => {
+  assert.ok(CITY_NAMES.length > 1000 && CITY_NAMES.every((n) => n.length <= 40 && Math.abs(CITIES[n][0]) < 80 && Math.abs(CITIES[n][1]) <= 180));
+  assert.deepEqual(findCities('portland'), ['Portland', 'Portland, ME']); assert.deepEqual(findCities('austin tx'), ['Austin']);
+  assert.equal(findCities('sao paulo')[0], 'São Paulo, Brazil'); assert.ok(findCities('colorado').includes('Denver'));
+  assert.equal(findCities('').length, 8); assert.deepEqual(findCities('zzz'), []);
+  for (const n of Object.keys(BARE)) assert.ok(CITIES[n], n);
+});
 test('every race has a tip and every gear slot is usable', () => {
   assert.deepEqual(RACES.filter((r) => !TIPS[r.id]).map((r) => r.id), []);
   assert.equal(Object.keys(TIPS).length, RACES.length);
@@ -304,7 +348,7 @@ test('reminders skip what is done, weeks off and goals already hit', () => {
 test('workouts: kinds, distances, pace and words', () => {
   const kinds = Object.fromEntries(Object.keys(GUIDES).map((t) => [t, kindOf(t)]));
   const of = (k: string) => Object.keys(kinds).filter((t) => kinds[t] === k).sort();
-  assert.deepEqual(of('ride'), ['Bike intervals', 'Long ride']); assert.deepEqual(of('swim'), ['Swim', 'Swim and strength']); assert.deepEqual(of('race'), ['Race day']);
+  assert.deepEqual(of('ride'), ['Bike intervals', 'Long ride', 'Ride then run']); assert.deepEqual(of('swim'), ['Swim', 'Swim and strength']); assert.deepEqual(of('race'), ['Race day']);
   assert.deepEqual(of('gym'), ['Carry circuit', 'Grip and pull', 'Stations', 'Strength']);
   for (const [t, kind, units] of [['26.2', 'run', 'mi'], ['5', 'run', 'mi'], ['42.2', 'run', 'km'], ['112', 'ride', 'mi'], ['1200', 'swim', 'mi'], ['1500', 'swim', 'km'], ['0.25', 'run', 'mi']] as const)
     assert.equal(typed(readDistance(t, kind, units), kind, units), t, `${t} comes back as typed`);

@@ -3,12 +3,14 @@ import { useEffect } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { addMedal, MedalRow } from '@/components/medals';
-import { Close, GearSummary } from '@/components/race-bits';
+import { MoveList } from '@/components/moves';
+import { Close, GearSummary, RaceFacts } from '@/components/race-bits';
 import { openRaceWeek } from '@/components/race-week';
 import { useSafety } from '@/components/safety';
 import { Avatar, Button, Field, FIXED, Row, s, Screen, success, T, tap, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { dateRange, daysTo, isPast, toGo } from '@/lib/dates';
+import { STATIONS } from '@/lib/moves';
 import { committed, crewOf, findRace, headcount, inRaceWeek, ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES, TYPES, type Stage } from '@/lib/types';
@@ -110,6 +112,8 @@ export default function RaceSheet() {
         ))}
         {more > 0 && <T kind="small" style={{ paddingTop: 8 }}>{mine ? `And ${more} more.` : shown.length ? `And ${more} more. Join the race to meet the crew.` : 'Join the race to meet the crew.'}</T>}
       </View>
+      <RaceFacts race={race} />
+      {race.type === 'hyrox' && <MoveList title="The 8 stations" note="You run 1 km before each one. Tap a station to see how it works." moves={STATIONS.map(([amount, name]) => ({ name, amount }))} />}
       <GearSummary race={race} />
       <T kind="small">
         {race.mine ? 'You added this race.' : race.id.startsWith('added-') ? 'Someone on Race Crew added this race. Check it’s real before you book.' : 'Date from public listings. Confirm it before you book.'} The {TYPES[race.type].name} plan runs {TYPES[race.type].weeks} weeks.

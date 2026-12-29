@@ -1,11 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
+import { MoveList } from '@/components/moves';
 import { Close } from '@/components/race-bits';
 import { HowItWent, openWorkout, useToggle } from '@/components/training';
 import { Avatar, Button, Row, s, Screen, T } from '@/components/ui';
 import { format, isPast, monday, parse } from '@/lib/dates';
 import { GUIDES } from '@/lib/guide';
+import { movesIn } from '@/lib/moves';
 import { planWeek, sessionDate } from '@/lib/plan';
 import { alsoDid, doneThisWeek, findRace } from '@/lib/select';
 import { useStore } from '@/lib/store';
@@ -17,7 +19,7 @@ export default function SessionScreen() {
   const { state } = useStore();
   const race = findRace(state, id);
   const toggle = useToggle(race);
-  const level = (Number(l) ? 1 : 0) as Level, i = Number(n);
+  const level = Math.min(2, Number(l) || 0) as Level, i = Number(n);
   const session = race && planWeek(race, level, parse(week)).sessions[i];
   if (!race || !session) return <Screen sheet><View style={s.between}><T kind="title">Session</T><Close /></View><T>This session is no longer in the plan.</T></Screen>;
   const guide = GUIDES[session.title];
@@ -61,6 +63,7 @@ export default function SessionScreen() {
           </View>
         </>
       )}
+      <MoveList title="The moves" moves={movesIn(race.type, session.title).map((name) => ({ name }))} />
       {!!others.length && (
         <View>
           <T kind="sub">Did this one this week</T>

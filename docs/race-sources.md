@@ -6,24 +6,43 @@ To change a race, edit `src/lib/races.ts`, run `npm run seed`, then run the race
 
 | Races | Sources |
 | --- | --- |
-| HYROX | [Hybrid Fitness Media, worldwide](https://hybridfitnessmedia.com/2026/12/17/hyrox-2027-schedule/), [North America](https://hybridfitnessmedia.com/2026/07/14/hyrox-north-america-2027-schedule-so-far/), [Roxwall](https://roxwall.fr/en/blog/calendrier-hyrox-2026-2027-dates), [endurance.biz](https://endurance.biz/2026/industry-news/targeting-2-million-athletes-hyrox-expands-global-calendar-for-2026-27-season/) |
-| IRONMAN and 70.3 | [Slowtwitch](https://www.slowtwitch.com/triathlon/ironman-releases-full-2027-american-and-canadian-race-schedule/), [Triathlon Atlas](https://triathlonatlas.com/en/ironman-70-3-schedule), [TriRating, Kona](https://www.trirating.com/kona-2027/), [KRTV, Montana](https://www.krtv.com/news/great-falls-selected-to-host-montanas-first-full-distance-ironman-race), [Lake George Examiner](https://www.lakegeorgeexaminer.com/ironman-triathlon-coming-to-lake-george/) |
+| HYROX | [Hybrid Fitness Media, worldwide](https://hybridfitnessmedia.com/2026/12/17/hyrox-2027-schedule/), [North America](https://hybridfitnessmedia.com/2026/07/14/hyrox-north-america-2027-schedule-so-far/), [Roxwall](https://roxwall.fr/en/blog/calendrier-hyrox-2026-2027-dates), [endurance.biz](https://endurance.biz/2026/industry-news/targeting-2-million-athletes-hyrox-expands-global-calendar-for-2026-27-season/), [Rox Connect](https://roxconnect.com/races/), [HYROX Races](https://hyroxraces.com/races/world-schedule/), [Spized](https://www.spized.com/en/magazin/sport-hyrox-calendar-2027) |
+| IRONMAN and 70.3 | [Slowtwitch](https://www.slowtwitch.com/triathlon/ironman-releases-full-2027-american-and-canadian-race-schedule/), [Triathlon Atlas](https://triathlonatlas.com/en/ironman-70-3-schedule), [TriRating, Kona](https://www.trirating.com/kona-2027/), [KRTV, Montana](https://www.krtv.com/news/great-falls-selected-to-host-montanas-first-full-distance-ironman-race), [Lake George Examiner](https://www.lakegeorgeexaminer.com/ironman-triathlon-coming-to-lake-george/). Outside North America: [Triathlon Atlas](https://triathlonatlas.com/en/ironman-schedule), [Triatlon Noticias](https://en.triatlonnoticias.com/calendario/calendario-ironman-europa-larga-distancia-2027/), [TriMetric](https://mytrimetric.com/en/triathlons/series-ironman/), [Smagpie](https://smagpie.com/key-events/ironman-triathlon-calendar), [Route Printer](https://www.routeprinter.com/races/ironman-70-3) |
+| Tough Mudder | [Tough Mudder events](https://toughmudder.com/events/), venues checked with [Groupon](https://www.groupon.com/deals/gl-tough-mudder-2027) |
 | Spartan | [Spartan 2027 schedule](https://www.spartan.com/en/blog/2027-spartan-race-schedule), [Find a race](https://www.spartan.com/en/race/find-race) |
-| Marathons | [Rundida US](https://rundida.com/marathon/usa/), [Rundida world](https://rundida.com/marathon/2027/), [Runningix Europe](https://runningix.com/en/european-marathons-2027/), [Marathon Scout](https://marathonscout.com/collections/2027-race-dates-announced), [Marathon Journal](https://marathonjournal.com/2027-global-running-calendar/), [Runner's Math](https://runnersmath.com/marathons-2027), [Sunrise Run Co](https://sunriserunco.com/the-best-spring-marathons-in-the-united-states/) |
-| Half marathons | [Rock 'n' Roll events](https://www.runrocknroll.com/events), [Indy Mini](https://indymini.com/5k/), [Sapphire Running Zone](https://www.sapphirerunningzone.com/post/top-20-us-half-marathons-2027), [RunGuides](https://www.runguides.com/north-america/runs/half-marathon/all), [Racecast](https://racecast.io/spring-half-marathons) |
-| Ultras | [The Mile After](https://themileafter.com/ultramarathon-schedule), [Ultra Race Calendar](https://ultraracecalendar.com/calendar/2027/100mi/united-states/), [Summit Line](https://runsummitline.com/guides/ultramarathon-calendar-2027), [Aravaipa](https://www.aravaiparunning.com/cocodona/), [Comrades](https://comrades.com/race-information) |
+| Marathons | [Rundida US](https://rundida.com/marathon/usa/), [Rundida world](https://rundida.com/marathon/2027/), [Runningix Europe](https://runningix.com/en/european-marathons-2027/), [Marathon Scout](https://marathonscout.com/collections/2027-race-dates-announced), [Marathon Journal](https://marathonjournal.com/2027-global-running-calendar/), [Runner's Math](https://runnersmath.com/marathons-2027), [Sunrise Run Co](https://sunriserunco.com/the-best-spring-marathons-in-the-united-states/), [Racecast](https://racecast.io/spring-marathons), [iRun Canada](https://irun.ca/racing-news/2027-canadian-races/), [Finishers](https://www.finishers.com/en/activities/road-running/marathon/marathons-in-the-united-states), [Find My Marathon](https://findmymarathon.com/calendar-international-marathons.php), [Marathon Routes](https://marathonroutes.com/map/) |
+| Half marathons | [Rock 'n' Roll events](https://www.runrocknroll.com/events), [Indy Mini](https://indymini.com/5k/), [Sapphire Running Zone](https://www.sapphirerunningzone.com/post/top-20-us-half-marathons-2027), [RunGuides](https://www.runguides.com/north-america/runs/half-marathon/all), [Racecast](https://racecast.io/spring-half-marathons), [SuperHalfs](https://www.superhalfs.com/en/), [Monterey Bay](https://www.montereybayhalfmarathon.org/), [runDisney guide](https://www.wdw-magazine.com/rundisney/), [Find My Next Race](https://findmynextrace.com/en/guides/best-half-marathons-in-the-world/) |
+| Ultras | [The Mile After](https://themileafter.com/ultramarathon-schedule), [Ultra Race Calendar](https://ultraracecalendar.com/calendar/2027/100mi/united-states/), [Summit Line](https://runsummitline.com/guides/ultramarathon-calendar-2027), [Aravaipa](https://www.aravaiparunning.com/cocodona/), [Comrades](https://comrades.com/race-information), [Destination Trail](https://www.destinationtrailrun.com/race-calendar), [Tarawera](https://tarawera.utmb.world/runners/entry-info), [Marathon Scout](https://marathonscout.com/collections/us-ultramarathons) |
 
 The date came from the organiser's own page or announcement for: the marathons in Houston, Miami, Mesa, Little Rock, Virginia Beach (Shamrock),
 Vienna, Cincinnati (Flying Pig), Copenhagen, Stockholm, San Francisco, Dayton (Air Force), Long Beach, Detroit, Minneapolis (Twin Cities), Toronto,
 Dublin, Amsterdam and Honolulu, the Walt Disney World weekend, Indy Mini, the Rock 'n' Roll races, Cocodona, Canyons, Vermont 100, Run Rabbit Run,
-UTMB, Comrades and the Spartan races. A race with no `site` in `races.ts` is one whose web address could not be confirmed.
+UTMB, Comrades, Tarawera, Lavaredo, Tahoe 200, Bigfoot 200, Moab 240, the Monterey Bay, Copenhagen, Prague, Cardiff, Lisbon and Valencia halves, and the Spartan and Tough Mudder races. A race with no `site` in `races.ts` is one whose web address could not be confirmed.
 
 ## Check these first
 
 - **Sources disagree:** HYROX Cancun (starts Feb 17 or 19), Paris Marathon (Apr 4, older pages say Apr 11), 70.3 Mont-Tremblant (Jun 20 or 21),
-  70.3 Rockford (missing from one schedule), Brooklyn Half (May 22, not on the organiser's page), Spartan Jacksonville (Feb 27 to 28, an older page says May 16).
-- **Only one source:** HYROX Vienna, Cologne and London, California International Marathon, Bandera 100K.
-- **Expected, not confirmed:** Wasatch Front 100.
+  70.3 Rockford (missing from one schedule), Brooklyn Half (May 22, not on the organiser's page), Spartan Jacksonville (Feb 27 to 28, an older page says May 16),
+  Ottawa and Calgary marathons (May 29 or 30), Blue Nose (May 23, one page says May 16), St. George (Oct 2 or 3), Oklahoma City (Apr 25 or 26), Badwater 135 (Jul 19 or 23),
+  Transgrancanaria (race week Feb 22 to 28), HYROX Auckland, Bangkok and Taipei (a day or two apart), Tough Mudder Philly (Macungie, an older page says Coatesville).
+- **Only one source:** HYROX Vienna, Cologne and London, California International Marathon, Bandera 100K, HYROX Singapore, Cardiff, Berlin and Incheon, Mexico City and Fort Worth marathons,
+  Napa to Sonoma Half, DC Half, IRONMAN Leeds and Cozumel, 70.3 Bolton, Weymouth and Cozumel.
+- **Expected, not confirmed:** Wasatch Front 100, Melbourne Marathon, IRONMAN Wales.
 - **Place not confirmed:** Spartan SoCal, Arizona, Houston, Palm Beach, Charlotte, San Diego, New Jersey, Seattle (May), Montana, Cincinnati,
-  New England, Poconos, Michigan, Nashville and Virginia. The pin is in the right region, not at the venue.
-- **No 2027 date found yet:** HYROX New York, 70.3 Michigan, Dallas, Vermont City, Vancouver, Ottawa and Valencia marathons, JFK 50, Rocky Raccoon 100.
+  New England, Poconos, Michigan, Nashville and Virginia, and Tough Mudder Nashville. The pin is in the right region, not at the venue.
+- **No firm 2027 date yet:** HYROX New York, 70.3 Michigan, Dallas, Milwaukee, Tucson, Rocket City, Valencia, Lisbon and Milan marathons,
+  Philadelphia and Detroit halves, IRONMAN South Africa, Western Australia and Brazil, JFK 50, Rocky Raccoon 100, Mt. Fuji.
+
+## Race facts
+
+- **Weather** in `src/lib/conditions.ts` is the usual low, high and chance of a wet day on the race date. US races use
+  [NOAA daily normals](https://registry.opendata.aws/noaa-climate-normals/) for 1991 to 2020. Other races average the last 20 years of
+  [NOAA GHCN daily records](https://registry.opendata.aws/noaa-ghcn/), seven days either side. The station is the nearest good one, and temperatures are
+  corrected for height. **Altitude** comes from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) at the pin, so a race that climbs goes higher.
+  Rebuild with `python3 scripts/build-conditions.py FOLDER_FOR_DOWNLOADS` after changing dates or places.
+- **No weather shown** for races where the pin only marks a state, or with no good station nearby (Rio, Cozumel, Taupō, Tarawera, Comrades, Bigfoot).
+- **Course** (flat, rolling, hilly, downhill) in `src/lib/facts.ts` is general knowledge, not measured. Check it with people who have run each race.
+
+## Home cities
+
+`src/lib/cities.ts` comes from [Natural Earth](https://www.naturalearthdata.com/) (public domain), plus a few towns added by hand in `scripts/build-cities.py`.

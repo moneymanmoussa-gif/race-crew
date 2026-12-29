@@ -1,7 +1,7 @@
 export type RaceType = 'hyrox' | 'marathon' | 'half' | 'full' | 'mid' | 'obstacle' | 'ultra';
 /** 0 interested, 1 committed, 2 registered, 3 finished */
 export type Stage = 0 | 1 | 2 | 3;
-export type Level = 0 | 1;
+export type Level = 0 | 1 | 2;
 
 export type Race = {
   id: string;
@@ -241,7 +241,7 @@ export const EMPTY: State = {
   units: 'mi',
 };
 
-export const LEVELS = ['Beginner', 'Intermediate'] as const;
+export const LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;
 export const STAGES = ['Interested', 'Committed', 'Registered', 'Finished'] as const;
 
 export type Filter = 'all' | 'friends' | 'hyrox' | 'marathon' | 'half' | 'tri' | 'obstacle' | 'ultra';
