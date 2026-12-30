@@ -107,14 +107,14 @@ export function MedalWall({ ref, name, face, medals, times, code, paint = 'white
 }
 
 /** One medal in one picture, with its time in steel. `big` is the time, or a word when there is none to show. */
-export function MedalPicture({ ref, medal, big, lines, name, code, paint, plain, width }: {
-  ref?: Ref<ComponentRef<typeof View>>; medal: Hung; big: string; lines: string[]; name: string; code: string; paint: Paint; plain?: boolean; width: number;
+export function MedalPicture({ ref, medal, coming, big, lines, name, code, paint, plain, width }: {
+  ref?: Ref<ComponentRef<typeof View>>; medal: Hung; /** Still to be earned */ coming?: boolean; big: string; lines: string[]; name: string; code: string; paint: Paint; plain?: boolean; width: number;
 }) {
   const clip = useClip(), k = width / WALL.w, u = (n: number) => n * k, { wall, steel, soft, dark } = PAINTS[paint];
   const list = useMemo(() => [{ medal, spot: { x: WALL.w / 2, y: 0, long: 76, size: 206, tilt: -1.4, seen: [4, 62] as [number, number] } }], [medal]);
   const letters = useMemo(() => { const text = spell('plain', big); return line('plain', text, sizeFor('plain', text, 300, 54, 1), WALL.w / 2, 372, { gap: 1 }); }, [big]);
   return (
-    <View ref={ref} collapsable={false} accessible accessibilityRole="image" accessibilityLabel={[`${RANKS[medal.rank]} medal`, medal.name, big, ...lines].join(', ')} style={{ width, height: u(SINGLE), backgroundColor: wall, overflow: 'hidden' }}>
+    <View ref={ref} collapsable={false} accessible accessibilityRole="image" accessibilityLabel={[!coming && `${RANKS[medal.rank]} medal`, medal.name, big, ...lines].filter(Boolean).join(', ')} style={{ width, height: u(SINGLE), backgroundColor: wall, overflow: 'hidden' }}>
       <Svg width={width} height={u(SINGLE)} viewBox={`0 0 ${WALL.w} ${SINGLE}`} style={StyleSheet.absoluteFill}>
         <Defs><Cuts clip={clip} /></Defs>
         <Hanging list={list} clip={clip} dark={dark} plain={plain} />
@@ -137,10 +137,13 @@ export function WeekPicture({ ref, title, days, totals, lines, race, name, code,
   ref?: Ref<ComponentRef<typeof View>>; title: string; days: Kind[][]; /** Distances and time */ totals: string[]; lines: string[]; race?: Won; name: string; code: string; paint: Paint; width: number;
 }) {
   const k = width / WALL.w, u = (n: number) => n * k, { wall, steel, soft, dark } = PAINTS[paint];
-  const count = days.flat().length, most = Math.max(...days.map((d) => d.length)), size = most > 3 ? 26 : most > 2 ? 34 : 40, bar = 128, apart = 320 / 7;
+  const count = days.flat().length, bar = 128, apart = 320 / 7;
+  // Five tags on one day is plenty, and all of them stay above the text. The steel number counts every workout.
+  const hung = days.map((d) => d.slice(0, 5)), most = Math.max(1, ...hung.map((d) => d.length)), room = SINGLE - 44 - totals.length * 25 - lines.length * 21 - bar - 56;
+  const size = Math.max(16, Math.min(40, room / most - 6));
   const letters = useMemo(() => { const text = `${count} ${count === 1 ? 'WORKOUT' : 'WORKOUTS'}`; return line('plain', text, sizeFor('plain', text, 316, 60), 20, 123, { anchor: 0 }); }, [count]);
-  const spots = days.flatMap((list, d) => list.map((kind, i) => ({ kind, key: `${d} ${i}`, x: 20 + (d + 0.5) * apart, y: bar + 22 + size / 2 + i * (size + 6) })));
-  const foot = days.map((list) => bar + (list.length ? 30 + list.length * (size + 6) : 24));
+  const spots = hung.flatMap((list, d) => list.map((kind, i) => ({ kind, key: `${d} ${i}`, x: 20 + (d + 0.5) * apart, y: bar + 22 + size / 2 + i * (size + 6) })));
+  const foot = hung.map((list) => bar + (list.length ? 30 + list.length * (size + 6) : 24));
   return (
     <View ref={ref} collapsable={false} accessible accessibilityRole="image" accessibilityLabel={`${title}. ${count} ${count === 1 ? 'workout' : 'workouts'}. ${[...totals, ...lines].join('. ')}`} style={{ width, height: u(SINGLE), backgroundColor: wall, overflow: 'hidden' }}>
       <Svg width={width} height={u(SINGLE)} viewBox={`0 0 ${WALL.w} ${SINGLE}`} style={StyleSheet.absoluteFill}>
@@ -186,7 +189,7 @@ const COATS = Object.keys(PAINTS) as Paint[];
 export function WallColors({ value, onChange }: { value: Paint; onChange: (paint: Paint) => void }) {
   const c = useColors();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel="Wall color" style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }}>
+    <View accessibilityRole="radiogroup" accessibilityLabel="Wall color" style={{ flexDirection: 'row', justifyContent: 'space-between', width: '100%', maxWidth: 326, alignSelf: 'center' }}>
       {COATS.map((k) => (
         <Pressable
           key={k} accessibilityRole="radio" accessibilityLabel={PAINTS[k].name} accessibilityState={{ checked: k === value }} aria-checked={k === value} hitSlop={4} onPress={() => { tap(); onChange(k); }}

@@ -72,7 +72,7 @@ export default function Welcome() {
         <View style={w.grid}>
           {DREAMS.map(([key, label]) => (
             <Pressable key={key} accessibilityRole="button" onPress={() => { tap(); setDream(key); setStep('race'); }} style={({ pressed }) => [w.dream, { borderColor: c.edge, backgroundColor: c.bg }, pressed && { opacity: 0.6 }]}>
-              <RaceMedal type={key === 'tri' ? 'mid' : key as RaceType} name={DREAMT[key] ?? ''} date="2027" rank={3} size={82} strap={0.1} label="" />
+              <RaceMedal type={key === 'tri' ? 'mid' : key as RaceType} name={DREAMT[key] ?? ''} date="2027" rank={3} size={79} strap={0.1} label="" />
               <T kind="sub">{label}</T>
             </Pressable>
           ))}

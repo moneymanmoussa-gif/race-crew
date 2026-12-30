@@ -47,7 +47,7 @@ export default function ShareScreen() {
       </View>
       {race && <Chips items={LOOKS} value={look} onChange={setLook} />}
       <View style={{ alignSelf: 'center', borderRadius: 18, overflow: 'hidden' }}>
-        {won ? <MedalPicture {...picture} medal={won} big={words.big} lines={words.lines} />
+        {won ? <MedalPicture {...picture} medal={won} coming={!medal} big={words.big} lines={words.lines} />
           : race ? <Picture ref={view} words={words} code={code} width={wide} face={look === 'map' ? { map: race } : { name: state.name || 'You' }} />
           : <WeekPicture {...picture} title={words.strip} days={weekDays(state)} totals={sums ? sums.split(' · ') : []} lines={words.lines.slice(1).filter((x) => x !== sums)} race={main && wonAt(main)} />}
       </View>

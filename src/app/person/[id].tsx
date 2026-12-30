@@ -28,7 +28,7 @@ export default function PersonSheet() {
     refresh();
     return () => setFocus({});
   }, [id, setFocus, refresh]);
-  if (!person) return <Screen sheet><T>We could not find that person.</T></Screen>;
+  if (!person) return <Screen sheet><View style={s.between}><T kind="title">Profile</T><Close /></View><T>We could not find that person.</T></Screen>;
 
   const races = person.races
     .flatMap((x) => { const race = findRace(state, x.race); return race ? [{ race, stage: x.stage }] : []; })

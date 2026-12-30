@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
   type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
@@ -101,12 +101,14 @@ export function Chips<K extends string>({ items, value, onChange, raised }: {
   items: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; raised?: boolean;
 }) {
   const bar = useRef<ComponentRef<typeof ScrollView>>(null), at = useRef<Record<string, number>>({});
+  // The picked one stays in view, with the one before it still showing. It may have been picked on another screen.
+  const show = useCallback((animated: boolean) => bar.current?.scrollTo({ x: Math.max(0, (at.current[value] ?? 0) - 72), animated }), [value]);
+  useEffect(() => { show(true); }, [show]);
   return (
-    <ScrollView ref={bar} horizontal showsHorizontalScrollIndicator={false} style={s.chipBar} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
+    <ScrollView ref={bar} onLayout={() => show(false)} horizontal showsHorizontalScrollIndicator={false} style={s.chipBar} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
       {items.map(([k, label]) => (
-        <View key={k} onLayout={(e) => { at.current[k] = e.nativeEvent.layout.x; }}>
-          {/* The one you picked slides into view, with the one before it still showing. */}
-          <Chip label={label} on={k === value} raised={raised} onPress={() => { onChange(k); bar.current?.scrollTo({ x: Math.max(0, (at.current[k] ?? 0) - 72) }); }} />
+        <View key={k} onLayout={(e) => { at.current[k] = e.nativeEvent.layout.x; if (k === value) show(false); }}>
+          <Chip label={label} on={k === value} raised={raised} onPress={() => onChange(k)} />
         </View>
       ))}
     </ScrollView>

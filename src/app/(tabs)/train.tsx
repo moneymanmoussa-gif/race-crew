@@ -1,7 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openPerson, WeekRow } from '@/components/friend-bits';
 import { GoalTimeRow, usePace } from '@/components/goal-bits';
@@ -10,7 +9,7 @@ import { openAthletes } from '@/components/compare-bits';
 import { openPlans, ReadyCard } from '@/components/plan-bits';
 import { openPlus, useLocked } from '@/components/plus-bits';
 import { TodaysMeets } from '@/components/meet-bits';
-import { RaceMedal, wonAt } from '@/components/race-medal';
+import { TopMedal } from '@/components/race-medal';
 import { MyRaceCards } from '@/components/race-week';
 import { DoneRow, GoalPicker, NudgeButton, NudgeCard, openExtra, openProgress, openSeason, openSession, openShare, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
 import { Button, Chips, FIXED, Row, s, Screen, success, T, useColors } from '@/components/ui';
@@ -44,7 +43,7 @@ export default function TrainScreen() {
   // Show what friends have checked off since the last look.
   useFocusEffect(useCallback(() => { if (LIVE) refresh(); }, [refresh]));
   const { race: asked } = useLocalSearchParams<{ race?: string }>();
-  const c = useColors(), inset = useSafeAreaInsets();
+  const c = useColors();
   const [pick, setPick] = useState('');
   useEffect(() => {
     if (!asked) return;
@@ -103,8 +102,7 @@ export default function TrainScreen() {
               <T color={FIXED.white}>{week.note}</T>
               {!!weekTotal(week, state.units) && <T color={FIXED.onBlue}>{weekTotal(week, state.units)}</T>}
             </View>
-            {/* What it’s all for, hanging from the top of the page. */}
-            <RaceMedal {...wonAt(race)} rank={1} size={104} strap={(inset.top + 30) / 104} label="The medal we drew for this race" style={{ marginTop: -(inset.top + 16) }} />
+            <TopMedal race={race} />
           </View>
           <View style={{ flexDirection: 'row', gap: 3 }} accessible accessibilityLabel={week.waiting ? 'Plan not started' : `Week ${week.number} of ${week.length}`}>
             {Array.from({ length: week.length }, (_, i) => (

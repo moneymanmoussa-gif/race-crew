@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { merge, MEDAL_SIDE, readKept, SIDE, square, type Kept } from '../src/lib/face-data';
-import { dropPhotos, keepPhoto, photosOf } from '../src/lib/photo-store';
+import { canGo, dropPhotos, keepPhoto, photosOf } from '../src/lib/photo-store';
 import { demoState } from '../src/lib/sample';
 import { SAMPLE_FACES } from '../src/lib/sample-faces.web';
 import { SAMPLE_FACES as ON_IPHONE } from '../src/lib/sample-faces';
@@ -99,6 +99,11 @@ test('photos of medals stay with the account they belong to, and go with it', as
   assert.deepEqual(await photosOf('ana'), {});
   assert.deepEqual(await photosOf('anabel'), { m1: '/9j/hers' });
   assert.ok(kept.has('race-crew/faces/ana'), 'nothing else is touched');
+});
+
+test('clearing the phone after a crash never touches photos of medals', () => {
+  for (const k of ['race-crew/v7/live/ana', 'race-crew/faces/ana', 'race-crew/reminders']) assert.ok(canGo(k), k);
+  for (const k of ['race-crew/medal-photos/ana/m1', 'supabase.auth.token', 'someone-else']) assert.ok(!canGo(k), k);
 });
 
 test('a damaged photo is left out, and a full phone says so', async () => {

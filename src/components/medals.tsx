@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { format, isPast, parse } from '@/lib/dates';
 import { best, canCheck, clock, profileRank, RANKS, STANDARDS, typeRank } from '@/lib/medals';
@@ -91,22 +91,26 @@ export function MedalRow({ medal, all, first, onPress }: { medal: MedalType; all
   const isBest = all.filter((x) => x.type === medal.type && x.secs).length > 1 && best(medal.type, all)?.id === medal.id;
   // Courses without time ranks take the metal of that whole kind.
   const rank = STANDARDS[medal.type] ? medal.rank : typeRank(medal.type, all);
+  const time = clock(medal.secs) || 'No time';
+  // With large text the time goes under the name, so the name keeps its room.
+  const large = useWindowDimensions().fontScale > 1.25;
   return (
     <Row
       first={first} title={medal.name} left={<RaceMedal {...medal} city={findRace(state, medal.race ?? '')?.city} rank={rank} size={54} strap={0.14} label="" />} onPress={onPress}
       sub={[
+        large && `${time}${isBest ? ', personal best' : ''}`,
         [format(parse(medal.date), { month: 'short', day: 'numeric', year: 'numeric' }), RANKS[rank], medal.shown ? '' : 'only you see this'].filter(Boolean).join(' · '),
         checkLine(medal),
       ].filter(Boolean).join('\n')}
-      right={
+      right={large ? medal.verified && <Seal /> : (
         <View style={{ alignItems: 'flex-end' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             {medal.verified && <Seal />}
-            <T kind="sub">{clock(medal.secs) || 'No time'}</T>
+            <T kind="sub">{time}</T>
           </View>
           {isBest && <T kind="small" color={c.red} style={{ fontWeight: '600' }}>Personal best</T>}
         </View>
-      }
+      )}
     />
   );
 }
