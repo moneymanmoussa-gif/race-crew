@@ -9,7 +9,7 @@ import { totalsLine } from './workout';
 /** What goes on a picture, and the message that travels with it. Friends' names never do. */
 export type Words = { strip: string; big: string; lines: string[]; message: string; rank: Rank };
 
-const withCode = (message: string, code: string) => (code ? `${message} My Race Crew friend code is ${code}.` : message);
+export const withCode = (message: string, code: string) => (code ? `${message} My Race Crew friend code is ${code}.` : message);
 
 export function raceWords(s: State, race: Race, code = '', now?: Date): Words {
   const paid = (s.mine[race.id]?.stage ?? 0) > 1, past = isPast(race, now);

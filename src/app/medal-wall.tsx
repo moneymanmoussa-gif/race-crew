@@ -1,0 +1,57 @@
+import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+import { Modal, Pressable, useWindowDimensions, View } from 'react-native';
+
+import { MedalWall } from '@/components/medal-wall';
+import { addMedal } from '@/components/medals';
+import { useSend } from '@/components/pictures';
+import { Close } from '@/components/race-bits';
+import { Button, Check, FIXED, Row, s, Screen, T } from '@/components/ui';
+import { useStore } from '@/lib/store';
+import { EXAMPLE, hung, WALL, wallMessage } from '@/lib/wall';
+
+/** Every medal in one picture, to send, or to fill the screen with for a screenshot. */
+export default function MedalWallScreen() {
+  const { state } = useStore();
+  const { width, height } = useWindowDimensions();
+  const { view, busy, send } = useSend();
+  const [times, setTimes] = useState(true);
+  const [withCode, setWithCode] = useState(false);
+  const [full, setFull] = useState(false);
+
+  const mine = hung(state), example = !mine.length, off = state.medals.length - mine.length;
+  const code = withCode && !example ? state.code : '';
+  const wall = { name: example ? 'Your name' : state.name || 'My medals', medals: example ? EXAMPLE : mine, times, code, example };
+  const timed = mine.some((m) => m.secs);
+  return (
+    <Screen sheet>
+      <View style={s.between}>
+        <T kind="title" style={s.flex}>Your medal wall</T>
+        <Close />
+      </View>
+      {example && <T>Every race you finish hangs here, in one picture you can post. This one is an example.</T>}
+      <View style={{ alignSelf: 'center', borderRadius: 18, overflow: 'hidden' }}>
+        <MedalWall ref={view} {...wall} width={Math.min(width - 32, 400)} />
+      </View>
+      {example ? <Button title="Add a race you’ve done" onPress={() => addMedal()} /> : (
+        <>
+          <Button title="Share" disabled={busy} onPress={() => { send(wallMessage(mine, code)); }} />
+          <Button quiet title="Fill the screen for a screenshot" onPress={() => setFull(true)} />
+          <View>
+            {timed && <Row first title="Show my times" left={<Check on={times} />} checked={times} onPress={() => setTimes(!times)} />}
+            {!!state.code && <Row first={!timed} title="Add my friend code" sub="So friends can add you. Leave it off for public posts." left={<Check on={withCode} />} checked={withCode} onPress={() => setWithCode(!withCode)} />}
+          </View>
+          <Button quiet title="Add another race you’ve done" onPress={() => addMedal()} />
+        </>
+      )}
+      {off > 0 && <T kind="small">{off === 1 ? '1 medal is' : `${off} medals are`} not on the wall, because you hide {off === 1 ? 'it or its' : 'them or their'} race is private.</T>}
+
+      <Modal visible={full} animationType="fade" onRequestClose={() => setFull(false)}>
+        <StatusBar hidden />
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => setFull(false)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: FIXED.ink }}>
+          <MedalWall {...wall} width={Math.min(width, (height * WALL.w) / WALL.h)} />
+        </Pressable>
+      </Modal>
+    </Screen>
+  );
+}

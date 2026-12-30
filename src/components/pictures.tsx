@@ -1,8 +1,10 @@
-import { useMemo, type ComponentRef, type Ref } from 'react';
+import { useMemo, useRef, useState, type ComponentRef, type Ref } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 
+import { tell } from '@/lib/ask';
 import { homeOf } from '@/lib/map-model';
+import { sendPicture } from '@/lib/picture';
 import { me } from '@/lib/select';
 import { drawing, type Words } from '@/lib/share';
 import { useStore } from '@/lib/store';
@@ -12,6 +14,23 @@ import { PinView } from './pin';
 import { CONDENSED, FIXED, Icon, METALS, s } from './ui';
 
 // These are pictures, so nothing in them changes with dark mode or the phone's text size.
+
+/** Send whatever `view` holds as a picture. */
+export function useSend() {
+  const view = useRef<ComponentRef<typeof View>>(null);
+  const [busy, setBusy] = useState(false);
+  const send = async (message: string) => {
+    setBusy(true);
+    try {
+      await sendPicture(view, message);
+    } catch (e) {
+      console.warn('Could not share', e);
+      tell('The picture did not work', 'Please try again. A screenshot works too.');
+    }
+    setBusy(false);
+  };
+  return { view, busy, send };
+}
 
 /** A red line from home to the race, on a map. My name marks home, and the city is not spelled out. */
 function MiniMap({ race, w, h }: { race: Race; w: number; h: number }) {

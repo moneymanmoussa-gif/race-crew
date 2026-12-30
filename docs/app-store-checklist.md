@@ -56,4 +56,5 @@
 - [ ] Use race brands such as HYROX and IRONMAN only to name the events. No logos, and no suggestion of a partnership
 - [ ] Test on real iPhones through TestFlight
 - [ ] On a real iPhone: share a race, medal and week picture, save one to Photos, and send one in Messages
+- [ ] On a real iPhone: share the medal wall to an Instagram story, then fill the screen with it and take a screenshot. The clock should be gone, and a tap should bring you back
 - [ ] App Store screenshots, description, age rating and privacy answers

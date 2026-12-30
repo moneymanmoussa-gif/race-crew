@@ -6,12 +6,13 @@ import { best, canCheck, clock, profileRank, RANKS, STANDARDS, typeRank } from '
 import { firstName, ME } from '@/lib/select';
 import { slotName } from '@/lib/social';
 import { useStore } from '@/lib/store';
+import { hung } from '@/lib/wall';
 import { TYPES, type Medal as MedalType, type Person, type RaceType, type Rank } from '@/lib/types';
 import { Button, CONDENSED, FIXED, Icon, METALS, Row, s, T, tap, useColors } from './ui';
 
 const KINDS = Object.keys(TYPES) as RaceType[];
 /** What is stamped on the medal. Kinds without one distance get their symbol. */
-const STAMP: Partial<Record<RaceType, string>> = { marathon: '26.2', half: '13.1' };
+export const STAMP: Partial<Record<RaceType, string>> = { marathon: '26.2', half: '13.1' };
 
 /** A medal on its ribbon. Rank 0 is the empty hook for one you have not earned yet. */
 export function Medal({ type, rank, size = 64 }: { type: RaceType; rank: Rank; size?: number }) {
@@ -69,10 +70,12 @@ export function Cabinet({ person }: { person: Person }) {
           );
         })}
       </View>
+      {own && hung(state).length > 0 && <Button title="Share my medals" onPress={() => router.push('/medal-wall')} />}
       <View style={s.pair}>
         {!!medals.length && <Button style={s.flex} quiet title={`Race log (${medals.length})`} onPress={() => openLog(person.id)} />}
         {own && <Button style={s.flex} quiet={!!medals.length} title={medals.length ? 'Add a race' : 'Add a race you’ve done'} onPress={() => addMedal()} />}
       </View>
+      {own && !medals.length && <Button quiet title="See an example" onPress={() => router.push('/medal-wall')} />}
     </View>
   );
 }
