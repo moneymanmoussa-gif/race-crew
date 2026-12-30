@@ -10,6 +10,7 @@ import { SpotMap } from '@/components/spot-map';
 import { Button, Chip, Chips, CityField, Field, s, Screen, success, T, useColors } from '@/components/ui';
 import { CITIES } from '@/lib/cities';
 import { iso, midnight, parse } from '@/lib/dates';
+import { DREAMS } from '@/lib/first-race';
 import { farAway, kmBetween } from '@/lib/near';
 import { guessType, similar, toDraft, toRace, whatsMissing, type Draft } from '@/lib/new-race';
 import { cityFor, cityKey, cityName } from '@/lib/places';
@@ -18,6 +19,8 @@ import { crewOf, findRace } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { TYPES, type RaceType } from '@/lib/types';
 
+/** A real event of each kind, so it is clear which one to pick */
+const LIKE = new Map(DREAMS.map(([type, , like]) => [type, like.name]));
 const KINDS = (Object.keys(TYPES) as RaceType[]).map((k) => [k, TYPES[k].name] as const);
 const WHO = [['invited', 'Only people I invite'], ['all', 'Everyone']] as const;
 const inFourMonths = () => { const d = midnight(); d.setMonth(d.getMonth() + 4); return iso(d); };
@@ -76,7 +79,12 @@ export default function AddRace() {
           {twins.map((race, i) => <RaceRow key={race.id} race={race} first={!i} />)}
         </View>
       )}
-      {!old && <Chips items={KINDS} value={d.type} onChange={(type) => { setChose(true); set({ type }); }} />}
+      {!old && (
+        <View style={{ gap: 6 }}>
+          <Chips items={KINDS} value={d.type} onChange={(type) => { setChose(true); set({ type }); }} />
+          <T kind="small">Like {LIKE.get(d.type)}</T>
+        </View>
+      )}
       <View style={{ gap: 10 }}>
         <DateField value={d.start} onChange={(start) => set({ start })} label={d.end ? 'First day' : 'Race date'} />
         {!!d.end && <DateField value={d.end} onChange={(end) => set({ end })} label="Last day" />}

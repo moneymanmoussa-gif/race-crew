@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { fitted, shift, zoom } from '../src/components/web-map';
+import { bibOf } from '../src/lib/bib';
 import { CITIES, CITY_NAMES } from '../src/lib/cities';
 import { iso } from '../src/lib/dates';
 import { cityBox, declutter, focusPoints, mercator, openGroup, pinsFor, project, USA, wide } from '../src/lib/map-model';
@@ -161,4 +162,21 @@ test('one city is offered while typing, and both when two have the name', () => 
 
 test('a long name is cut between words on the map', () => {
   for (const [name, short] of [['Mine Road Half Marathon', 'Mine Road Half'], ['Moab Half', 'Moab Half'], ['Backyard Canyon Half', 'Backyard Canyon'], ['Llanfairpwllgwyngyll Run', 'Llanfairpwllgwyn'], ['Exactly Sixteen! x', 'Exactly Sixteen!']]) assert.equal(shortName(name), short);
+});
+
+test('a bib carries the name of the event, and a brand only when it is part of that name', () => {
+  const says = (type: Race['type'], name: string) => { const b = bibOf({ type, name, label: shortName(name) }); return `${b.top} / ${b.title}`; };
+  const of = (id: string) => { const b = bibOf(RACES.find((r) => r.id === id)!); return `${b.top} / ${b.title}`; };
+  assert.deepEqual(['hx-chi', 'hx-wch', 'tr-lak', 'tr-oce', 'ma-bos'].map(of), ['HYROX / Chicago', 'HYROX / Worlds', 'IRONMAN / Lake Placid', 'IRONMAN 70.3 / Oceanside', 'Marathon / Boston']);
+  assert.equal(says('hyrox', 'HYROX New York City'), 'HYROX / New York City');
+  assert.equal(says('mid', 'Ironman 70.3 Michigan'), 'IRONMAN 70.3 / Michigan');
+  // Not the name of an event, or not that kind of race
+  assert.equal(says('hyrox', 'Gym HYROX sim'), 'Hybrid / Gym HYROX sim');
+  assert.equal(says('hyrox', 'HYROX'), 'Hybrid / HYROX');
+  assert.equal(says('full', 'Ironmanly Tri'), 'Full tri / Ironmanly Tri');
+  assert.equal(says('marathon', 'HYROX Marathon'), 'Marathon / HYROX Marathon');
+  for (const r of RACES) { const b = bibOf(r); assert.ok(b.title && b.title.length <= 17 && b.width >= 66 && b.width <= 170, `${r.name}: ${b.title}`); }
+  assert.ok(RACES.filter((r) => r.type === 'hyrox').every((r) => bibOf(r).top === 'HYROX'));
+  // Whichever word someone types, they find them.
+  assert.equal(guessType('hyrox dallas'), 'hyrox');
 });
