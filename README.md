@@ -33,6 +33,8 @@ Working on this with someone else? The rules both of you and your Claudes follow
 - What is on a medal: `src/lib/art`. `places.ts` says which drawing a place gets and `scenes.ts` holds the drawings, all our own. A race in a new city needs that city in `places.ts`, and a test says so
 - Photos of real medals: `src/lib/photo-store.ts`. They stay on the phone and are never sent to the server
 - Goal times and training paces: `src/lib/pace.ts`, with sources in `docs/pace-sources.md`
+- Follow along, the timer that walks through a session: `src/lib/follow.ts` reads the steps in `src/lib/sessions.ts`, so a new way of writing a step needs a look there, and a test says so
+- Warm-ups, stretches and hip and core work: `src/lib/routines.ts`, with sources in `docs/routine-sources.md`
 - Recovery time between races: `src/lib/season.ts`, with sources in `docs/season-sources.md`
 
 See `docs/app-store-checklist.md` for what is left before launch, `docs/legal-checklist.md` for what a lawyer should look at, and `docs/making-money.md` for the business side.

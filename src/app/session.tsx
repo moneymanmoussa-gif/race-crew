@@ -16,6 +16,9 @@ import { alsoDid, doneThisWeek, findRace } from '@/lib/select';
 import { inUnits, time } from '@/lib/sessions';
 import { useStore } from '@/lib/store';
 import type { Level } from '@/lib/types';
+import { kindOf } from '@/lib/workout';
+import { openFollow, openRoutine } from '@/components/training';
+import { follow } from '@/lib/follow';
 
 /** What a session is for and how to do it. */
 export default function SessionScreen() {
@@ -56,6 +59,12 @@ export default function SessionScreen() {
       {locked && !!mine?.stage && !!mine.aim && !!sessionPace(race, session.title, session.detail, mine.aim, state.medals, state.units) && <Button quiet title="See your pace for this with Plus" onPress={() => openPlus('pace')} />}
       {open && <Button quiet={on} title={on ? 'Done. Tap to undo' : 'I did it'} onPress={() => toggle(i)} />}
       {did && <HowItWent title={session.title} log={state.logs[`${race.id}|${week}|${i}`]} onPress={() => openWorkout(race.id, week, i)} />}
+      {open && !on && follow(session).length > 0 && (
+        <View style={{ gap: 6 }}>
+          <Button quiet title={session.title === 'Swim and strength' ? 'Follow along in the gym' : 'Follow along'} onPress={() => openFollow({ race: race.id, level: String(level), week, i: String(i) })} />
+          <T kind="small">Timers, sets and rests, one step at a time.</T>
+        </View>
+      )}
       {guide && (
         <>
           <View style={{ gap: 4 }}>
@@ -69,6 +78,12 @@ export default function SessionScreen() {
         </>
       )}
       <StepList race={race} session={session} />
+      {open && !on && kindOf(session.title) !== 'swim' && (
+        <View>
+          <Row first title="Warm up first" onPress={() => openRoutine(kindOf(session.title) === 'run' ? 'before-run' : 'before-gym')} />
+          <Row title="Stretch after" onPress={() => openRoutine('after')} />
+        </View>
+      )}
       <MoveList title="The moves" note="Tap one to see how to do it." moves={session.moves} />
       {guide && (
         <>
