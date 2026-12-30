@@ -1,3 +1,4 @@
+import { bibOf } from './bib';
 import { CITIES } from './cities';
 import { clubsByCity } from './club';
 import { CLUBS } from './clubs';
@@ -5,7 +6,7 @@ import { isPast } from './dates';
 import { kmBetween } from './near';
 import { around, cityName, raceCity } from './places';
 import { allRaces, findRace, firstName, headcount, mapPeople, matches, ME } from './select';
-import { TYPES, type Filter, type Person, type RaceType, type State } from './types';
+import { type Filter, type Person, type RaceType, type State } from './types';
 
 export type Focus = { race?: string; person?: string; city?: string };
 export type LatLon = { latitude: number; longitude: number };
@@ -20,6 +21,8 @@ export type Pin = {
   /** Pictures of the people it names, if they have one */
   faces?: string[];
   type?: RaceType;
+  /** The top line of a race bib */
+  top?: string;
   /** Where a tap goes */
   target: string;
   count: number;
@@ -64,11 +67,11 @@ export function pinsFor(s: State, filter: Filter, focus: Focus, faces: Record<st
     const on = races ? races.includes(r.id) : shows(r.id);
     if ((!focused && !on) || (isPast(r) && !mine)) continue;
     const count = headcount(s, r.id);
-    const chars = Math.max(r.label.length * 8.6, TYPES[r.type].short.length * 7 + 14);
+    const bib = bibOf(r);
     pins.push({
-      key: r.id, kind: 'race', at: at(r.lat, r.lon), title: r.label, type: r.type, target: r.id, count, mine,
+      key: r.id, kind: 'race', at: at(r.lat, r.lon), title: bib.title, top: bib.top, label: r.name, type: r.type, target: r.id, count, mine,
       faded: !on, priority: (focused && on ? 1000 : 0) + (mine ? 500 : 0) + Math.min(count, 20) * 10 - (on ? 0 : 900),
-      width: Math.max(66, chars + 18), height: 50,
+      width: bib.width, height: 50,
     });
   }
 
