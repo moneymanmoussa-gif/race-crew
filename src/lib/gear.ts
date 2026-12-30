@@ -310,7 +310,7 @@ export const TIPS: Record<string, string> = {
   'hx-mal': 'Already warm and sunny in April. Stay in the shade before your wave and drink early.',
   'hx-kra': 'The first one in this city, so give yourself time to find the hall. A light jacket is enough outside.',
   'hx-blr': 'You are about 3,000 feet up and it is warm. Start the first two runs easier than you want to.',
-  'hx-sha': 'Warm and humid by mid-May. Dry your hands before the sled pull and the farmers carry.',
+  'hx-sha': 'Late February is still cold outside. Keep a warm layer on until your wave, and take longer to warm up.',
   'hx-rim': 'It is part of a big fitness fair, so expect crowds. Get there early and find a quiet place to warm up.',
   'ma-sev': 'One of the flattest courses in Europe. Pick an even pace and stick to it.',
   'ma-osa': 'Cold at the start. Gloves, throwaway layers and a hat you can carry.',
