@@ -6,14 +6,18 @@ import { AppState } from 'react-native';
 import { revokeApple } from './apple';
 import { tell } from './ask';
 import { db, explain, LIVE, rpc } from './backend';
-import { monday } from './dates';
+import { receive } from './connect';
+import { iso, midnight, monday } from './dates';
+import { TERMS } from './terms';
 import type { Focus } from './map-model';
 import { hangs } from './medals';
 import { allowReminders, clearReminders } from './remind';
+import { restore } from './restore';
+import type { Offer } from './plus';
 import { demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, threadKey, type Snapshot } from './snapshot';
-import { EMPTY, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Stage, type State, type Units, type Workout } from './types';
+import { EMPTY, type Activity, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Source, type Stage, type State, type Units, type Workout } from './types';
 import { isEmpty } from './workout';
 
 const CACHE = 'race-crew/v7/';
@@ -42,6 +46,8 @@ function useStoreValue() {
   const [unreachable, setUnreachable] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [focus, setFocus] = useState<Focus>({});
+  /** A race I just picked in the first steps, to celebrate once the map is up */
+  const [party, setParty] = useState<string | null>(null);
 
   const now = useRef({ state, uid });
   now.current = { state, uid };
@@ -105,7 +111,7 @@ function useStoreValue() {
       else {
         const raw = await AsyncStorage.getItem(CACHE + uid).catch(() => null);
         if (stop) return;
-        const cached = raw ? ({ ...blank(), ...JSON.parse(raw) } as State) : null;
+        const cached = restore(raw, blank());
         setState(cached ?? blank());
         if (cached?.onboarded) setReady(true);
         await refresh();
@@ -149,9 +155,21 @@ function useStoreValue() {
         const s = { ...now.current.state, ...p };
         return act(
           (x) => ({ ...x, ...p, onboarded: LIVE ? x.onboarded : true }),
-          () => rpc('save_profile', { p_name: s.name, p_home: s.home, p_level: s.level }),
+          async () => {
+            await rpc('save_profile', { p_name: s.name, p_home: s.home, p_level: s.level });
+            // They ticked the box before signing in. Now there is a profile to note it on.
+            if (!now.current.state.onboarded) await rpc('agree', { p_version: TERMS });
+          },
           true,
         );
+      },
+      /** Agree to terms that changed since I joined. */
+      agree: () => act((x) => ({ ...x, agreed: TERMS }), () => rpc('agree', { p_version: TERMS }), true),
+      /** Everything the app keeps about me, as text. */
+      myData: async () => {
+        if (LIVE) return JSON.stringify(await rpc('my_data'), null, 2);
+        const { name, home, mine, done, logs, extras, medals, picks, clubs, rests } = now.current.state;
+        return JSON.stringify({ made: new Date().toISOString(), name, home, races: mine, sessions: done, workouts: logs, other_workouts: extras, medals, gear: picks, run_clubs: clubs, weeks_off: rests }, null, 2);
       },
       setStage: (race: string, stage: Stage) =>
         act(
@@ -227,6 +245,18 @@ function useStoreValue() {
           () => rpc('save_extra', { p_id: x.id, p_kind: x.kind, p_day: x.day, p_meters: x.log.meters, p_secs: x.log.secs, p_feel: x.log.feel, p_note: x.log.note }),
         ),
       deleteExtra: (id: string) => act((s) => ({ ...log(s, `extra|${id}|`), extras: s.extras.filter((x) => x.id !== id) }), () => rpc('delete_extra', { p_id: id })),
+      /** Let an app add my workouts by itself, or stop it. Only in the demo so far, see docs/connect-apps.md. */
+      setLink: (app: Source, on: boolean) =>
+        setState((s) => {
+          const { [app]: _, ...links } = s.links;
+          return { ...s, links: on ? { ...links, [app]: { last: null } } : links };
+        }),
+      /** Workouts a connected app sent. Says where they went. */
+      bringIn: (list: Activity[]) => {
+        const got = receive(now.current.state, list);
+        setState(got.state);
+        return got;
+      },
       startChallenge: (c: Pick<Challenge, 'measure' | 'starts' | 'weeks'>, to: string[]) => {
         const id = Crypto.randomUUID();
         return act(
@@ -302,6 +332,12 @@ function useStoreValue() {
           () => rpc('set_pick', { p_type: type, p_slot: slot, p_item: next }),
         );
       },
+      /** Only in the demo until payments are set up, see docs/making-money.md. */
+      startPlus: async (offer: Offer, remind: boolean) => {
+        const ok = remind && (await allowReminders());
+        setState((s) => ({ ...s, plus: `${offer}|${iso(midnight())}`, plusRemind: ok }));
+      },
+      endPlus: () => setState((s) => ({ ...s, plus: null, plusRemind: false })),
       hideStart: () => setState((s) => ({ ...s, startHidden: true })),
       setDivision: (division: Division) => {
         setState((s) => ({ ...s, division }));
@@ -431,7 +467,7 @@ function useStoreValue() {
     };
   }, [savePrivate, send]);
 
-  return { state, uid, ready, unreachable, refresh, filter, setFilter, focus, setFocus, ...actions };
+  return { state, uid, ready, unreachable, refresh, filter, setFilter, focus, setFocus, party, setParty, ...actions };
 }
 
 const Store = createContext<ReturnType<typeof useStoreValue> | null>(null);

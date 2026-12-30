@@ -9,9 +9,10 @@ import { findPerson, findRace, firstName, isResting, lastWeeks, levelOn, listNam
 import { NUDGES } from '@/lib/social';
 import { useStore } from '@/lib/store';
 import type { Level, Nudge, Person, Race, Workout } from '@/lib/types';
-import { brief, kindOf } from '@/lib/workout';
+import { brief, kindOf, via } from '@/lib/workout';
 import type { Session } from '@/lib/plan';
 import { Avatar, Button, Check, FIXED, Icon, IconButton, Row, s, success, T, tap, useColors } from './ui';
+import { KIND_ICONS } from './week-strip';
 
 export const openSession = (race: Race, level: Level, week: string, i: number) =>
   router.push({ pathname: '/session', params: { race: race.id, level: String(level), week, i: String(i) } });
@@ -22,6 +23,7 @@ export const openExtra = (id?: string) => router.push({ pathname: '/extra', para
 export const openShare = (of: { race?: string; medal?: string } = {}) => router.push({ pathname: '/share', params: of });
 export const openProgress = () => router.push('/progress');
 export const openSeason = () => router.push('/season');
+export const openConnect = () => router.push('/connect');
 export const openWorkouts = (person: string) => router.push({ pathname: '/workouts', params: { person } });
 
 /** Tick a session on or off. Asks first when that would throw away what was logged. */
@@ -36,8 +38,6 @@ export function useToggle(race: Race | undefined) {
   };
 }
 
-const KIND_ICONS = { run: ['figure.run', 'directions_run'], ride: ['figure.outdoor.cycle', 'directions_bike'], swim: ['figure.pool.swim', 'pool'], gym: ['dumbbell.fill', 'fitness_center'], race: ['flag.checkered', 'flag'] } as const;
-
 /** One workout in a list, with what was said about it. */
 export function DoneRow({ item, first, onPress }: { item: Done; first?: boolean; onPress?: () => void }) {
   const { state } = useStore();
@@ -46,7 +46,7 @@ export function DoneRow({ item, first, onPress }: { item: Done; first?: boolean;
   return (
     <Row
       first={first} title={item.title} left={<Icon ios={ios} web={web} size={22} />} onPress={onPress}
-      sub={[line || (onPress && !item.log ? 'Add how it went' : ''), item.log?.note && `“${item.log.note}”`, item.race ? item.race.name : `Extra, ${format(parse(item.day), { weekday: 'long' })}`].filter(Boolean).join('\n')}
+      sub={[line || (onPress && !item.log ? 'Add how it went' : ''), item.log?.note && `“${item.log.note}”`, [item.race ? item.race.name : `Extra, ${format(parse(item.day), { weekday: 'long' })}`, via(item.log)].filter(Boolean).join(' · ')].filter(Boolean).join('\n')}
     />
   );
 }
@@ -61,6 +61,7 @@ export function HowItWent({ title, log, onPress }: { title: string; log?: Workou
     <Pressable accessibilityRole="button" accessibilityLabel={log ? `Change how ${title} went` : `Add how ${title} went`} onPress={() => { tap(); onPress(); }} style={({ pressed }) => [{ minHeight: 44, justifyContent: 'center' }, pressed && { opacity: 0.6 }]}>
       {!!line && <T kind="bold" color={c.blue}>{line}</T>}
       {!!log?.note && <T>“{log.note}”</T>}
+      {!!log?.from && <T kind="small">{via(log)}</T>}
       {!log && <T kind="bold" color={c.blue}>Add how it went</T>}
     </Pressable>
   );
@@ -76,7 +77,7 @@ export function SessionRow({ session, on, log, others, pace, first, onToggle, on
     <View style={{ borderTopColor: c.rule, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth }}>
     <View style={s.row}>
       <Pressable
-        accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { tap(); onToggle(); }}
+        accessibilityRole="checkbox" accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tap(); onToggle(); }}
         style={({ pressed }) => [s.flex, { flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.6 }]}>
         <Check on={on} />
         <View style={s.flex}>

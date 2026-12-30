@@ -13,12 +13,12 @@ import { findCities, ME } from '@/lib/select';
 import type { Medal, Person, Rank } from '@/lib/types';
 
 const light = {
-  bg: '#ffffff', soft: '#edf1ff', ink: '#0b1333', dim: '#4b5578', rule: '#d5dcf3', blue: '#1f4fe0', red: '#d92b0b', line: '#0b1333',
+  bg: '#ffffff', soft: '#edf1ff', ink: '#0b1333', dim: '#4b5578', rule: '#d5dcf3', edge: '#c1cbeb', blue: '#1f4fe0', red: '#d92b0b', line: '#0b1333',
   // Two people side by side in a chart. Checked for color blindness on both backgrounds.
   me: '#d92b0b', them: '#1f4fe0',
 };
 const dark: typeof light = {
-  bg: '#0d1440', soft: '#18225c', ink: '#f0f3ff', dim: '#b3bde6', rule: '#2b3878', blue: '#8ea8ff', red: '#ff6a4a', line: '#dfe6ff',
+  bg: '#0d1440', soft: '#18225c', ink: '#f0f3ff', dim: '#b3bde6', rule: '#2b3878', edge: '#3d4c98', blue: '#8ea8ff', red: '#ff6a4a', line: '#dfe6ff',
   me: '#ea5a38', them: '#6f8af5',
 };
 /** Colours that stay the same in light and dark: bibs, buttons and the blue header. */
@@ -34,6 +34,8 @@ export const METALS = [
 export const useColors = () => (useColorScheme() === 'dark' ? dark : light);
 
 export const CONDENSED = 'BarlowCondensed_700Bold';
+/** For the big moments: a race name, a countdown, being in. It leans forward, like everyone on a start line. */
+export const FAST = 'BarlowCondensed_800ExtraBold_Italic';
 /** Height of the system tab bar that floats over the content */
 export const TAB_BAR = Platform.select({ ios: 50, android: 80 }) ?? 62;
 
@@ -44,14 +46,15 @@ export const success = () => {
   if (Platform.OS === 'ios') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 };
 
-type Kind = 'title' | 'heading' | 'sub' | 'huge' | 'body' | 'bold' | 'small';
+type Kind = 'hero' | 'title' | 'heading' | 'sub' | 'huge' | 'body' | 'bold' | 'small';
 /** How much iPhone's text size setting may grow each kind. Headings start big, so they grow less. */
-const GROWS: Record<Kind, number> = { title: 1.4, heading: 1.4, sub: 1.4, huge: 1.4, body: 2, bold: 1.7, small: 2 };
+const GROWS: Record<Kind, number> = { hero: 1.2, title: 1.4, heading: 1.4, sub: 1.4, huge: 1.4, body: 2, bold: 1.7, small: 2 };
 export function T({ kind = 'body', color, style, ...rest }: TextProps & { kind?: Kind; color?: string }) {
   const c = useColors();
   return <Text maxFontSizeMultiplier={GROWS[kind]} {...rest} style={[type[kind], { color: color ?? (kind === 'small' ? c.dim : c.ink) }, style]} />;
 }
 const type = StyleSheet.create({
+  hero: { fontFamily: FAST, fontSize: 52, lineHeight: 50 },
   title: { fontFamily: CONDENSED, fontSize: 34, lineHeight: 38 },
   heading: { fontFamily: CONDENSED, fontSize: 24, lineHeight: 28 },
   sub: { fontFamily: CONDENSED, fontSize: 19, lineHeight: 23 },
@@ -75,7 +78,7 @@ export function Button({ title, onPress, quiet, disabled, style }: {
     <Pressable
       accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled}
       onPress={() => { tap(); onPress(); }}
-      style={({ pressed }) => [s.button, { backgroundColor: quiet ? c.soft : FIXED.red, opacity: disabled ? 0.55 : pressed ? 0.75 : 1 }, style]}>
+      style={({ pressed }) => [s.button, { backgroundColor: quiet ? c.bg : FIXED.red, borderColor: quiet ? c.edge : FIXED.red, opacity: disabled ? 0.55 : pressed ? 0.75 : 1 }, style]}>
       <Text maxFontSizeMultiplier={1.6} style={[type.bold, { color: quiet ? c.ink : FIXED.white, fontWeight: '700', textAlign: 'center' }]} numberOfLines={2}>{title}</Text>
     </Pressable>
   );
@@ -99,6 +102,52 @@ export function Chips<K extends string>({ items, value, onChange, raised }: {
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipBar} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
       {items.map(([k, label]) => <Chip key={k} label={label} on={k === value} raised={raised} onPress={() => onChange(k)} />)}
     </ScrollView>
+  );
+}
+
+export type Tile = { ios: string; web: string; label: string; onPress: () => void };
+/** Two to four things to do, side by side. Easier to scan than a stack of buttons. */
+export function Tiles({ items }: { items: Tile[] }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', gap: 8 }}>
+      {items.map((x) => (
+        <Pressable
+          key={x.label} accessibilityRole="button" accessibilityLabel={x.label} onPress={() => { tap(); x.onPress(); }}
+          style={({ pressed }) => [s.tile, { backgroundColor: c.bg, borderColor: c.edge }, pressed && { opacity: 0.6 }]}>
+          <Icon ios={x.ios} web={x.web} size={24} color={c.blue} />
+          <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[type.bold, { fontSize: 14, lineHeight: 18, color: c.ink }]}>{x.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** One of two or three views of the same screen. */
+export function Switch<K extends string>({ items, value, onChange }: { items: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void }) {
+  const c = useColors();
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: c.soft, borderRadius: 14, padding: 4, gap: 4 }}>
+      {items.map(([k, label]) => (
+        <Pressable
+          key={k} accessibilityRole="tab" accessibilityState={{ selected: k === value }} onPress={() => { tap(); onChange(k); }}
+          style={[{ flex: 1, minHeight: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' }, k === value && { backgroundColor: FIXED.ink }]}>
+          <Text maxFontSizeMultiplier={1.4} style={[type.bold, { fontSize: 15, color: k === value ? FIXED.white : c.ink }]}>{label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** A few faces, overlapping, for who else is in. `on` is the color behind them. */
+export function Faces({ people, on, size = 30, most = 4 }: { people: (Pick<Person, 'id' | 'name'> & { medals?: Medal[] })[]; on?: string; size?: number; most?: number }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row' }} accessible={false} importantForAccessibility="no-hide-descendants">
+      {people.slice(0, most).map((p, i) => (
+        <View key={p.id} style={{ marginLeft: i ? -size * 0.28 : 0, borderRadius: size, borderWidth: 2, borderColor: on ?? c.bg }}><Avatar person={{ id: p.id, name: p.name }} size={size} /></View>
+      ))}
+    </View>
   );
 }
 
@@ -139,7 +188,7 @@ export function Row({ title, sub, left, right, onPress, first, checked }: {
   if (!onPress) return <View style={box}>{inner}</View>;
   return (
     <Pressable
-      accessibilityRole={checked === undefined ? 'button' : 'checkbox'} accessibilityState={checked === undefined ? undefined : { checked }}
+      accessibilityRole={checked === undefined ? 'button' : 'checkbox'} accessibilityState={checked === undefined ? undefined : { checked }} aria-checked={checked}
       onPress={() => { tap(); onPress(); }} style={({ pressed }) => [box, pressed && { opacity: 0.6 }]}>
       {inner}
     </Pressable>
@@ -202,15 +251,15 @@ export function IconButton({ ios, web, label, on, onPress }: { ios: string; web:
   );
 }
 
-/** `rank` turns the top strip into the metal you earned. */
-export function Bib({ race, name, foot, size = 76, rank = 0 }: { race: string; name: string; foot: string; size?: number; rank?: Rank }) {
+/** `rank` turns the top strip into the metal you earned. `tone` is for a strip that has to stand out from red. */
+export function Bib({ race, name, foot, size = 76, rank = 0, tone }: { race: string; name: string; foot: string; size?: number; rank?: Rank; tone?: string }) {
   const metal = METALS[rank > 1 ? rank : 0];
   return (
     <View style={s.bib}>
-      <View style={[s.bibTop, { backgroundColor: metal.fill }]}>
-        <View style={s.hole} />
+      <View style={[s.bibTop, { backgroundColor: tone ?? metal.fill }]}>
+        <View style={[s.hole, !!tone && { backgroundColor: FIXED.white }]} />
         <Text maxFontSizeMultiplier={1.4} style={[type.bold, { color: metal.on, fontWeight: '700', flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>{race}</Text>
-        <View style={s.hole} />
+        <View style={[s.hole, !!tone && { backgroundColor: FIXED.white }]} />
       </View>
       <Text allowFontScaling={false} style={[s.bibName, { fontSize: size, lineHeight: size * 1.1, marginTop: size < 76 ? 8 : 0 }]} numberOfLines={1} adjustsFontSizeToFit>{name}</Text>
       <Text maxFontSizeMultiplier={1.6} style={[type.bold, { color: FIXED.ink, paddingBottom: 12, paddingHorizontal: 12, textAlign: 'center' }]}>{foot}</Text>
@@ -219,7 +268,7 @@ export function Bib({ race, name, foot, size = 76, rank = 0 }: { race: string; n
 }
 
 /** A scrolling tab screen. iOS adds the status bar and tab bar insets by itself. */
-export function Screen({ children, header, sheet, onRefresh }: { children: ReactNode; header?: ReactNode; sheet?: boolean; onRefresh?: () => Promise<void> }) {
+export function Screen({ children, header, tone, sheet, onRefresh }: { children: ReactNode; header?: ReactNode; /** Color behind the header, blue unless it says otherwise */ tone?: string; sheet?: boolean; onRefresh?: () => Promise<void> }) {
   const c = useColors();
   const inset = useSafeAreaInsets();
   const native = Platform.OS === 'ios';
@@ -235,7 +284,8 @@ export function Screen({ children, header, sheet, onRefresh }: { children: React
         contentInsetAdjustmentBehavior={header ? 'never' : 'automatic'} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive"
         automaticallyAdjustKeyboardInsets refreshControl={onRefresh ? <RefreshControl refreshing={pulling} onRefresh={pull} tintColor={header ? FIXED.white : c.dim} /> : undefined}
         contentContainerStyle={{ paddingBottom: (sheet ? 24 : native && !header ? 24 : TAB_BAR + 24) + (header || sheet ? inset.bottom : 0) }}>
-        {header && <View style={[s.header, { paddingTop: inset.top + 16 }]}>{header}</View>}
+        {/* A sheet starts below the clock, so it needs no room for it. */}
+        {header && <View style={[s.header, { paddingTop: sheet ? 24 : inset.top + 16 }, !!tone && { backgroundColor: tone }]}>{header}</View>}
         <View style={[s.content, { paddingTop: sheet ? 24 : 16 }]}>{children}</View>
       </ScrollView>
     </View>
@@ -248,7 +298,8 @@ export const s = StyleSheet.create({
   header: { backgroundColor: FIXED.blue, paddingHorizontal: 16, paddingBottom: 18, gap: 14 },
   between: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   pair: { flexDirection: 'row', gap: 10 },
-  button: { minHeight: 48, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
+  button: { minHeight: 48, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 16, paddingVertical: 6, alignItems: 'center', justifyContent: 'center' },
+  tile: { flex: 1, minWidth: 0, minHeight: 76, borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 4, paddingVertical: 10, gap: 6, alignItems: 'center', justifyContent: 'center' },
   iconButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   chipBar: { flexGrow: 0, marginHorizontal: -16 },
   chips: { gap: 6, paddingHorizontal: 16, paddingBottom: 4 },

@@ -21,7 +21,7 @@ export function PinView({ pin, shape }: { pin: Pin; shape: Shape }) {
         <View style={[p.bib, { width: pin.width }]}>
           <View style={[p.top, { backgroundColor: fill }]}>
             <View style={p.hole} />
-            <Text style={p.type} allowFontScaling={false}>{t.name}</Text>
+            <Text style={p.type} allowFontScaling={false}>{t.short}</Text>
             <View style={p.hole} />
           </View>
           <Text style={p.label} allowFontScaling={false} numberOfLines={1}>{pin.title}</Text>

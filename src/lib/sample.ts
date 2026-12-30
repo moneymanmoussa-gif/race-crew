@@ -1,13 +1,31 @@
-import { iso, monday, parse } from './dates';
+import { daysTo, iso, midnight, monday, parse } from './dates';
 import { best, profileRank, rankFor, STANDARDS } from './medals';
-import { planWeek } from './plan';
+import { planWeek, sessionDate } from './plan';
 import { RACES } from './races';
-import { EMPTY, type Act, type Athlete, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
+import { mainRace, me, workouts } from './select';
+import { kindOf } from './workout';
+import { EMPTY, type Act, type Activity, type Athlete, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
 
 // Made-up people for the demo, which is what runs when no server is set up. The real app never shows them.
 
+// The demo's races are real ones, and real ones pass. Two weeks before, each is swapped for the next one of its kind, so the demo stays fresh.
+const used = new Map<string, string>();
+function fresh<T>(x: T): T {
+  const text = JSON.stringify(x), ids = /\b(?:hx|ha|ma|tr|ob|ul)-[a-z]{3}\b/g;
+  // Nobody should end up on the same race twice.
+  const named = new Set(text.match(ids));
+  return JSON.parse(text.replace(ids, (id) => {
+    const race = RACES.find((r) => r.id === id);
+    if (!race || used.has(id)) return used.get(id) ?? id;
+    const open = RACES.filter((r) => daysTo(r) > 28 && !named.has(r.id) && ![...used.values()].includes(r.id)).sort((a, b) => a.start.localeCompare(b.start));
+    // Between seasons a kind can run out. Then any race will do.
+    used.set(id, (daysTo(race) > 14 ? race : open.find((r) => r.type === race.type) ?? open[0] ?? race).id);
+    return used.get(id)!;
+  }));
+}
+
 type Raw = { id: string; name: string; home: string; level: Level; races: { race: string; stage: Stage }[]; done: Record<string, number> };
-const RAW: Raw[] = [
+const RAW = fresh<Raw[]>([
   {"id":"maya","name":"Maya R.","home":"Salt Lake City","races":[{"race":"hx-phx","stage":2},{"race":"ha-zio","stage":1}],"level":0,"done":{"hx-phx":3,"ha-zio":3}},
   {"id":"theo","name":"Theo K.","home":"El Paso","races":[{"race":"hx-phx","stage":2},{"race":"ma-aus","stage":1}],"level":1,"done":{"hx-phx":4,"ma-aus":4}},
   {"id":"priya","name":"Priya S.","home":"Dallas","races":[{"race":"hx-phx","stage":1},{"race":"tr-tex","stage":2}],"level":0,"done":{"hx-phx":2,"tr-tex":2}},
@@ -34,7 +52,7 @@ const RAW: Raw[] = [
   {"id":"will","name":"Will Q.","home":"Charlotte","races":[{"race":"ob-atl","stage":2},{"race":"tr-jax","stage":1}],"level":0,"done":{"ob-atl":3,"tr-jax":3}},
   {"id":"tess","name":"Tess I.","home":"Boise","races":[{"race":"ul-wes","stage":2},{"race":"ul-har","stage":0}],"level":0,"done":{"ul-wes":5,"ul-har":5}},
   {"id":"leo","name":"Leo U.","home":"New Orleans","races":[{"race":"tr-tex","stage":1},{"race":"ob-atl","stage":1}],"level":0,"done":{"tr-tex":1,"ob-atl":1}},
-];
+]);
 
 const FRIENDS = ['maya', 'theo', 'sofia', 'nina', 'ben'];
 const GEAR: Record<string, Person['gear']> = {
@@ -65,13 +83,19 @@ const pastWeeks = (id: string, level: Level, races: Raw['races']) =>
   }));
 const GOALS: Record<string, number> = { maya: 4, priya: 3 };
 const log = (miles: number, min: number, feel: number, note: string | null = null): Workout => ({ meters: miles ? Math.round(miles * 1609.344) : null, secs: min * 60, feel, note });
-const LOGS: Record<string, Record<string, Workout>> = {
-  maya: { 'hx-phx|0': log(0, 38, 2), 'hx-phx|1': log(4, 37, 2, 'First time every rep felt even.') },
-  theo: { 'hx-phx|1': log(4.5, 36, 3), 'hx-phx|2': log(0, 45, 3, 'The sled still hates me.') },
-  sofia: { 'hx-phx|1': log(4, 34, 2), 'hx-phx|3': log(1.9, 24, 4) },
-  nina: { 'ul-lea|0': log(5, 52, 1), 'ul-lea|3': log(12, 158, 2, 'Snow up high. Slow and happy.') },
-};
-const logsOf = (id: string, week: string) => Object.fromEntries(Object.entries(LOGS[id] ?? {}).map(([k, w]) => { const [race, i] = k.split('|'); return [`${race}|${week}|${i}`, w]; }));
+/** How some sessions went: the first run of the week, the second gym session. Plans change from week to week, so they are found by kind. */
+const LOGS: Record<string, [race: string, kind: ExtraKind, nth: number, w: Workout][]> = fresh({
+  maya: [['hx-phx', 'gym', 0, log(0, 38, 2)], ['hx-phx', 'run', 0, log(4, 37, 2, 'First time every rep felt even.')]],
+  theo: [['hx-phx', 'run', 0, log(4.5, 36, 3)], ['hx-phx', 'gym', 1, log(0, 45, 3, 'The sled still hates me.')]],
+  sofia: [['hx-phx', 'run', 0, log(4, 34, 2)], ['hx-phx', 'run', 1, log(1.9, 24, 4)]],
+  nina: [['ul-lea', 'run', 0, log(5, 52, 1)], ['ul-lea', 'run', 2, log(12, 158, 2, 'Snow up high. Slow and happy.')]],
+});
+/** The number of someone's nth session of a kind that week. -1 when the plan has fewer. */
+function nth(id: string, race: string, kind: ExtraKind, n: number, week: string) {
+  const r = RACES.find((x) => x.id === race), level = RAW.find((p) => p.id === id)!.level;
+  return r ? planWeek(r, level, parse(week)).sessions.flatMap((q, i) => (kindOf(q.title) === kind ? [i] : []))[n] ?? -1 : -1;
+}
+const logsOf = (id: string, week: string) => Object.fromEntries((LOGS[id] ?? []).flatMap(([race, kind, n, w]) => { const i = nth(id, race, kind, n, week); return i < 0 ? [] : [[`${race}|${week}|${i}`, w]]; }));
 const ago = (hours: number) => new Date(Date.now() - hours * 36e5);
 const extra = (id: string, kind: ExtraKind, hours: number, w: Workout): Extra => ({ id, kind, day: iso(ago(hours)), log: w });
 const EXTRAS: Record<string, Extra[]> = {
@@ -96,19 +120,21 @@ const PEOPLE: Person[] = RAW.map(({ level, ...p }) => ({
   medals: MEDALS[p.id] ?? [],
 }));
 
+/** The feed line for one of the sessions above */
+const did = (id: string, which: number, week: string) => { const [race, kind, n] = LOGS[id][which]; return `done|${race}|${week}|${nth(id, race, kind, n, week)}`; };
 const FEED: { who: string; hours: number; item: (week: string) => string; fives: string[] }[] = [
-  { who: 'theo', hours: 2, item: (w) => `done|hx-phx|${w}|2`, fives: ['maya', 'sofia'] },
+  { who: 'theo', hours: 2, item: (w) => did('theo', 1, w), fives: ['maya', 'sofia'] },
   { who: 'ben', hours: 3, item: () => 'medal|marathon|4|New York City Marathon', fives: ['theo'] },
-  { who: 'maya', hours: 5, item: () => 'race|ha-zio|1', fives: [] },
+  { who: 'maya', hours: 5, item: () => fresh('race|ha-zio|1'), fives: [] },
   { who: 'ben', hours: 7, item: () => 'extra|ben-swim|swim', fives: ['nina'] },
   { who: 'sofia', hours: 9, item: () => 'gear|hyrox|shoes|Saucony Endorphin Pro 5', fives: ['theo'] },
   { who: 'nina', hours: 12, item: () => 'club|den-park', fives: ['maya'] },
-  { who: 'nina', hours: 20, item: (w) => `done|ul-lea|${w}|3`, fives: ['ben'] },
-  { who: 'ben', hours: 27, item: () => 'race|ma-bos|2', fives: ['maya', 'theo', 'nina'] },
-  { who: 'maya', hours: 31, item: (w) => `done|hx-phx|${w}|1`, fives: [] },
+  { who: 'nina', hours: 20, item: (w) => did('nina', 1, w), fives: ['ben'] },
+  { who: 'ben', hours: 27, item: () => fresh('race|ma-bos|2'), fives: ['maya', 'theo', 'nina'] },
+  { who: 'maya', hours: 31, item: (w) => did('maya', 1, w), fives: [] },
 ];
 
-const POSTS: (Omit<Post, 'at'> & { hours: number })[] = [
+const POSTS: (Omit<Post, 'at'> & { hours: number })[] = fresh([
   {"id":"hx-phx0","race":"hx-phx","who":"theo","text":"All four sessions done. The sled still hates me.","hours":2},
   {"id":"hx-phx1","race":"hx-phx","who":"sofia","text":"Anyone want to go doubles? My partner hurt a knee and I have the entry.","hours":5},
   {"id":"hx-phx2","race":"hx-phx","who":"maya","text":"Booked the rental near the venue. Two beds left if anyone wants in.","hours":24},
@@ -122,10 +148,10 @@ const POSTS: (Omit<Post, 'at'> & { hours: number })[] = [
   {"id":"tr-lak1","race":"tr-lak","who":"zoe","text":"Pool pass renewed. No more excuses.","hours":48},
   {"id":"ob-atl0","race":"ob-atl","who":"aisha","text":"Hung from a bar for 90 seconds. Personal best.","hours":2},
   {"id":"ob-atl1","race":"ob-atl","who":"grace","text":"Is anyone doing the 21K or are we all on the 10K?","hours":24},
-];
+]);
 
 const SAID: Record<string, [who: string, hoursAgo: number, text: string][]> = {
-  'theo done|hx-phx': [['maya', 1.5, 'It hates everyone. See you Saturday?'], ['theo', 1, 'I’m in. Coffee after.']],
+  'theo done|': [['maya', 1.5, 'It hates everyone. See you Saturday?'], ['theo', 1, 'I’m in. Coffee after.']],
   'ben medal|marathon': [['nina', 2, 'Unreal. How are the legs?']],
 };
 const saidOn = (who: string, item: string) => Object.entries(SAID).filter(([k]) => `${who} ${item}`.startsWith(k)).flatMap(([k, list]) => list.map(([by, h, text], i) => ({ id: `${k}${i}`, who: by, text, at: ago(h).toISOString() })));
@@ -145,22 +171,23 @@ export const demoState = (): State => ({
   ...EMPTY,
   people: PEOPLE,
   counts: Object.fromEntries(RACES.map((r) => [r.id, PEOPLE.filter((p) => p.races.some((x) => x.race === r.id && x.stage > 0)).length])),
-  nudges: [{ from: 'theo', race: 'hx-phx', note: 1, at: ago(1).toISOString() }],
+  nudges: [{ from: 'theo', race: fresh('hx-phx'), note: 1, at: ago(1).toISOString() }],
   code: 'RCDM42',
   challenges: CHALLENGES,
   asks: [{ id: 'priya', name: 'Priya S.', home: 'Dallas' }],
-  plans: [{ from: 'sofia', race: 'hx-san', level: 1 }],
+  plans: [{ from: 'sofia', race: fresh('hx-san'), level: 1 }],
   meets: MEETS,
-  feed: FEED.map(({ who, hours, item, fives }): Act => {
+  feed: FEED.flatMap(({ who, hours, item, fives }): Act[] => {
     const week = monday(ago(hours)), it = item(week);
-    return { who, item: it, at: ago(hours).toISOString(), fives, comments: saidOn(who, it), log: EXTRAS[who]?.find((x) => it.startsWith(`extra|${x.id}|`))?.log ?? logsOf(who, week)[it.slice(5)] ?? null };
+    // A plan without that session has nothing to tell.
+    return it.endsWith('|-1') ? [] : [{ who, item: it, at: ago(hours).toISOString(), fives, comments: saidOn(who, it), log: EXTRAS[who]?.find((x) => it.startsWith(`extra|${x.id}|`))?.log ?? logsOf(who, week)[it.slice(5)] ?? null }];
   }),
   posts: POSTS.map(({ hours, ...p }) => ({ ...p, at: ago(hours).toISOString() })),
 });
 
 /** Made-up people who are not friends and let others compare. `pace` is their easy pace in seconds a km. */
 type Open = { id: string; name: string; home: string; field: 'm' | 'w'; race: string; level: Level; pace: number; medals: Medal[] };
-const OPEN: Open[] = [
+const OPEN = fresh<Open[]>([
   { id: 'kofi', name: 'Kofi A.', home: 'Boulder', field: 'm', race: 'ma-bos', level: 2, pace: 268, medals: [medal('marathon', 'Chicago Marathon', '2026-10-11', 8954, 4), medal('half', 'Houston Half Marathon', '2026-01-11', 4180, 4)] },
   { id: 'ingrid', name: 'Ingrid L.', home: 'Portland', field: 'w', race: 'ma-bos', level: 2, pace: 292, medals: [medal('marathon', 'California International Marathon', '2026-12-06', 10102, 4), medal('half', 'Portland Half', '2026-06-07', 4890, 4)] },
   { id: 'mateo', name: 'Mateo F.', home: 'Tucson', field: 'm', race: 'tr-tex', level: 2, pace: 285, medals: [medal('full', 'Ironman Arizona', '2026-11-22', 32310, 4), medal('mid', 'Ironman 70.3 Oceanside', '2026-03-28', 15620, 4), medal('marathon', 'Tucson Marathon', '2025-12-14', 11020, 3)] },
@@ -170,7 +197,7 @@ const OPEN: Open[] = [
   { id: 'ravi', name: 'Ravi N.', home: 'Austin', field: 'm', race: 'ma-chi', level: 1, pace: 365, medals: [medal('marathon', 'Austin Marathon', '2026-02-15', 13990, 2), medal('hyrox', 'HYROX Houston', '2026-10-31', 5180, 2)] },
   { id: 'joy', name: 'Joy K.', home: 'Chicago', field: 'w', race: 'ma-chi', level: 1, pace: 385, medals: [medal('marathon', 'Chicago Marathon', '2026-10-11', 14395, 2)] },
   { id: 'wren', name: 'Wren H.', home: 'Flagstaff', field: 'w', race: 'ul-wes', level: 2, pace: 380, medals: Array.from({ length: 11 }, (_, i) => ({ ...medal('ultra', `Mountain Ultra ${i + 1}`, `20${26 - Math.floor(i / 3)}-0${1 + (i % 9)}-10`, null, 1), verified: true })) },
-];
+]);
 const DEMO_OPEN = ['theo', 'ben'];
 
 /** The same rules as the athletes function on the server. */
@@ -203,4 +230,22 @@ export function demoAthlete(id: string): Athlete {
     });
   }).flat();
   return { id, name: p.name, home: p.home, friend: !!pal, main: race.id, gear: pal?.gear ?? {}, medals: p.medals, sessions, extras: [] };
+}
+
+/** What someone might do outside their plan: the sport, meters a second and minutes */
+const OTHER: [sport: string, speed: number, mins: number][] = [['cycling', 7.4, 50], ['lap_swimming', 0.8, 30], ['strength_training', 0, 35], ['running', 2.8, 28]];
+const SPEED = { run: 2.8, ride: 7.4, swim: 0.8, gym: 0, race: 0 };
+/** A workout that ended just now, for trying out connected apps: the next open session of my plan, or else something extra. */
+export function demoActivity(s: State, now = new Date()): Omit<Activity, 'id' | 'source'> {
+  const self = me(s), race = mainRace(s, self, now), today = iso(midnight(now)), week = monday(now);
+  const plan = race ? planWeek(race, s.mine[race.id].level, now).sessions : [];
+  const near = (d: string) => Math.round((+parse(d) - +parse(today)) / 864e5);
+  const [next] = plan.map((q, i) => ({ q, off: near(sessionDate(race!, week, q)), open: !(s.done[`${race!.id}|${week}`] ?? []).includes(i) }))
+    .filter(({ q, off, open }) => open && q.mins && kindOf(q.title) !== 'race' && Math.abs(off) <= 1).sort((a, b) => Math.abs(a.off) - Math.abs(b.off));
+  const kind = next && kindOf(next.q.title);
+  // Each extra one is a little longer than the last, so no two look the same.
+  const n = workouts(s, self).filter((w) => w.extra && w.log?.from).length, other = OTHER[n % OTHER.length];
+  const [sport, speed, mins] = next ? [{ run: 'running', ride: 'cycling', swim: 'lap_swimming', gym: 'strength_training', race: '' }[kind], SPEED[kind], next.q.mins * 0.97] : [other[0], other[1], other[2] * (1 + n * 0.08)];
+  const secs = Math.round(mins * 60) + 17, meters = Math.round(next?.q.miles ? next.q.miles * 1609.344 * 1.02 : speed * secs);
+  return { sport, start: `${today}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, meters: meters || null, secs };
 }

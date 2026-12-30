@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { Close } from '@/components/race-bits';
 import { DoneRow, openExtra, openProgress, openShare, openWorkout } from '@/components/training';
-import { Button, s, Screen, T } from '@/components/ui';
+import { Button, s, Screen, T, Tiles } from '@/components/ui';
 import { format, iso, monday, parse } from '@/lib/dates';
 import { findPerson, firstName, ME, workouts } from '@/lib/select';
 import { useStore } from '@/lib/store';
@@ -41,9 +41,16 @@ export default function Workouts() {
           {!!total && <T kind="bold">{total}</T>}
         </View>
       ) : <T>{own ? 'Tick off a session in the Train tab, or log one below, and it shows up here.' : 'Nothing logged yet.'}</T>}
-      {own && <Button quiet={!!all.length} title="Log another workout" onPress={() => openExtra()} />}
-      {own && all.some((w) => w.week === monday()) && <Button quiet title="Share my week" onPress={() => openShare()} />}
-      {own && !!all.length && <Button quiet title="See my progress" onPress={openProgress} />}
+      {own && !all.length && <Button title="Log a workout" onPress={() => openExtra()} />}
+      {own && !!all.length && (
+        <Tiles
+          items={[
+            { ios: 'plus', web: 'add', label: 'Log one', onPress: () => openExtra() },
+            { ios: 'chart.bar.fill', web: 'bar_chart', label: 'Progress', onPress: openProgress },
+            ...(all.some((w) => w.week === monday()) ? [{ ios: 'photo', web: 'image', label: 'Share week', onPress: () => openShare() }] : []),
+          ]}
+        />
+      )}
       {weeks.slice(0, pages * PAGE).map((week) => {
         const list = all.filter((w) => w.week === week);
         const sum = totalsLine(list, state.units);

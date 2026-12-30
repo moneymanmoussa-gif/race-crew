@@ -6,8 +6,10 @@ import { View } from 'react-native';
 import { DateField } from '@/components/date-field';
 import { LogForm } from '@/components/log-form';
 import { Close } from '@/components/race-bits';
+import { openConnect } from '@/components/training';
 import { Button, Chips, s, Screen, success, T } from '@/components/ui';
 import { ask } from '@/lib/ask';
+import { LIVE } from '@/lib/backend';
 import { iso, midnight, parse } from '@/lib/dates';
 import { useStore } from '@/lib/store';
 import type { ExtraKind } from '@/lib/types';
@@ -35,6 +37,7 @@ export default function ExtraForm() {
         </View>
         <Close />
       </View>
+      {!old && !LIVE && !Object.keys(state.links).length && <Button quiet title="Skip the typing: connect Garmin or Strava" onPress={openConnect} />}
       <Chips items={EXTRA_CHIPS} value={kind} onChange={setKind} />
       <View style={{ gap: 6 }}>
         <DateField label="Day" past from={parse(old && old.day < iso(first) ? old.day : iso(first))} value={day} onChange={setDay} />

@@ -6,7 +6,7 @@ import type { Race, RaceType, State } from './types';
 /** Easy weeks most people need after a race before training hard again. Sources are in docs/season-sources.md. */
 const EASY: Record<RaceType, number> = { hyrox: 1, half: 1, obstacle: 1, mid: 2, marathon: 3, full: 4, ultra: 4 };
 const BIG: RaceType[] = ['marathon', 'full', 'ultra'];
-const KIND: Record<RaceType, string> = { hyrox: 'a HYROX', half: 'a half marathon', obstacle: 'an obstacle race', mid: 'a 70.3', marathon: 'a marathon', full: 'an Ironman', ultra: 'an ultra' };
+const KIND: Record<RaceType, string> = { hyrox: 'a hybrid race', half: 'a half marathon', obstacle: 'an obstacle race', mid: 'a half triathlon', marathon: 'a marathon', full: 'a full triathlon', ultra: 'an ultra' };
 
 export type Stop = {
   race: Race; main: boolean;

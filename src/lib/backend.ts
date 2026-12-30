@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
+import { patient } from './patient';
+
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
@@ -10,6 +12,7 @@ export const db =
   url && key
     ? createClient(url, key, {
         auth: { storage: AsyncStorage, storageKey: 'race-crew-auth', autoRefreshToken: true, persistSession: true, detectSessionInUrl: false },
+        global: { fetch: patient(20000) },
       })
     : null;
 export const LIVE = !!db;
@@ -29,6 +32,8 @@ export async function rpc<R = null>(name: string, args: Record<string, unknown> 
 }
 
 const MESSAGES: [string, string][] = [
+  ['bad_name', 'Use at least one letter or number in your name.'],
+  ['bad_place', 'Pick a city from the list.'],
   ['blocked_words', 'That has a word we don’t allow here. Please change it and try again.'],
   ['slow_down', 'That’s a lot in a short time. Wait a few minutes and try again.'],
   ['not_on_race', 'Join this race first.'],
@@ -37,7 +42,7 @@ const MESSAGES: [string, string][] = [
   ['not_friends', 'You need to be friends first.'],
   ['plan_gone', 'That plan is no longer there.'],
   ['bad_link', 'That isn’t a link to a result. Open your result on the race’s site and copy the whole address.'],
-  ['too_young', 'Check the birth date. Result checks are for people 13 and over.'],
+  ['too_young', 'Check the birth date. Race Crew is for people 18 and over.'],
   ['already_checked', 'This medal has already been checked.'],
   ['already_claimed', 'That result already belongs to another medal.'],
   ['claim_changed', 'They changed or removed this since you opened it. Look at it again.'],

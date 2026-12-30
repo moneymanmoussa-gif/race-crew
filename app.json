@@ -21,7 +21,10 @@
       "infoPlist": {
         "NSPhotoLibraryAddUsageDescription": "Race Crew saves your race pictures to your photos when you ask it to."
       },
-      "usesAppleSignIn": true
+      "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.developer.declared-age-range": true
+      }
     },
     "android": {
       "package": "com.racecrew.app",

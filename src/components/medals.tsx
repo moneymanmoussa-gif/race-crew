@@ -11,7 +11,7 @@ import { Button, CONDENSED, FIXED, Icon, METALS, Row, s, T, tap, useColors } fro
 
 const KINDS = Object.keys(TYPES) as RaceType[];
 /** What is stamped on the medal. Kinds without one distance get their symbol. */
-const STAMP: Partial<Record<RaceType, string>> = { marathon: '26.2', half: '13.1', full: '140.6', mid: '70.3' };
+const STAMP: Partial<Record<RaceType, string>> = { marathon: '26.2', half: '13.1' };
 
 /** A medal on its ribbon. Rank 0 is the empty hook for one you have not earned yet. */
 export function Medal({ type, rank, size = 64 }: { type: RaceType; rank: Rank; size?: number }) {
@@ -29,7 +29,7 @@ export function Medal({ type, rank, size = 64 }: { type: RaceType; rank: Rank; s
       }}>
         {rank === 4 && <Icon ios="crown.fill" web="crown" size={size * 0.2} color={color} />}
         {STAMP[type]
-          ? <Text allowFontScaling={false} style={{ fontFamily: CONDENSED, fontSize: size * (type === 'full' ? 0.32 : 0.36), lineHeight: size * 0.4, color }}>{STAMP[type]}</Text>
+          ? <Text allowFontScaling={false} style={{ fontFamily: CONDENSED, fontSize: size * 0.36, lineHeight: size * 0.4, color }}>{STAMP[type]}</Text>
           : <Icon ios={TYPES[type].ios} web={TYPES[type].web} size={size * 0.38} color={color} />}
       </View>
     </View>
@@ -63,7 +63,7 @@ export function Cabinet({ person }: { person: Person }) {
               key={k} accessibilityRole="button" accessibilityLabel={`${TYPES[k].name}, ${of.length ? `${RANKS[typeRank(k, medals)]}${top ? `, best time ${clock(top.secs)}` : ''}` : 'not earned yet'}`}
               onPress={() => { tap(); if (of.length) openLog(person.id); else addMedal(); }} style={({ pressed }) => [m.hook, pressed && { opacity: 0.6 }]}>
               <Medal type={k} rank={typeRank(k, medals)} />
-              <T kind="small" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontSize: 13, marginTop: 6 }}>{k === 'half' ? 'Half' : TYPES[k].name}</T>
+              <T kind="small" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontSize: 13, marginTop: 6 }}>{TYPES[k].short}</T>
               {!!of.length && <T kind="bold" maxFontSizeMultiplier={1.2} numberOfLines={1} style={{ fontSize: 14 }}>{top ? clock(top.secs) : of.length > 1 ? `${of.length} done` : 'Done'}</T>}
             </Pressable>
           );

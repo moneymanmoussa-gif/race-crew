@@ -2,13 +2,13 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { LIVE } from '@/lib/backend';
-import { format, parse } from '@/lib/dates';
+import { daysTo, format, isPast, parse, toGo } from '@/lib/dates';
 import { raceFacts } from '@/lib/facts';
 import { GEAR, TIPS } from '@/lib/gear';
 import { committed, firstName, gearFor, gearKey, headcount, listNames, nameList, usedBy } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES, type Race } from '@/lib/types';
-import { Button, FIXED, IconButton, Row, s, T, useColors } from './ui';
+import { Button, Faces, FIXED, IconButton, Row, s, T, useColors } from './ui';
 
 export function DateTile({ race, mine }: { race: Race; mine: boolean }) {
   const c = useColors();
@@ -27,11 +27,12 @@ export function RaceRow({ race, first, away }: { race: Race; first?: boolean; aw
   const { state } = useStore();
   const c = useColors();
   const mine = state.mine[race.id];
-  const crew = nameList(committed(state, race.id), headcount(state, race.id));
+  const crew = committed(state, race.id), pals = crew.filter((m) => m.person.friend).map((m) => m.person), n = daysTo(race);
+  const soon = isPast(race) ? '' : n < 14 ? toGo(race) : `In ${Math.round(n / 7)} weeks`;
   return (
     <Row
-      first={first} title={race.name} sub={[race.private && 'Private', race.city, away, crew].filter(Boolean).join(' · ')} left={<DateTile race={race} mine={!!mine} />}
-      right={mine ? <T kind="bold" color={c.red} style={{ fontSize: 14 }}>{STAGES[mine.stage]}</T> : undefined}
+      first={first} title={race.name} sub={`${[race.private && 'Private', race.city, away].filter(Boolean).join(' · ')}\n${[soon, nameList(crew, headcount(state, race.id))].filter(Boolean).join(' · ')}`} left={<DateTile race={race} mine={!!mine} />}
+      right={mine ? <T kind="bold" color={c.red} style={{ fontSize: 14 }}>{STAGES[mine.stage]}</T> : pals.length ? <Faces people={pals} size={28} most={3} /> : undefined}
       onPress={() => router.push({ pathname: '/race/[id]', params: { id: race.id } })}
     />
   );

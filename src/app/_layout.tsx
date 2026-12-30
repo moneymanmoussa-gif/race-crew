@@ -1,14 +1,19 @@
-import { BarlowCondensed_700Bold, useFonts } from '@expo-google-fonts/barlow-condensed';
+import { BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold_Italic, useFonts } from '@expo-google-fonts/barlow-condensed';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { Agree } from '@/components/agree';
 import { Offline } from '@/components/offline';
 
 import { LIVE } from '@/lib/backend';
+import { TERMS } from '@/lib/terms';
 import { StoreProvider, useStore } from '@/lib/store';
+
+/** Anything that breaks while drawing a screen ends up here instead of closing the app. */
+export { Oops as ErrorBoundary } from '@/components/oops';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -23,7 +28,7 @@ export default function RootLayout() {
 function Root() {
   const scheme = useColorScheme();
   const { ready, state, uid, unreachable } = useStore();
-  const [fonts, fontError] = useFonts({ BarlowCondensed_700Bold });
+  const [fonts, fontError] = useFonts({ BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold_Italic });
   const show = ready && (fonts || !!fontError);
   useEffect(() => {
     if (show) SplashScreen.hideAsync();
@@ -31,6 +36,7 @@ function Root() {
   if (!show) return null;
   // Signed in, but we have never managed to load this person's profile
   if (LIVE && uid && !state.onboarded && unreachable) return <Offline />;
+  if (LIVE && uid && state.onboarded && state.agreed !== null && state.agreed !== TERMS) return <Agree />;
 
   return (
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
@@ -74,6 +80,10 @@ function Root() {
           <Stack.Screen name="start" options={{ presentation: 'modal' }} />
           <Stack.Screen name="good-luck" options={{ presentation: 'modal' }} />
           <Stack.Screen name="extra" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="connect" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="joined" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plus" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="credits" options={{ presentation: 'modal' }} />
           <Stack.Screen name="challenge" options={{ presentation: 'modal' }} />
           <Stack.Screen name="new-challenge" options={{ presentation: 'modal' }} />
           <Stack.Screen name="rules" options={{ presentation: 'modal' }} />

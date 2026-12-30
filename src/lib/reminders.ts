@@ -1,5 +1,6 @@
 import { daysTo, iso, midnight, monday, parse } from './dates';
 import { planWeek, sessionDate } from './plan';
+import { OFFERS, plusOf } from './plus';
 import { inUnits } from './sessions';
 import { doneThisWeek, levelOn, mainRace, me, packed, progress, training, weekKey } from './select';
 import { hour, meetTitle, myMeets } from './together';
@@ -9,8 +10,16 @@ export type Reminder = { at: Date; title: string; body: string };
 
 /** One reminder for each training day in the next two weeks and one the evening before a race, leaving out what is done, weeks off, and weeks that reached the goal. */
 export function remindersFor(s: State, now = new Date()): Reminder[] {
-  if (s.remind === null) return [];
   const out: Reminder[] = [];
+  // Nobody should be surprised by a charge.
+  const plus = s.plusRemind ? plusOf(s, now) : null;
+  if (plus?.trial) {
+    const at = parse(plus.trial);
+    at.setDate(at.getDate() - 2);
+    at.setHours(10);
+    if (at > now) out.push({ at, title: 'Your free week ends in 2 days', body: `Race Crew Plus is then ${OFFERS[plus.offer].price} ${OFFERS[plus.offer].per}. To stop it, cancel in your Apple account settings.` });
+  }
+  if (s.remind === null) return out;
   // An hour before training with friends
   for (const m of myMeets(s, now)) {
     const [h, min] = m.time.split(':').map(Number), at = parse(m.day);

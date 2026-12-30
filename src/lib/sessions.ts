@@ -264,7 +264,7 @@ const strength = (w: W, day: string, kind: keyof typeof LIFTS, title = 'Strength
   return make(day, title, `${mins} min: ${LIFT_WORDS[stage(w)]}`, mins, liftSteps(w), { moves, key: kind === 'hyrox' || title !== 'Strength' });
 };
 
-// HYROX
+// Hybrid races
 const STATION_SETS: Amount[][] = [
   [{ name: 'SkiErg', amount: '500 m' }, { name: 'Sled push', amount: '25 m' }, { name: 'Burpee broad jump', amount: '20 m' }],
   [{ name: 'Rowing machine', amount: '500 m' }, { name: 'Farmers carry', amount: '100 m' }, { name: 'Wall ball', amount: '20 reps' }],
@@ -282,7 +282,7 @@ function stations(w: W, technique = false): Session {
 const FULL: Amount[] = [['SkiErg', '1,000 m'], ['Sled push', '50 m'], ['Sled pull', '50 m'], ['Burpee broad jump', '80 m'], ['Rowing machine', '1,000 m'], ['Farmers carry', '200 m'], ['Sandbag lunge', '100 m'], ['Wall ball', '100 reps']].map(([name, amount]) => ({ name, amount }));
 function simulation(w: W, day: string, half: boolean): Session {
   const moves = half ? (w.n % 2 ? FULL.filter((_, i) => i % 2 === 0) : FULL.filter((_, i) => i % 2 === 1)) : FULL, km = moves.length;
-  return make(day, 'Race simulation', half ? 'Half a HYROX: 4 runs and 4 stations' : 'All 8 runs and 8 stations', (half ? 60 : 105) + (2 - w.level) * 10, [
+  return make(day, 'Race simulation', half ? 'Half the race: 4 runs and 4 stations' : 'All 8 runs and 8 stations', (half ? 60 : 105) + (2 - w.level) * 10, [
     { name: 'Warm up', text: '10 minutes easy, then 3 × 20 seconds quick.' },
     { name: 'Main set', text: `${km} times: run 1 km, then do the next station below. No breaks in between.`, effort: 'race' },
     { name: 'Hold back', text: 'Run the first 2 km slower than feels right. Write down each time so you can plan race day.' },

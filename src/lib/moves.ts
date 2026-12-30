@@ -32,7 +32,7 @@ export const MOVES: Record<string, Move> = {
   'Dead bug': { how: ['Lie on your back with your arms up and knees over your hips.', 'Lower the opposite arm and leg slowly.', 'Bring them back and switch.'], watch: 'Your lower back stays pressed into the floor.' },
 };
 
-/** What you do in a HYROX, in order, with a 1 km run before each one. Weights are for the Open division, women and then men. */
+/** What you do in a hybrid race like HYROX, in order, with a 1 km run before each one. Weights are for the Open division, women and then men. */
 export const STATIONS: [amount: string, move: string, weight?: string][] = [
   ['1,000 m', 'SkiErg'], ['50 m', 'Sled push', '102 kg or 152 kg with the sled'], ['50 m', 'Sled pull', '78 kg or 103 kg with the sled'], ['80 m', 'Burpee broad jump'],
   ['1,000 m', 'Rowing machine'], ['200 m', 'Farmers carry', '2 × 16 kg or 2 × 24 kg'], ['100 m', 'Sandbag lunge', '10 kg or 20 kg'], ['100 reps', 'Wall ball', '4 kg or 6 kg'],

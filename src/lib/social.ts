@@ -6,7 +6,7 @@ import { planWeek } from './plan';
 import { inUnits } from './sessions';
 import { MEASURES, scoreText } from './challenge';
 import { findPerson, findRace, firstName, levelOn, listNames, ME } from './select';
-import { EXTRAS, felt, headline } from './workout';
+import { EXTRAS, felt, headline, via } from './workout';
 import { LEVELS, TYPES, type Act, type ExtraKind, type Level, type Measure, type Nudged, type Race, type RaceType, type State, type Units } from './types';
 
 export const slotName = (type: RaceType, slot: string) => GEAR[type].find((g) => g.slot === slot)?.name ?? 'Gear';
@@ -34,7 +34,7 @@ export function describe(s: State, act: Act): { title: string; sub: string; note
   }
   if (kind === 'extra') {
     const title = act.log && EXTRAS[b as ExtraKind] && headline(who, EXTRAS[b as ExtraKind], act.log, s.units);
-    return title ? { title, sub: dots([felt(act.log!), when]), note: act.log!.note ?? undefined } : null;
+    return title ? { title, sub: dots([felt(act.log!), via(act.log), when]), note: act.log!.note ?? undefined } : null;
   }
   if (kind === 'win') {
     const measure = MEASURES[b as Measure];
@@ -52,7 +52,7 @@ export function describe(s: State, act: Act): { title: string; sub: string; note
   const line = act.log && headline(who, session.title, act.log, s.units);
   return {
     title: line || `${who} checked off ${session.title}`,
-    sub: dots([line && !line.includes(session.title) && session.title, act.log && felt(act.log), race.name, when]),
+    sub: dots([line && !line.includes(session.title) && session.title, act.log && felt(act.log), via(act.log), race.name, when]),
     note: act.log?.note ?? undefined,
   };
 }

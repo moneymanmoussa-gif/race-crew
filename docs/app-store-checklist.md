@@ -5,10 +5,10 @@
 - [ ] Create an Expo account, which builds the app without a Mac
 - [ ] Confirm the name "Race Crew" is free on the App Store and is not someone's trademark
 - [ ] Settle the app's ID (now `com.racecrew.app` in `app.json`). It is permanent after the first release
-- [x] Write the privacy policy: `docs/privacy-policy.html`. Update it whenever the app collects, shares or keeps something new
-- [ ] Add your name and a contact email to the policy, put it online for anyone to open, and add its address to `EXPO_PUBLIC_PRIVACY_URL` in `eas.json`
+- [x] Write the website in `site/`: a front page, terms, privacy policy, health data policy and support. Update the policies whenever the app collects, shares or keeps something new
+- [ ] Fill in the yellow gaps in `site/`, put it online for anyone to open, and add its address and your support email to `eas.json` as `EXPO_PUBLIC_SITE_URL` and `EXPO_PUBLIC_SUPPORT_EMAIL`
+- [ ] Go through `docs/legal-checklist.md` with a lawyer, and `docs/making-money.md` with everyone who shares in the app
 - [ ] Have a lawyer read the policy, above all before launching in Europe or the UK, which have stricter rules on fitness and health information
-- [ ] Get a support contact page online
 - [ ] Decide who checks reports every day. The app promises a review within 24 hours
 
 ## Built
@@ -31,7 +31,7 @@
 - [x] Run `supabase/migrations/0011_clubs.sql` on the live database
 - [x] Private races: only people you invite can see them
 - [x] Run `supabase/migrations/0012_private_races.sql` on the live database
-- [ ] Run `supabase/migrations/0013_compare.sql` on the live database
+- [ ] Run `supabase/migrations/0013_compare.sql`, then `0014_hardening.sql`, on the live database
 - [ ] Invite 10 to 20 strong local athletes to get a result checked and turn on "Let others compare with me", so the Compare page is not empty at launch
 - [ ] Open every link in `src/lib/library.ts` (69 public plans and the sources) and check the weeks and days, see `docs/training-sources.md`
 - [ ] Check run club days and times with the clubs before launch, the ones in `docs/club-sources.md` first
@@ -43,11 +43,13 @@
 ## Still to build
 - [ ] Finish turning on Apple sign-in: see `docs/accounts-setup.md`
 - [ ] A way to alert the owner when a report comes in
+- [ ] Connect Garmin and Strava so workouts add themselves. The screen and the rules work in the demo, and the real connection needs an account with each: see `docs/connect-apps.md`
 - [ ] Phone notifications for nudges, friend requests, plans and challenges. They need an Apple push key and `enableRemoteNotifications` turned on in `app.json`. For now they show as a number on the Train and Friends tabs
 
 ## Check before submitting
 - [ ] Move Supabase to a paid plan. Free projects pause after about a week without use
 - [ ] Confirm every race date with its organizer (start with the list in `docs/race-sources.md`)
+- [ ] Add new races before the list runs dry: the last hybrid race in it is on June 10, 2027, and the last of all in December 2027
 - [ ] Have a coach review the training plans in `src/lib/sessions.ts` (Ironman and ultra above all), the session guides in `src/lib/guide.ts`, the exercises in `src/lib/moves.ts` and the goal-time paces in `src/lib/pace.ts` (`docs/pace-sources.md`)
 - [ ] Make yourself a reviewer (`docs/accounts-setup.md`) and list full name, birth date and result links in the App Store privacy answers
 - [ ] Check the gear picks and race tips (`docs/gear-sources.md`) and the medal times (`docs/medal-standards.md`) against their sources

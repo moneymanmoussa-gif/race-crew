@@ -1,24 +1,57 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, Share, View } from 'react-native';
 
 import { Wins } from '@/components/challenge-bits';
 import { CompareSwitch, openAthletes } from '@/components/compare-bits';
 import { TheirClubs } from '@/components/club-bits';
 import { shareCode } from '@/components/friend-bits';
 import { Cabinet, GearUsed } from '@/components/medals';
+import { PlusRow } from '@/components/plus-bits';
 import { GearSummary, RaceRow, SampleNote } from '@/components/race-bits';
-import { openProgress, openSeason } from '@/components/training';
+import { openConnect, openProgress, openSeason } from '@/components/training';
 import { Bib, Button, Chips, CityField, Field, Row, Screen, T, useColors } from '@/components/ui';
-import { ask } from '@/lib/ask';
-import { LIVE } from '@/lib/backend';
+import { ask, tell } from '@/lib/ask';
+import { explain, LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
+import { SUPPORT } from '@/lib/legal';
 import { profileRank } from '@/lib/medals';
-import { friendsOf, mainRace, me, myRaces, nextRace } from '@/lib/select';
+import { weeksBack } from '@/lib/progress';
+import { friendsOf, lastWeeks, listNames, mainRace, me, myRaces, nextRace, streak } from '@/lib/select';
 import { useStore } from '@/lib/store';
+import type { Source } from '@/lib/types';
+import { APPS, kindOf } from '@/lib/workout';
+
+/** Streak, workouts and distance: the numbers people come back for. */
+function Numbers() {
+  const { state } = useStore();
+  const c = useColors();
+  const self = me(state), main = mainRace(state, self), recent = weeksBack(state, 8).flatMap((w) => w.list);
+  if (!recent.length) return null;
+  const run = recent.reduce((n, w) => n + (kindOf(w.title) === 'run' ? w.log?.meters ?? 0 : 0), 0);
+  const secs = recent.reduce((n, w) => n + (w.log?.secs ?? 0), 0);
+  const list = [
+    [String(main ? streak(lastWeeks(state, self, main)) : 0), 'weeks on goal'],
+    [String(recent.length), 'workouts'],
+    run ? [String(Math.round(run / (state.units === 'mi' ? 1609.344 : 1000))), `${state.units === 'mi' ? 'miles' : 'km'} run`] : [String(Math.round(secs / 3600)), 'hours'],
+  ];
+  return (
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row' }}>
+        {list.map(([n, label], i) => (
+          <View key={label} accessible style={{ flex: 1, borderLeftWidth: i ? 1.5 : 0, borderLeftColor: c.rule, paddingLeft: i ? 14 : 0 }}>
+            <T kind="huge" color={i ? c.ink : c.red}>{n}</T>
+            <T kind="small">{label}</T>
+          </View>
+        ))}
+      </View>
+      <T kind="small">In the last eight weeks</T>
+    </View>
+  );
+}
 
 export default function YouScreen() {
-  const { state, saveProfile, setNudgeable, setBlock, signOut, deleteAccount, refresh } = useStore();
+  const { state, saveProfile, setNudgeable, setBlock, signOut, deleteAccount, refresh, myData } = useStore();
   const c = useColors();
   const [draft, setDraft] = useState(state.name);
   useEffect(() => setDraft(state.name), [state.name]);
@@ -28,11 +61,17 @@ export default function YouScreen() {
   const bib = next && state.mine[next.id].bib;
   const name = state.name || 'You';
   const self = me(state), main = mainRace(state, self);
+  const links = (Object.keys(state.links) as Source[]).map((k) => APPS[k]);
 
   const saveName = () => {
     if (!draft.trim()) setDraft(state.name);
     else if (draft.trim() !== state.name) saveProfile({ name: draft.trim() }).then((ok) => { if (!ok) setDraft(state.name); });
   };
+  const sendData = async () => {
+    try { await Share.share({ title: 'My Race Crew data', message: await myData() }); }
+    catch (e) { if (LIVE) tell('That did not work', explain(e).replace(/ ?That was not saved\.|and that was not saved/, '').trim()); }
+  };
+  const contact = () => (SUPPORT ? Linking.openURL(`mailto:${SUPPORT}`).catch(() => tell('Write to us', SUPPORT)) : tell('This is the demo', 'In the real app this writes to the people who run Race Crew.'));
   const remove = () =>
     ask(LIVE ? 'Delete your account?' : 'Start over?', LIVE ? 'Your profile, races, check-ins and posts are removed for good. Apple will ask you to confirm it’s you.' : 'This clears the demo on this phone.', [
       { text: LIVE ? 'Delete my account' : 'Start over', danger: true, onPress: () => { deleteAccount(); } },
@@ -43,11 +82,14 @@ export default function YouScreen() {
       onRefresh={LIVE ? refresh : undefined}
       header={<Bib race={next?.name ?? 'No race yet'} name={bib || name} rank={profileRank(self.medals)} foot={[bib && name, state.home, next && toGo(next)].filter(Boolean).join(' · ')} />}>
       {state.reviewer && <Row first title="Results to check" sub={state.toCheck ? `${state.toCheck} waiting for you` : 'Nothing waiting'} onPress={() => router.push('/review')} />}
+      <Numbers />
+      <PlusRow />
       <Cabinet person={self} />
       <Wins person={self} />
       <View>
         <Row first title="My progress" sub="Your weeks and best times" onPress={openProgress} />
         <Row title="My season" sub={main ? `Training for ${main.name}` : 'Your races, and the one to train for'} onPress={openSeason} />
+        {!LIVE && <Row title="Connect Garmin or Strava" sub={links.length ? `${listNames(links)} connected` : 'So your workouts add themselves'} onPress={openConnect} />}
         <Row title="Compare" sub="With friends, people just ahead of you and top athletes" onPress={() => openAthletes()} />
       </View>
       <View>
@@ -83,7 +125,10 @@ export default function YouScreen() {
       )}
       <View>
         <T kind="heading">{LIVE ? 'Account' : 'About'}</T>
-        <Row first title="Rules and privacy" onPress={() => router.push('/rules')} />
+        <Row first title="Terms, rules and privacy" onPress={() => router.push('/rules')} />
+        <Row title="Get a copy of my data" sub="Everything the app keeps about you, in one file" onPress={() => { sendData(); }} />
+        <Row title="Contact us" sub="Questions, problems or ideas" onPress={contact} />
+        <Row title="Credits" onPress={() => router.push('/credits')} />
         {LIVE && <Row title="Sign out" onPress={() => { signOut(); }} right={null} />}
         <Row title={LIVE ? 'Delete my account' : 'Start the demo over'} onPress={remove} right={<T kind="bold" color={c.red}>{LIVE ? 'Delete' : 'Reset'}</T>} />
       </View>

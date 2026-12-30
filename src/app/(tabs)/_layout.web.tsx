@@ -14,7 +14,7 @@ export default function TabsLayout() {
   const { state } = useStore();
   const waiting = state.asks.length + state.plans.length + invites(state).length + meetAsks(state).length + newComments(state).length;
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.red, tabBarStyle: { position: 'absolute', height: 62, backgroundColor: c.bg } }}>
+    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.red, tabBarInactiveTintColor: c.dim, tabBarStyle: { position: 'absolute', height: 62, backgroundColor: c.bg } }}>
       {TABS.map(([name, title, web]) => (
         <Tabs.Screen key={name} name={name} options={{ title, tabBarBadge: (name === 'friends' ? waiting : name === 'train' ? myNudges(state).length : name === 'you' ? state.toCheck : 0) || undefined, tabBarIcon: ({ color }) => <Icon ios="" web={web} color={String(color)} /> }} />
       ))}

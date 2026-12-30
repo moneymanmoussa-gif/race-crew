@@ -87,7 +87,7 @@ export const byWeek = (list: Piece[]) =>
   [...new Set(list.map((p) => p.week))].sort().reverse().map((week) => ({ week, list: list.filter((p) => p.week === week) }));
 
 /** How a kind of race reads in the middle of a sentence */
-export const inWords = (type: RaceType) => (type === 'marathon' || type === 'half' ? TYPES[type].name.toLowerCase() : TYPES[type].name);
+export const inWords = (type: RaceType) => TYPES[type].name.toLowerCase();
 /** 254 → "4:14", 4214 → "1:10:14" */
 export const gapText = (secs: number) => (secs < 3600 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` : clock(secs));
 const KM: Partial<Record<RaceType, number>> = { marathon: MARATHON, half: HALF };
