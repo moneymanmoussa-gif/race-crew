@@ -1,0 +1,44 @@
+# From here to the App Store
+
+In this order. Most waiting is for the company and Apple, so start with step 1. `npm run launch-check` says what is still missing.
+
+| | Step | Who | How long |
+| --- | --- | --- | --- |
+| 1 | **Start a company** such as an LLC, and ask for its free D-U-N-S number. Then the company’s name is on the App Store, and not yours | Both | Days to weeks |
+| 2 | **Join the Apple Developer Program** as that company, $99 a year. It needs a public website and an email address on the same web address. Going first as a person is faster, but then that person’s full name is public | Owner | 2 to 7 days |
+| 3 | **Get a web address** and an email address such as help@ | Website | An hour |
+| 4 | **Fill in the blanks**: `npm run fill-in -- name="..." address="..." email=... state=... answer="2 working days" site=https://...` It changes the website, the App Store page and the app at once. The address is public, so use a business or mailbox address | Website | Minutes |
+| 5 | **Have a lawyer read** the four pages in `site`, and `legal-checklist.md`. Then take the word Draft off the terms | Both | A week |
+| 6 | **Put `site` online**, and open all five pages on a phone | Website | An hour |
+| 7 | **The live database**: run what is waiting in `accounts-setup.md`, turn on Apple sign-in, set the keys for unlinking accounts, move to the paid plan | Owner | An hour |
+| 8 | **Make the test account** for Apple’s reviewer, see `accounts-setup.md` | Owner | Half an hour |
+| 9 | **Build the app**: `npx eas-cli build -p ios --profile production`, then `npx eas-cli submit -p ios` | Owner | An hour |
+| 10 | **Test it on real iPhones** with TestFlight. Go through “On a real iPhone” in `app-store-checklist.md`, then invite 20 to 50 runners for two weeks | Both | 2 to 3 weeks |
+| 11 | **Take the six pictures again** on a real iPhone, see `app-store-listing.md` | Look and design | An hour |
+| 12 | **Fill in the App Store page**: `npx eas-cli metadata:push`, then app privacy, the reviewer’s notes and the country by hand | Owner | An hour |
+| 13 | **Send it in.** Apple says at least half of apps are looked at within a day and 90% within two. If it says no, it says why, and you can fix it and answer | Owner | Days |
+| 14 | **Release it by hand** on a day you both picked | Both | |
+
+## Every day after that
+
+- Look at the reports. The app promises an answer within 24 hours.
+- Check results for gold and elite medals.
+- Answer the support email.
+
+## Would Apple say no?
+
+What reviewers most often stop, and where Race Crew stands:
+
+| Apple’s rule | Where we are |
+| --- | --- |
+| The app has to be finished (2.1) | No “coming soon” or demo text in the iPhone version. The reviewer gets a friend that answers |
+| People’s posts need a filter, reporting, blocking and contact (1.2) | All four are in. The contact row shows up once the support email is filled in |
+| Deleting the account inside the app (5.1.1) | In the You tab. Unlinking from Apple needs the keys in step 7 |
+| Privacy policy in the app and on the page (5.1.1) | In the app once the website is online |
+| Other people’s brands (5.2.1) | None on any screen, in the texts or in the pictures. A test checks it |
+| Health advice (1.4.1) | General information, with sources and a warning at sign-up, on every plan and in the terms |
+| Buying (3.1.1) | Nothing to buy, and the website doesn’t talk about it |
+| Signing in (4.8) | Only Sign in with Apple |
+| Reasons for the camera and photos (5.1.1) | Asked for when needed, and each says why |
+
+Nobody can promise that Apple says yes. This has been checked in the code and in a browser, not on an iPhone.
