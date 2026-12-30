@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { SOURCES, type SourceKey } from '@/lib/library';
+import { comeback, comebackWords, tooFar, tooFarWords } from '@/lib/comeback';
+import { COMING_BACK, SOURCES, type SourceKey } from '@/lib/library';
 import { stepPace } from '@/lib/pace';
 import { planWeek, readyFor, type Session } from '@/lib/plan';
+import { findRace } from '@/lib/select';
 import { inUnits } from '@/lib/sessions';
 import { useStore } from '@/lib/store';
 import { LEVELS, type Race, type RaceType } from '@/lib/types';
@@ -50,6 +52,25 @@ export function ReadyCard({ race }: { race: Race }) {
     <View style={[s.card, { backgroundColor: c.soft, gap: 6 }]}>
       <T kind="bold">{late ? `Starting at week ${week.number}` : 'Before week 1'}</T>
       <T>You should {late ? 'already ' : ''}be able to {readyFor(race.type, level, state.units, week.number)}. Not there yet? {late ? `${level ? `Switch to ${LEVELS[level - 1]}, or keep` : 'Keep'} your long sessions near what you’ve done lately. You can also pick a later race.` : `${easier} up to it slowly first.`}</T>
+    </View>
+  );
+}
+
+/** How to pick the plan up again after time away, or after missing the long runs. */
+export function ComebackCard({ race }: { race: Race }) {
+  const { state } = useStore();
+  const c = useColors();
+  const { level, aim } = state.mine[race.id];
+  const back = comeback(state, race), far = tooFar(state, race, (id) => findRace(state, id));
+  if (!back && !far) return null;
+  const lines = back ? comebackWords(back, planWeek(race, level), !!aim)
+    : [tooFarWords(far!)];
+  return (
+    <View style={[s.card, { backgroundColor: c.soft, gap: 6 }]}>
+      <T kind="sub">{back ? 'Welcome back' : 'Take the long run easy'}</T>
+      {lines.map((line) => <T key={line}>{inUnits(line, state.units)}</T>)}
+      {!!back && <T kind="small">Were you ill or hurt? Check with a doctor before you start again.</T>}
+      <Sources title="Read more" keys={back ? COMING_BACK : ['jump']} />
     </View>
   );
 }

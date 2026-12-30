@@ -8,6 +8,7 @@ import { openSession } from '@/components/training';
 import { Button, Check, FIXED, Icon, Row, s, Screen, T, tap, useColors } from '@/components/ui';
 import { dateRange, format, monday, parse } from '@/lib/dates';
 import { BUILT_ON } from '@/lib/library';
+import { myWeek } from '@/lib/days';
 import { weekTotal, wholePlan } from '@/lib/plan';
 import { findRace, goalOn, me } from '@/lib/select';
 import { inUnits } from '@/lib/sessions';
@@ -69,9 +70,9 @@ export default function WholePlan() {
                     <T>{week.note}</T>
                     {!!weekTotal(week, state.units) && <T kind="small">{weekTotal(week, state.units)}</T>}
                   </View>
-                  {week.sessions.map((q, k) => (
+                  {myWeek(state, race, at).map(({ q, i: k, day }) => (
                     <Row
-                      key={q.day + q.title} title={q.title} sub={`${q.day} · ${inUnits(q.detail, state.units)}`} onPress={() => openSession(race, mine.level, at, k)}
+                      key={q.day + q.title} title={q.title} sub={`${day} · ${inUnits(q.detail, state.units)}`} onPress={() => openSession(race, mine.level, at, k)}
                       left={past || current ? <View accessible accessibilityLabel={done.includes(k) ? 'Done' : 'Not done'}><Check on={done.includes(k)} /></View> : undefined}
                     />
                   ))}

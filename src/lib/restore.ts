@@ -1,3 +1,4 @@
+import { isDays } from './days';
 import { TYPES, type State } from './types';
 
 type Bag = Record<string, unknown>;
@@ -38,6 +39,8 @@ export function restore(raw: string | null, blank: State): State | null {
   }
   const s = out as State;
   s.mine = Object.fromEntries(Object.entries(s.mine).filter(([, m]) => isBag(m) && [0, 1, 2, 3].includes(m.stage) && isLevel(m.level)));
+  const good = (x: unknown) => Object.fromEntries(Object.entries(isBag(x) ? x : {}).filter(([k, v]) => isDay(k) && isDays(v))) as Record<string, string>;
+  s.days = Object.fromEntries(Object.entries(s.days).filter(([, d]) => isBag(d)).map(([k, d]) => [k, { week: good(d.week), from: good(d.from) }]));
   s.done = Object.fromEntries(Object.entries(s.done).filter(([k, list]) => isDay(k.split('|')[1]) && Array.isArray(list)).map(([k, list]) => [k, list.filter(Number.isInteger)]));
   s.logs = Object.fromEntries(Object.entries(s.logs).filter(([k, w]) => isDay(k.split('|')[1]) && isBag(w)));
   if (!isLevel(s.level)) s.level = 0;

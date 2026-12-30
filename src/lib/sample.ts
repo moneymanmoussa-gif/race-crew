@@ -1,6 +1,7 @@
 import { daysTo, iso, midnight, monday, parse } from './dates';
 import { best, profileRank, rankFor, STANDARDS } from './medals';
-import { planWeek, sessionDate } from './plan';
+import { dateOf } from './days';
+import { planWeek } from './plan';
 import { RACES } from './races';
 import { mainRace, me, workouts } from './select';
 import { kindOf } from './workout';
@@ -240,7 +241,7 @@ export function demoActivity(s: State, now = new Date()): Omit<Activity, 'id' | 
   const self = me(s), race = mainRace(s, self, now), today = iso(midnight(now)), week = monday(now);
   const plan = race ? planWeek(race, s.mine[race.id].level, now).sessions : [];
   const near = (d: string) => Math.round((+parse(d) - +parse(today)) / 864e5);
-  const [next] = plan.map((q, i) => ({ q, off: near(sessionDate(race!, week, q)), open: !(s.done[`${race!.id}|${week}`] ?? []).includes(i) }))
+  const [next] = plan.map((q, i) => ({ q, off: near(dateOf(s, race!, week, q)), open: !(s.done[`${race!.id}|${week}`] ?? []).includes(i) }))
     .filter(({ q, off, open }) => open && q.mins && kindOf(q.title) !== 'race' && Math.abs(off) <= 1).sort((a, b) => Math.abs(a.off) - Math.abs(b.off));
   const kind = next && kindOf(next.q.title);
   // Each extra one is a little longer than the last, so no two look the same.

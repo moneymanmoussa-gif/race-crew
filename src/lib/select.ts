@@ -2,6 +2,7 @@ import { daysTo, format, iso, isPast, monday, parse } from './dates';
 import { BARE, CITY_NAMES } from './cities';
 import { courseOf } from './facts';
 import { GEAR } from './gear';
+import { dateOf } from './days';
 import { planWeek, sessionDate } from './plan';
 import { RACES } from './races';
 import { EXTRAS } from './workout';
@@ -168,7 +169,7 @@ export function streak(weeks: WeekStat[]) {
   return n;
 }
 
-/** `day` is when the plan had it, or the day of an extra workout. */
+/** `day` is when the plan had it, the day I moved it to, or the day of an extra workout. */
 export type Done = { key: string; week: string; day: string; title: string; log: Workout | null } & ({ race: Race; i: number; extra?: undefined } | { extra: Extra; race?: undefined; i?: undefined });
 /** Everything someone did, newest first: sessions from their plan and extra workouts. For friends, only sessions they said more about. */
 export function workouts(s: State, p: Person): Done[] {
@@ -177,7 +178,7 @@ export function workouts(s: State, p: Person): Done[] {
     const [id, week, n] = key.split('|');
     const race = findRace(s, id), i = Number(n);
     const session = race && planWeek(race, levelOn(p, id), parse(week)).sessions[i];
-    return session ? [{ key, race, week, day: sessionDate(race, week, session), i, title: session.title, log: p.logs[key] ?? null }] : [];
+    return session ? [{ key, race, week, day: p.id === ME ? dateOf(s, race, week, session) : sessionDate(race, week, session), i, title: session.title, log: p.logs[key] ?? null }] : [];
   });
   return [...p.extras.map((extra): Done => ({ key: extra.id, week: monday(parse(extra.day)), day: extra.day, title: EXTRAS[extra.kind], log: extra.log, extra })), ...plan]
     .sort((a, b) => b.week.localeCompare(a.week) || b.day.localeCompare(a.day) || (b.i ?? 0) - (a.i ?? 0));

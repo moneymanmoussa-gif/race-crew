@@ -6,7 +6,7 @@ import { openPerson, WeekRow } from '@/components/friend-bits';
 import { GoalTimeRow, usePace } from '@/components/goal-bits';
 import { NoRace } from '@/components/no-race';
 import { openAthletes } from '@/components/compare-bits';
-import { openPlans, ReadyCard } from '@/components/plan-bits';
+import { ComebackCard, openPlans, ReadyCard } from '@/components/plan-bits';
 import { openPlus, useLocked } from '@/components/plus-bits';
 import { TodaysMeets } from '@/components/meet-bits';
 import { MyRaceCards } from '@/components/race-week';
@@ -16,7 +16,8 @@ import { WeekStrip } from '@/components/week-strip';
 import { LIVE } from '@/lib/backend';
 import { inWords } from '@/lib/compare';
 import { format, iso, isPast, midnight, monday, parse, toGo } from '@/lib/dates';
-import { keySessions, planWeek, sessionDate, weekTotal } from '@/lib/plan';
+import { myWeek } from '@/lib/days';
+import { DAYS, keySessions, planWeek, weekTotal } from '@/lib/plan';
 import { HOURS } from '@/lib/reminders';
 import { alsoDid, committed, doneThisWeek, lastWeeks, listNames, mainRace, me, ME, myCommitted, myNudges, progress, weekKey, workouts } from '@/lib/select';
 import { inUnits } from '@/lib/sessions';
@@ -76,16 +77,16 @@ export default function TrainScreen() {
   const [x, goal] = progress(state, self, race);
   const weeks = lastWeeks(state, self, race);
   const resting = state.rests.includes(start);
-  const dates = week.sessions.map((q) => sessionDate(race, start, q));
+  // In the order I do them, with what I moved
+  const plan = myWeek(state, race, start), open = plan.filter((p) => !done.includes(p.i));
   // Today's session, or else the next one this week that is still open
-  const now = dates.findIndex((d, i) => d === today && !done.includes(i));
-  const next = dates.findIndex((d, i) => d > today && !done.includes(i));
-  const did = dates.findIndex((d, i) => d === today && done.includes(i));
+  const now = open.find((p) => p.date === today)?.i ?? -1, next = open.find((p) => p.date > today);
+  const did = plan.find((p) => p.date === today && done.includes(p.i))?.i ?? -1;
   const logOf = (i: number) => state.logs[`${weekKey(race.id)}|${i}`];
   const total = totalsLine(workouts(state, self).filter((w) => w.week === start && (w.extra || w.race.id === race.id)), state.units);
   const friends = committed(state, race.id).filter((m) => m.person.friend);
   // What to keep in a busy week, less what is done already
-  const key = keySessions(week), open = [...new Set(week.sessions.filter((q, i) => q.key && !done.includes(i)).map((q) => q.title))];
+  const key = keySessions(week), keep = [...new Set(week.sessions.filter((q, i) => q.key && !done.includes(i)).map((q) => q.title))];
 
   return (
     <Screen
@@ -117,6 +118,7 @@ export default function TrainScreen() {
       )}
       <MyRaceCards />
       {week.number > 1 && <ReadyCard race={race} />}
+      {!resting && <ComebackCard race={race} />}
       <TodaysMeets />
       {myNudges(state).map((n) => <NudgeCard key={n.from} nudge={n} />)}
 
@@ -142,7 +144,7 @@ export default function TrainScreen() {
         <View style={{ gap: 10 }}>
           <View>
           <T kind="heading">{did >= 0 ? 'Done for today' : x >= goal ? 'Week goal done' : 'Nothing planned today'}</T>
-          <T>{next >= 0 ? `Next up: ${week.sessions[next].title} on ${format(parse(dates[next]), { weekday: 'long' })}.` : done.length < week.sessions.length ? 'You can still catch up on a session below.' : 'That’s the whole week. Rest well.'}</T>
+          <T>{next ? `Next up: ${next.q.title} on ${format(parse(next.date), { weekday: 'long' })}.` : done.length < week.sessions.length ? 'You can still catch up on a session below.' : 'That’s the whole week. Rest well.'}</T>
           </View>
           {did >= 0 && !logOf(did) && week.left > 1 && <Button title="Add how it went" onPress={() => openWorkout(race.id, start, did)} />}
         </View>
@@ -153,19 +155,19 @@ export default function TrainScreen() {
           <T kind="heading">This week</T>
           <T kind="bold" color={x >= goal ? c.red : c.dim}>{x >= goal ? `Goal hit, ${x} done` : `${x} of ${goal} done`}</T>
         </View>
-        <WeekStrip today={(new Date().getDay() + 6) % 7} days={Array.from({ length: 7 }, (_, d) => { const at = parse(start); at.setDate(at.getDate() + d); const i = dates.indexOf(iso(at)); return i < 0 ? null : { kind: kindOf(week.sessions[i].title), done: done.includes(i) }; })} />
+        <WeekStrip today={(new Date().getDay() + 6) % 7} days={Array.from({ length: 7 }, (_, d) => { const at = parse(start); at.setDate(at.getDate() + d); const on = plan.filter((p) => p.date === iso(at)), left = on.find((p) => !done.includes(p.i)); return on.length ? { kind: kindOf((left ?? on[0]).q.title), done: !left } : null; })} />
         {!!total && <T kind="bold">{total}</T>}
         {!!streakLine(weeks) && <T kind="small">{streakLine(weeks)}</T>}
         {x >= goal && <Button quiet title="Share my week" onPress={() => openShare()} />}
         <View>
-          {week.sessions.map((q, i) => (
+          {plan.map(({ q, i, day }, k) => (
             <SessionRow
-              key={q.day + q.title} first={!i} session={q} pace={i === now ? '' : paceOf(q)} on={done.includes(i)} log={logOf(i)} others={alsoDid(state, race, q)} onLog={() => openWorkout(race.id, start, i)}
+              key={q.day + q.title} first={!k} session={q} day={day} pace={i === now ? '' : paceOf(q)} on={done.includes(i)} log={logOf(i)} others={alsoDid(state, race, q)} onLog={() => openWorkout(race.id, start, i)}
               onToggle={() => toggle(i)} onInfo={() => openSession(race, level, start, i)}
             />
           ))}
         </View>
-        {!!key.length && open.length > 0 && x < goal && !resting && <T kind="small"><T kind="small" style={{ fontWeight: '600' }}>Busy week? </T>Keep {listNames(open)}, and skip the rest.</T>}
+        {!!key.length && keep.length > 0 && x < goal && !resting && <T kind="small"><T kind="small" style={{ fontWeight: '600' }}>Busy week? </T>Keep {listNames(keep)}, and skip the rest.</T>}
         <Extras />
       </View>
 
@@ -194,6 +196,7 @@ export default function TrainScreen() {
         {mine.filter((r) => !isPast(r)).length > 1 && <Row first title="Your season" sub={`Main race: ${main?.name}`} onPress={openSeason} />}
         <GoalTimeRow race={race} />
         <GoalPicker race={race} planned={week.sessions.length} />
+        {week.left > 1 && <Row first title="Your training days" sub={DAYS.filter((d) => plan.some((p) => p.day === d)).join(', ')} onPress={() => router.push({ pathname: '/training-days', params: { race: race.id } })} />}
         <View style={{ gap: 8 }}>
           <T kind="bold">Plan</T>
           <Chips items={[['0', LEVELS[0]], ['1', LEVELS[1]], ['2', locked ? `${LEVELS[2]} (Plus)` : LEVELS[2]]] as const} value={String(level) as '0'} onChange={(v) => { if (v === '2' && locked) openPlus('advanced'); else setLevel(race.id, Number(v) as Level); }} />

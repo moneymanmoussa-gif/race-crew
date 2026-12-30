@@ -5,7 +5,7 @@ import type { Act, Challenge, Division, Entry, Extra, Level, Medal, Meet, Nudge,
 export type Snapshot = {
   me: { name: string; home: string; level: Level; nudges: boolean; compare: boolean; agreed?: string; main?: string | null; clubs?: string[]; wins: number; code: string; reviewer: boolean } | null;
   to_check: number;
-  private: { entries?: Record<string, { bib?: string; aim?: number }>; gear?: Record<string, boolean>; extraGear?: Record<string, string[]>; division?: Division } | null;
+  private: { entries?: Record<string, { bib?: string; aim?: number }>; gear?: Record<string, boolean>; extraGear?: Record<string, string[]>; division?: Division; days?: State['days'] } | null;
   entries: Entry[];
   checkins: { race: string; week: string; session: number; log: Workout | null }[];
   extras: Extra[];
@@ -56,6 +56,7 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     main: x.me?.main ?? null,
     clubs: x.me?.clubs ?? [],
     mine,
+    days: x.private?.days ?? {},
     done,
     logs,
     extras: x.extras,
@@ -106,4 +107,5 @@ export const privatePart = (s: State): NonNullable<Snapshot['private']> => ({
   gear: Object.fromEntries(Object.entries(s.gear).filter(([, on]) => on)),
   extraGear: s.extraGear,
   division: s.division,
+  days: Object.fromEntries(Object.entries(s.days).filter(([id]) => s.mine[id])),
 });

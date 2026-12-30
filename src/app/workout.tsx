@@ -6,7 +6,8 @@ import { LogForm } from '@/components/log-form';
 import { Close } from '@/components/race-bits';
 import { s, Screen, success, T } from '@/components/ui';
 import { format, parse } from '@/lib/dates';
-import { planWeek, sessionDate } from '@/lib/plan';
+import { dateOf } from '@/lib/days';
+import { planWeek } from '@/lib/plan';
 import { findRace } from '@/lib/select';
 import { inUnits } from '@/lib/sessions';
 import { useStore } from '@/lib/store';
@@ -28,7 +29,7 @@ export default function WorkoutForm() {
       <View style={[s.between, { alignItems: 'flex-start' }]}>
         <View style={s.flex}>
           <T kind="title">How did it go?</T>
-          <T>{session.title} · {format(parse(sessionDate(race, week, session)), { weekday: 'long', month: 'short', day: 'numeric' })}</T>
+          <T>{session.title} · {format(parse(dateOf(state, race, week, session)), { weekday: 'long', month: 'short', day: 'numeric' })}</T>
           <T kind="small">The plan: {inUnits(session.detail, state.units)}</T>
         </View>
         <Close />
