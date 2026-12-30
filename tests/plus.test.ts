@@ -3,6 +3,7 @@ import './clock';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import { BRANDS } from '../src/lib/also';
 import { iso } from '../src/lib/dates';
 import { DREAMS, firstRaces, planFit } from '../src/lib/first-race';
 import { fineprint, OFFERS, PERKS, plusOf, TRIAL } from '../src/lib/plus';
@@ -59,12 +60,12 @@ test('asking the crew along says what, when, where and how', () => {
   assert.doesNotMatch(crewWords(race, ''), /code/);
 });
 
-test('every kind of race is a dream, Ironman included, and brand names only name real events', () => {
+test('every kind of race is a dream, and the example is a real event with a plain name', () => {
   assert.deepEqual(DREAMS.map((d) => d[0]).sort(), Object.keys(TYPES).sort());
   for (const [kind, label, like] of DREAMS) {
-    assert.equal(like?.type, kind, label); assert.equal(label, TYPES[kind].name); assert.doesNotMatch(label, /ironman|hyrox|spartan/i);
+    assert.equal(like?.type, kind, label); assert.equal(label, TYPES[kind].name); assert.doesNotMatch(`${label} ${like.name}`, BRANDS);
   }
-  assert.equal(DREAMS[0][2].name, 'IRONMAN Lake Placid');
+  assert.equal(DREAMS[0][2].name, 'Lake Placid Full Triathlon');
 });
 
 test('an age is a whole number that someone could be', () => {

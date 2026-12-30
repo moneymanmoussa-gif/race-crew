@@ -20,7 +20,8 @@ export function DayTile({ day, time, mine }: { day?: number; time?: string; mine
   if (day === undefined) return <TinyBib top="Runs" mine={!!mine} width={64}><Icon ios="calendar" web="calendar_month" size={22} /></TinyBib>;
   return (
     <TinyBib top={DAYS[day].slice(0, 3)} mine={!!mine} width={64}>
-      <T kind="sub" maxFontSizeMultiplier={1.1} numberOfLines={1}>{at}{!!half && <T kind="small" maxFontSizeMultiplier={1.1} style={{ fontSize: 12 }}> {half}</T>}</T>
+      {/* "evening" is longer than any time of day. */}
+      <T kind="sub" maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit style={at.length > 5 && { fontSize: 16 }}>{at}{!!half && <T kind="small" maxFontSizeMultiplier={1.1} style={{ fontSize: 12 }}> {half}</T>}</T>
     </TinyBib>
   );
 }

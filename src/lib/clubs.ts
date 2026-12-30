@@ -154,7 +154,7 @@ export const CLUBS: Club[] = [
   { id: 'pdx-away', name: 'Run Away Club', city: 'Portland', runs: [['Thu', '18:30', 'Away Days Brewing']], tags: ['all', 'social'] },
   { id: 'pdx-village', name: 'Village Run Club', city: 'Portland', runs: [['Sat', '08:30', 'Lost & Found Coffee, Multnomah Village']], cost: 'Free', tags: ['social'] },
   { id: 'pdx-kittens', name: 'Kittens Run Club', city: 'Portland', runs: [['Sat', '09:00', '', 'The run starts at 9:30 am']] },
-  { id: 'pdx-dead', name: 'Deadstock Run Club', city: 'Portland', runs: [['Tue', '19:00', '']], about: 'The start is on their Strava page.' },
+  { id: 'pdx-dead', name: 'Deadstock Run Club', city: 'Portland', runs: [['Tue', '19:00', '']], about: 'They post the start on their own page.' },
 
   // Miami, Tampa and Orlando
   { id: 'mia-mrc', name: 'Miami Run Club', city: 'Miami', runs: [['Tue', '19:15', '1300 Brickell Avenue'], ['Wed', '06:00', ''], ['Thu', '20:00', ''], ['Fri', '19:15', '']], cost: 'Free', tags: ['all'] },

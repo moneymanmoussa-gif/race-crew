@@ -977,7 +977,7 @@ test('a copy of my data has everything of mine and nothing of anyone else', asyn
   // A new table about people has to be added to the copy, or named here with a reason
   const tables = (await db.query<{ t: string }>(`select distinct c.conrelid::regclass::text as t from pg_constraint c where c.contype = 'f' and c.confrelid in ('app.profiles'::regclass, 'app.medals'::regclass, 'app.entries'::regclass)`)).rows.map((r) => r.t);
   const body = (await db.query<{ d: string }>(`select pg_get_functiondef('public.my_data()'::regprocedure) as d`)).rows[0].d;
-  const leftOut = ['app.friends', 'app.reviewers']; // a number, and a job rather than data
+  const leftOut = ['app.friends', 'app.reviewers', 'app.greeters']; // a number, a job rather than data, and a mark on our own test account
   assert.deepEqual(tables.filter((t) => !leftOut.includes(t) && !body.includes(`${t} `)), []);
 });
 
@@ -1103,4 +1103,17 @@ test('cities on my map come back on another phone, and nobody else gets them', a
   await go(a, 'save_private', { p_data: privatePart({ ...EMPTY, cities: ['Moab, UT', 'Duluth, MN'] }) });
   assert.deepEqual(applySnapshot(EMPTY, await snap(a), a).cities, ['Moab, UT', 'Duluth, MN']);
   assert.ok(!JSON.stringify(await snap(b)).includes('Duluth'));
+});
+
+test('only the account for the app review says yes by itself', async () => {
+  const [host, plain, a] = [await person('Casey'), await person('Plain'), await person('Reviewer')], code = async (id: string) => (await snap(id)).me.code;
+  await db.query('insert into app.greeters values ($1)', [host]);
+  await go(a, 'add_friend', { p_code: await code(host) }); await go(a, 'add_friend', { p_code: await code(plain) });
+  assert.deepEqual([find(await snap(a), host)?.friend, find(await snap(a), plain)], [true, undefined]);
+  assert.deepEqual([(await snap(host)).asks.length, (await snap(plain)).asks.length], [0, 1]);
+  // It can still turn someone away, and asking others stays a question.
+  await go(host, 'remove_friend', { p_user: a }); assert.equal(find(await snap(a), host), undefined);
+  await go(host, 'add_friend', { p_code: await code(plain) }); assert.equal((await snap(plain)).asks.length, 2);
+  for (const role of ['anon', 'authenticated']) await assert.rejects(db.transaction(async (tx) => { await tx.exec(`set local role ${role}`); await tx.query('insert into app.greeters values ($1)', [a]); }), /permission denied/);
+  await go(host, 'delete_account'); assert.equal((await db.query('select 1 from app.greeters')).rows.length, 0);
 });

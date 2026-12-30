@@ -164,10 +164,10 @@ test('a long name is cut between words on the map', () => {
   for (const [name, short] of [['Mine Road Half Marathon', 'Mine Road Half'], ['Moab Half', 'Moab Half'], ['Backyard Canyon Half', 'Backyard Canyon'], ['Llanfairpwllgwyngyll Run', 'Llanfairpwllgwyn'], ['Exactly Sixteen! x', 'Exactly Sixteen!']]) assert.equal(shortName(name), short);
 });
 
-test('a bib carries the name of the event, and a brand only when it is part of that name', () => {
+test('a bib says what kind of race it is, and a brand only when someone typed it in the name of a race they added', () => {
   const says = (type: Race['type'], name: string) => { const b = bibOf({ type, name, label: shortName(name) }); return `${b.top} / ${b.title}`; };
   const of = (id: string) => { const b = bibOf(RACES.find((r) => r.id === id)!); return `${b.top} / ${b.title}`; };
-  assert.deepEqual(['hx-chi', 'hx-wch', 'tr-lak', 'tr-oce', 'ma-bos'].map(of), ['HYROX / Chicago', 'HYROX / Worlds', 'IRONMAN / Lake Placid', 'IRONMAN 70.3 / Oceanside', 'Marathon / Boston']);
+  assert.deepEqual(['hx-chi', 'hx-wch', 'tr-lak', 'tr-oce', 'ma-bos'].map(of), ['Hybrid / Chicago', 'Hybrid / Hybrid Worlds', 'Full tri / Lake Placid', 'Half tri / Oceanside', 'Marathon / Boston']);
   assert.equal(says('hyrox', 'HYROX New York City'), 'HYROX / New York City');
   assert.equal(says('mid', 'Ironman 70.3 Michigan'), 'IRONMAN 70.3 / Michigan');
   // Not the name of an event, or not that kind of race
@@ -176,7 +176,8 @@ test('a bib carries the name of the event, and a brand only when it is part of t
   assert.equal(says('full', 'Ironmanly Tri'), 'Full tri / Ironmanly Tri');
   assert.equal(says('marathon', 'HYROX Marathon'), 'Marathon / HYROX Marathon');
   for (const r of RACES) { const b = bibOf(r); assert.ok(b.title && b.title.length <= 17 && b.width >= 66 && b.width <= 170, `${r.name}: ${b.title}`); }
-  assert.ok(RACES.filter((r) => r.type === 'hyrox').every((r) => bibOf(r).top === 'HYROX'));
-  // Whichever word someone types, they find them.
+  assert.ok(RACES.filter((r) => r.type === 'hyrox').every((r) => bibOf(r).top === 'Hybrid'));
+  // Whichever word someone types, they find them, also while adding a race that is already here.
+  for (const [type, name, id] of [['hyrox', 'HYROX Chicago', 'hx-chi'], ['mid', 'Eagleman 70.3', 'tr-eag'], ['half', 'Rock n Roll Nashville', 'ha-nas']] as const) assert.ok(similar(demoState(), { type, name, city: 'Denver', start: '2027-12-01' }, new Date(2026, 11, 30)).some((r) => r.id === id), name);
   assert.equal(guessType('hyrox dallas'), 'hyrox');
 });

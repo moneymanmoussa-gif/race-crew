@@ -1,0 +1,53 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "version": "1.0.0",
+    "copyright": "2027 name to be added before launch",
+    "info": {
+      "en-US": {
+        "title": "Race Crew: Train With Friends",
+        "subtitle": "Marathon & triathlon training",
+        "promoText": "Pick a race, bring your friends and count down together. Every race comes with a week-by-week plan, and every finish hangs on your medal wall.",
+        "description": "Signing up is easy. Getting to the start line is easier with friends.\n\nRace Crew is where you and your friends pick a race, train for it together, and hang the medal on your wall when it’s done.\n\nPICK A RACE\n• Hundreds of races on one map: half marathons, marathons, triathlons, hybrid races, obstacle races and ultras\n• Tap “I’m in” and the countdown starts\n• See which friends are coming, or add your own local race\n\nTRAIN FOR IT\n• A week-by-week plan for every race: beginner, intermediate or advanced\n• A guide for each session, with what to do, how hard and why\n• Log your distance, time and how it felt\n• Life happens. Take a week off and keep your streak\n\nDO IT TOGETHER\n• High fives, comments and friendly nudges\n• Challenges with a leaderboard\n• Meetups with a time and a place\n• 300 run clubs in 46 cities\n\nHANG YOUR MEDALS\n• Every finish gets its own drawn medal, made for the place you raced\n• Add a photo of your real medal if you like\n• Turn your wall into a picture for your story or group chat\n\nRACE WEEK\n• A packing list, good luck messages from friends, and a calm plan for the last days\n\nYOUR TRAINING IS YOUR BUSINESS\n• Only friends see you on the map\n• We never read your location. You pick a home city yourself\n• No ads, and we never sell your information\n• Get a copy of your data or delete your account inside the app\n\nRace Crew is free, and for people 18 and over.\n\nRace Crew gives general training information, not medical advice. Check with a doctor before you start. Picking a race here doesn’t enter you in it. Race Crew isn’t connected to or endorsed by any race or organizer.\n\nTerms of use: https://site-to-be-added.example/terms.html\nPrivacy policy: https://site-to-be-added.example/privacy.html",
+        "keywords": ["half", "plan", "running", "run", "club", "hybrid", "obstacle", "ultra", "pace", "medal", "countdown", "calendar", "group", "partner", "goal"],
+        "marketingUrl": "https://site-to-be-added.example",
+        "supportUrl": "https://site-to-be-added.example/support.html",
+        "privacyPolicyUrl": "https://site-to-be-added.example/privacy.html",
+        "screenshots": {
+          "APP_IPHONE_67": ["./store/iphone-large/1-dont-race-alone.jpg", "./store/iphone-large/2-medal-wall.jpg", "./store/iphone-large/3-plan.jpg", "./store/iphone-large/4-friends.jpg", "./store/iphone-large/5-high-fives.jpg", "./store/iphone-large/6-race-week.jpg"],
+          "APP_IPHONE_61": ["./store/iphone-medium/1-dont-race-alone.jpg", "./store/iphone-medium/2-medal-wall.jpg", "./store/iphone-medium/3-plan.jpg", "./store/iphone-medium/4-friends.jpg", "./store/iphone-medium/5-high-fives.jpg", "./store/iphone-medium/6-race-week.jpg"]
+        }
+      }
+    },
+    "categories": ["HEALTH_AND_FITNESS", "SPORTS"],
+    "release": { "automaticRelease": false, "phasedRelease": false },
+    "advisory": {
+      "ageAssurance": true,
+      "parentalControls": false,
+      "userGeneratedContent": true,
+      "messagingAndChat": true,
+      "advertising": false,
+      "unrestrictedWebAccess": false,
+      "healthOrWellnessTopics": true,
+      "medicalOrTreatmentInformation": "NONE",
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "profanityOrCrudeHumor": "NONE",
+      "matureOrSuggestiveThemes": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealistic": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "gunsOrOtherWeapons": "NONE",
+      "contests": "NONE",
+      "gambling": false,
+      "gamblingSimulated": "NONE",
+      "lootBox": false,
+      "kidsAgeBand": null,
+      "ageRatingOverride": "NONE",
+      "ageRatingOverrideV2": "EIGHTEEN_PLUS",
+      "koreaAgeRatingOverride": "NONE"
+    }
+  }
+}
