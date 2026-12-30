@@ -2,15 +2,17 @@ import { CITIES } from './cities';
 import { clubsByCity } from './club';
 import { CLUBS } from './clubs';
 import { isPast } from './dates';
+import { kmBetween } from './near';
+import { around, cityName, raceCity } from './places';
 import { allRaces, findRace, firstName, headcount, mapPeople, matches, ME } from './select';
 import { TYPES, type Filter, type Person, type RaceType, type State } from './types';
 
-export type Focus = { race?: string; person?: string };
+export type Focus = { race?: string; person?: string; city?: string };
 export type LatLon = { latitude: number; longitude: number };
 export type Pin = {
   key: string;
-  /** `clubs` is every run club in one city */
-  kind: 'race' | 'people' | 'clubs';
+  /** `clubs` is every run club in one city, and `city` one I put on the map */
+  kind: 'race' | 'people' | 'clubs' | 'city';
   at: LatLon;
   title: string;
   /** Read aloud in place of the title */
@@ -31,6 +33,16 @@ export type Line = { key: string; points: LatLon[]; mine: boolean; dashed: boole
 export type Region = LatLon & { latitudeDelta: number; longitudeDelta: number };
 
 export const USA: Region = { latitude: 38.5, longitude: -96.5, latitudeDelta: 34, longitudeDelta: 60 };
+/** The whole map for someone: the US, or as much of the world around a home that is not in North America */
+export function wide(home: string): Region {
+  const [lat, lon] = CITIES[home] ?? CITIES.Denver;
+  return lat > 14 && lat < 73 && lon > -170 && lon < -50 ? USA : { ...USA, latitude: Math.max(-45, Math.min(55, lat)), longitude: lon };
+}
+/** The corners of the box that shows a city with everything around it */
+export function cityBox(city: string): LatLon[] {
+  const [lat, lon] = CITIES[city] ?? CITIES.Denver, side = 0.62 / Math.max(0.3, Math.cos((lat * Math.PI) / 180));
+  return [at(lat - 0.62, lon - side), at(lat + 0.62, lon + side)];
+}
 
 const at = (lat: number, lon: number): LatLon => ({ latitude: lat, longitude: lon });
 export const homeOf = (p: Person) => at(...(CITIES[p.home] ?? CITIES.Denver));
@@ -81,6 +93,12 @@ export function pinsFor(s: State, filter: Filter, focus: Focus, faces: Record<st
       width: title.length * 7.6 + 22 + seen.length * 19, height: seen.length ? 30 : 24,
     });
   }
+  if (filter !== 'clubs' && !focused)
+    for (const city of s.cities) {
+      if (!CITIES[city]) continue;
+      const n = around(s, city, filter).races.length, title = `${cityName(city)} ${n}`;
+      pins.push({ key: `city-${city}`, kind: 'city', at: at(...CITIES[city]), title, label: `${cityName(city)}, ${n} race${n === 1 ? '' : 's'} nearby`, target: city, count: n, mine: false, faded: false, priority: 480, width: title.length * 7.6 + 42, height: 28 });
+    }
   if (filter === 'clubs' && !focused)
     for (const { city, clubs } of clubsByCity(CLUBS, s.home)) {
       const title = `${city.split(',')[0]} ${clubs.length}`, mine = clubs.some((c) => s.clubs.includes(c.id)), home = city === s.home;
@@ -119,6 +137,7 @@ export function linesFor(s: State, filter: Filter, focus: Focus): Line[] {
 export function focusPoints(s: State, focus: Focus): LatLon[] {
   const race = findRace(s, focus.race);
   if (race) return [at(race.lat, race.lon), ...mapPeople(s).filter((p) => p.races.some((x) => x.race === race.id)).map(homeOf)];
+  if (focus.city) return cityBox(focus.city);
   const p = mapPeople(s).find((x) => x.id === focus.person);
   if (!p) return [];
   return [homeOf(p), ...p.races.flatMap((x) => { const r = findRace(s, x.race); return r ? [at(r.lat, r.lon)] : []; })];
@@ -132,14 +151,21 @@ export function project(p: LatLon, region: Region, w: number) {
 
 export type Shape = 'full' | 'dot' | 'hidden';
 /** `dy` moves a name tag up or down, in points, to find it a clear spot beside its city. A face alone can move sideways too, by `dx`. */
-export type Placement = { shape: Shape; dy: number; dx?: number };
+export type Placement = { shape: Shape; dy: number; dx?: number; /** Races this dot stands for, when there is no room for each of them */ group?: string[] };
 const BESIDE = [[0, 0], [0, -16], [0, 16], [-22, 0], [22, 0], [-22, -16], [22, -16], [-22, 16], [22, 16], [0, -32], [0, 32], [-34, 0], [34, 0], [-34, -18], [34, -18], [-34, 18], [34, 18]] as const;
+/** Where a race without room for its bib can stand: on its spot, or just off a bib that is already there */
+const BY_A_BIB = [[0, 0], [0, 15], [-24, 0], [24, 0], [-24, 15], [24, 15]] as const;
+/** Races this close on the screen become one dot with a number, and further away when there is no other room. */
+const TOGETHER = 27, SQUEEZED = 60;
 /** Decide which pins get a full label at this zoom so that labels never overlap. */
 export function declutter(pins: Pin[], region: Region, w: number): Record<string, Placement> {
   const placed: [number, number, number, number][] = [];
   const clash = (b: [number, number, number, number], gap: number) =>
     placed.some((p) => b[0] < p[0] + p[2] + gap && b[0] + b[2] + gap > p[0] && b[1] < p[1] + p[3] + gap && b[1] + b[3] + gap > p[1]);
   const out: Record<string, Placement> = {};
+  const groups: { x: number; y: number; keys: string[] }[] = [];
+  const closest = (x: number, y: number, most: number) =>
+    groups.map((g) => [Math.hypot(g.x - x, g.y - y), g] as const).filter(([d]) => d < most).sort((a, b) => a[0] - b[0])[0]?.[1];
   for (const pin of pins) {
     const { x, y } = project(pin.at, region, w);
     const box = (dy: number): [number, number, number, number] =>
@@ -153,13 +179,30 @@ export function declutter(pins: Pin[], region: Region, w: number): Record<string
     // A friend with a picture keeps it when there is no room for the name, a little to the side if need be.
     const face = pin.kind === 'people' && !!pin.faces?.length && !pin.faded, s = pin.kind === 'race' ? 22 : face ? 28 : 12;
     const dot = ([right, down]: readonly [number, number]): [number, number, number, number] => [x + right - s / 2, y + down - s / 2, s, s];
-    const spot = (face ? BESIDE : BESIDE.slice(0, 1)).find((d) => !clash(dot(d), 0));
+    const race = pin.kind === 'race' && !pin.faded, joins = race && !pin.mine;
+    const near = joins ? closest(x, y, TOGETHER) : undefined;
+    const spot = near ? undefined : (face ? BESIDE : race ? BY_A_BIB : BESIDE.slice(0, 1)).find((d) => !clash(dot(d), 0));
+    const host = joins && !spot ? near ?? closest(x, y, SQUEEZED) : undefined;
+    if (host) {
+      host.keys.push(pin.key);
+      out[pin.key] = { shape: 'hidden', dy: 0 };
+      continue;
+    }
     if (!spot && !pin.mine && !(pin.priority > 800)) out[pin.key] = { shape: 'hidden', dy: 0 };
     else {
       const [dx, down] = spot ?? BESIDE[0];
       placed.push(dot([dx, down]));
       out[pin.key] = { shape: 'dot', dy: down, dx };
+      if (joins) groups.push({ x: x + dx, y: y + down, keys: [pin.key] });
     }
   }
+  for (const { keys } of groups) if (keys.length > 1) out[keys[0]].group = keys;
   return out;
+}
+
+/** What a tap on a dot with a number does: zoom in on its races, or list them when they are all in one place. */
+export function openGroup(s: State, pins: Pin[], keys: string[]): { zoom: LatLon[] } | { city: string } {
+  const all = pins.filter((p) => keys.includes(p.key)).map((p) => p.at), here = ({ latitude, longitude }: LatLon) => [latitude, longitude] as const;
+  const far = Math.max(...all.map((p) => kmBetween(here(all[0]), here(p))));
+  return far > 25 ? { zoom: all } : { city: raceCity(findRace(s, keys[0])!) };
 }

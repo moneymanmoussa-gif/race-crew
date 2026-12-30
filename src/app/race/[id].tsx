@@ -14,14 +14,20 @@ import { useSafety } from '@/components/safety';
 import { Avatar, Button, Faces, Field, FIXED, Icon, Row, s, Screen, success, T, tap, Tiles, useColors, type Tile } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { dateRange, daysTo, format, isPast, parse, toGo } from '@/lib/dates';
+import { ask } from '@/lib/ask';
+import { cityLabel } from '@/lib/club';
 import { inWords } from '@/lib/compare';
 import { STATIONS } from '@/lib/moves';
 import { fromHome } from '@/lib/near';
+import { mapLink } from '@/lib/new-race';
+import { cityName, raceCity } from '@/lib/places';
 import { planWeek, wholePlan } from '@/lib/plan';
 import { whoSees } from '@/lib/private';
 import { committed, crewOf, findRace, headcount, inRaceWeek, inviterOf, ME, nameList } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES, TYPES, type Stage } from '@/lib/types';
+
+const go = (url: string) => { Linking.openURL(url).catch(() => {}); };
 
 export default function RaceSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -70,8 +76,11 @@ export default function RaceSheet() {
     router.dismissTo(tab === 'train' ? { pathname: '/train', params: { race: race.id } } : { pathname: '/friends', params: { crew: race.id } });
   };
 
+  const added = race.id.startsWith('added-'), way = added ? mapLink(race) : null;
   const kind = TYPES[race.type], names = nameList(committed(state, race.id).filter((m) => m.person.id !== ME), Math.max(0, headcount(state, race.id) - (mine?.stage ? 1 : 0)));
   const faces = committed(state, race.id).map((m) => m.person).filter((p) => p.id !== ME);
+  // A link someone else typed in: say where it goes first.
+  const openSite = () => added && !race.mine ? ask('Leave Race Crew?', `Someone who uses the app added this link. It goes to ${race.site}`, [{ text: 'Open it', onPress: () => go(`https://${race.site}`) }]) : go(`https://${race.site}`);
   const tiles: Tile[] = mine ? [
     ...(!past ? [{ ios: 'checklist', web: 'checklist', label: 'Plan', onPress: () => goTo('train') }] : []),
     { ios: 'person.2.fill', web: 'group', label: 'Crew', onPress: () => goTo('crew') },
@@ -97,7 +106,7 @@ export default function RaceSheet() {
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={[s.flex, { gap: 10 }]}>
               <T kind="hero" color={FIXED.white} numberOfLines={4} style={{ fontSize: size, lineHeight: size }}>{race.name}</T>
-              <T color={FIXED.white}>{[dateRange(race), race.city, race.dist].filter(Boolean).join('\n')}</T>
+              <T color={FIXED.white}>{[dateRange(race), [race.place, cityLabel(race.city)].filter(Boolean).join(', '), race.dist].filter(Boolean).join('\n')}</T>
             </View>
             {/* It hangs from the top of the page, past the button that closes it. */}
             <Swing style={{ marginTop: -82, marginRight: -8, pointerEvents: 'none' }}>
@@ -111,6 +120,7 @@ export default function RaceSheet() {
             </View>
             {!!home && <T color={FIXED.white}>{home}</T>}
           </View>
+          {!!race.was && !past && <T kind="bold" color={FIXED.white}>The date changed. It was {format(parse(race.was), { weekday: 'long', month: 'long', day: 'numeric' })}.</T>}
           <InvitedBy race={race} color={FIXED.white} />
           {!!names && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -126,7 +136,6 @@ export default function RaceSheet() {
           <T>{race.note}</T>
         </View>
       )}
-
       {mine ? (
         <>
           <View style={{ flexDirection: 'row', gap: 4 }}>
@@ -166,6 +175,13 @@ export default function RaceSheet() {
         </View>
       )}
 
+      {(!!way || (race.mine && !past)) && (
+        <View style={s.pair}>
+          {!!way && <Button style={s.flex} quiet title="Show in Maps" onPress={() => go(way)} />}
+          {race.mine && !past && <Button style={s.flex} quiet title="Change race" onPress={() => router.push({ pathname: '/add-race', params: { edit: race.id } })} />}
+        </View>
+      )}
+
       <View>
         <T kind="sub">{total ? `${total} ${total === 1 ? 'person' : 'people'} on this race` : 'Nobody yet. Be the first.'}</T>
         {shown.map((m, i) => (
@@ -179,9 +195,10 @@ export default function RaceSheet() {
       <RaceFacts race={race} />
       {race.type === 'hyrox' && <MoveList title="The 8 stations" note="You run 1 km before each one. Weights are for women, then men, in the Open division. Check the rulebook for your race." moves={STATIONS.map(([amount, name, weight]) => ({ name, amount: weight ? `${amount} · ${weight}` : amount }))} />}
       <GearSummary race={race} />
+      <Button quiet title={`More around ${cityName(raceCity(race))}`} onPress={() => router.push({ pathname: '/city/[id]', params: { id: raceCity(race) } })} />
       <T kind="small">{whoSees(state, race)}</T>
       {!race.id.startsWith('added-') && <T kind="small">Race names belong to their organizers. Race Crew isn’t connected to them or endorsed by them, and joining here doesn’t enter you in the race. The medal is our own drawing, not the one you get at the finish.</T>}
-      {!!race.site && <Button quiet title={`Open ${race.site}`} onPress={() => { Linking.openURL(`https://${race.site}`).catch(() => {}); }} />}
+      {!!race.site && <Button quiet title={`Open ${race.site.split('/')[0]}`} onPress={openSite} />}
       {mine && <Button quiet title="Leave this race" onPress={() => { if (race.id.startsWith('added-')) router.back(); leave(race.id); }} />}
       {LIVE && race.id.startsWith('added-') && !race.mine && <Button quiet title="Report this race" onPress={() => reportIt('race', race.id)} />}
     </Screen>

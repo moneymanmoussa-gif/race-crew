@@ -45,4 +45,7 @@ UTMB, Comrades, Tarawera, Lavaredo, Tahoe 200, Bigfoot 200, Moab 240, the Monter
 
 ## Home cities
 
-`src/lib/cities.ts` comes from [Natural Earth](https://www.naturalearthdata.com/) (public domain), plus a few towns added by hand in `scripts/build-cities.py`.
+`src/lib/cities.ts` has 18,148 cities and towns, 12,401 of them in the US. The first 1,349 come from
+[Natural Earth](https://www.naturalearthdata.com/) (public domain) and are kept in `scripts/cities-first.json`. Never change those names, because
+people may already have picked one as home. The rest come from [GeoNames](https://www.geonames.org/) (CC BY 4.0, credited in the app), through the
+`all-the-cities` package. `scripts/build-cities.mjs` says how to build the list again and which towns are big enough to be in it.

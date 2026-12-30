@@ -296,7 +296,7 @@ test('race facts are sensible and follow miles or km', () => {
 });
 test('home cities can be found by name, state and country', () => {
   assert.ok(CITY_NAMES.length > 1000 && CITY_NAMES.every((n) => n.length <= 40 && Math.abs(CITIES[n][0]) < 80 && Math.abs(CITIES[n][1]) <= 180));
-  assert.deepEqual(findCities('portland'), ['Portland', 'Portland, ME']); assert.deepEqual(findCities('austin tx'), ['Austin']);
+  assert.deepEqual(findCities('portland', 2), ['Portland', 'Portland, ME']); assert.deepEqual(findCities('austin tx'), ['Austin']);
   assert.equal(findCities('sao paulo')[0], 'São Paulo, Brazil'); assert.ok(findCities('colorado').includes('Denver'));
   assert.equal(findCities('').length, 8); assert.deepEqual(findCities('zzz'), []);
   for (const n of Object.keys(BARE)) assert.ok(CITIES[n], n);

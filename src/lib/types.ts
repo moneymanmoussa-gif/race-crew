@@ -21,8 +21,14 @@ export type Race = {
   mine?: boolean;
   /** Only people who were invited can see it */
   private?: boolean;
-  /** Where to meet, how to sign up. Only for races people add. */
+  /** Where to meet, how to sign up. Only for races people add, like everything below. */
   note?: string | null;
+  /** Where it starts, in words */
+  place?: string | null;
+  /** The pin is on the start line. Without this it stands in the middle of the city. */
+  exact?: boolean;
+  /** The date it was before whoever added it changed it */
+  was?: string | null;
   /** On a private race I added: friends I invited who have not joined */
   asked?: string[];
 };
@@ -163,6 +169,8 @@ export type State = {
   main: string | null;
   /** The run clubs I run with, by id, the newest first. Friends see them. */
   clubs: string[];
+  /** Cities I put on my map. Only I see them. */
+  cities: string[];
   /** `aim` is the finish time I want, in seconds. Only I see it. */
   mine: Record<string, { stage: Stage; level: Level; goal: number | null; bib: string; aim?: number | null }>;
   /** Ticked session numbers, keyed by race id and the Monday of that week */
@@ -266,6 +274,7 @@ export const EMPTY: State = {
   comparable: false,
   main: null,
   clubs: [],
+  cities: [],
   mine: {},
   done: {},
   logs: {},
