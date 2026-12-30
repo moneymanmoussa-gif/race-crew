@@ -51,6 +51,10 @@ test('a damaged file never keeps the app from opening', () => {
   const whole = JSON.stringify(used);
   for (const raw of [null, '', 'null', '5', '"x"', '[]', '{', whole.slice(0, -1), whole.slice(0, whole.length / 2), `${whole}}`]) assert.equal(restore(raw, EMPTY), null, String(raw).slice(0, 20));
   assert.deepEqual(restore('{}', EMPTY), EMPTY);
+  // Lists with a hole in them
+  for (const hurt of [(s: State) => { s.people[0].races = [null] as never; }, (s: State) => { s.challenges[0].board = [null] as never; }, (s: State) => { s.feed[0].comments = [null] as never; }, (s: State) => { s.meets[0].going = [null] as never; }]) {
+    const s = JSON.parse(whole) as State; hurt(s); draw(restore(JSON.stringify(s), demoState())!);
+  }
   // Break one thing at a time, anywhere, and draw everything
   let seed = 7;
   const random = (n: number) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * n); };

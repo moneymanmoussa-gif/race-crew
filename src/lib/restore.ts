@@ -3,6 +3,8 @@ import { TYPES, type State } from './types';
 type Bag = Record<string, unknown>;
 const isBag = (x: unknown): x is Bag => typeof x === 'object' && x !== null && !Array.isArray(x);
 const isDay = (x: unknown) => typeof x === 'string' && /^\d{4}-\d\d-\d\d$/.test(x);
+/** A list where every item is a thing with parts */
+const bags = (x: unknown) => Array.isArray(x) && x.every(isBag);
 const isLevel = (x: unknown) => x === 0 || x === 1 || x === 2;
 
 /** Lists where one bad item would break a screen, and what a good one needs */
@@ -10,11 +12,11 @@ const GOOD: Partial<Record<keyof State, (x: Bag) => boolean>> = {
   extras: (x) => typeof x.id === 'string' && ['run', 'ride', 'swim', 'gym'].includes(x.kind as string) && isDay(x.day) && isBag(x.log),
   medals: (x) => typeof x.id === 'string' && (x.type as string) in TYPES && typeof x.name === 'string' && isDay(x.date),
   added: (x) => typeof x.id === 'string' && (x.type as string) in TYPES && typeof x.name === 'string' && isDay(x.start) && typeof x.lat === 'number' && typeof x.lon === 'number',
-  people: (x) => typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.races) && Array.isArray(x.medals) && Array.isArray(x.extras) && Array.isArray(x.clubs) && Array.isArray(x.rests) && [x.done, x.gear, x.history, x.logs].every(isBag),
-  feed: (x) => typeof x.who === 'string' && typeof x.item === 'string' && typeof x.at === 'string' && Array.isArray(x.fives) && Array.isArray(x.comments),
+  people: (x) => typeof x.id === 'string' && typeof x.name === 'string' && bags(x.races) && bags(x.medals) && bags(x.extras) && Array.isArray(x.clubs) && Array.isArray(x.rests) && [x.done, x.gear, x.history, x.logs].every(isBag),
+  feed: (x) => typeof x.who === 'string' && typeof x.item === 'string' && typeof x.at === 'string' && Array.isArray(x.fives) && bags(x.comments),
   posts: (x) => typeof x.id === 'string' && typeof x.who === 'string' && typeof x.text === 'string',
-  challenges: (x) => typeof x.id === 'string' && isDay(x.starts) && typeof x.weeks === 'number' && Array.isArray(x.board) && Array.isArray(x.asked),
-  meets: (x) => typeof x.id === 'string' && isDay(x.day) && typeof x.time === 'string' && Array.isArray(x.going) && Array.isArray(x.asked),
+  challenges: (x) => typeof x.id === 'string' && isDay(x.starts) && typeof x.weeks === 'number' && bags(x.board) && Array.isArray(x.asked),
+  meets: (x) => typeof x.id === 'string' && isDay(x.day) && typeof x.time === 'string' && bags(x.going) && Array.isArray(x.asked),
 };
 
 /**

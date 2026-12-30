@@ -70,7 +70,7 @@ export default function Plus() {
             {(Object.keys(OFFERS) as Offer[]).map((k) => {
               const on = k === offer, o = OFFERS[k];
               return (
-                <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { tap(); setOffer(k); }} style={[u.offer, { borderColor: on ? FIXED.red : c.edge, backgroundColor: on ? c.soft : c.bg }]}>
+                <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tap(); setOffer(k); }} style={[u.offer, { borderColor: on ? FIXED.red : c.edge, backgroundColor: on ? c.soft : c.bg }]}>
                   <View style={s.between}><T kind="bold">{k === 'year' ? 'Yearly' : 'Monthly'}</T>{k === 'year' && <View style={u.save}><T kind="small" maxFontSizeMultiplier={1.2} color={FIXED.white} style={{ fontSize: 13, lineHeight: 16, fontWeight: '700' }}>Save 47%</T></View>}</View>
                   <T kind="title">{o.price}</T>
                   <T kind="small">{o.per}</T>

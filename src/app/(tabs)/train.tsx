@@ -196,7 +196,7 @@ export default function TrainScreen() {
         <GoalPicker race={race} planned={week.sessions.length} />
         <View style={{ gap: 8 }}>
           <T kind="bold">Plan</T>
-          <Chips items={[['0', LEVELS[0]], ['1', LEVELS[1]], ['2', LEVELS[2]]] as const} value={String(level) as '0'} onChange={(v) => { if (v === '2' && locked) openPlus('advanced'); else setLevel(race.id, Number(v) as Level); }} />
+          <Chips items={[['0', LEVELS[0]], ['1', LEVELS[1]], ['2', locked ? `${LEVELS[2]} (Plus)` : LEVELS[2]]] as const} value={String(level) as '0'} onChange={(v) => { if (v === '2' && locked) openPlus('advanced'); else setLevel(race.id, Number(v) as Level); }} />
           {level === 2 && <T kind="small">For people who already train most days of the week. If that isn’t you yet, start with Intermediate.</T>}
         </View>
         <Row first title="Plans from other coaches" sub={`Public ${inWords(race.type)} plans, with links`} onPress={() => openPlans(race.type)} />

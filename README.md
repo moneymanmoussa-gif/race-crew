@@ -5,6 +5,7 @@ An iPhone app for groups who commit to races together. Built with Expo (React Na
 - `src/app` holds the screens, `src/components` the shared pieces, `src/lib` the race data, training plans and logic.
 - `*.web.tsx` files are browser stand-ins, used only to preview screens on a computer.
 - `supabase` holds the server: the database, its rules, and the Apple unlink function.
+- `site` is the website: a front page, terms, privacy, health data policy and support. Open `site/index.html` to see it.
 - iPhone builds use the live database (`eas.json`). On a computer, without a `.env` file, the app runs as a demo with made-up people. See `docs/accounts-setup.md`.
 
 ## Commands
@@ -25,4 +26,4 @@ An iPhone app for groups who commit to races together. Built with Expo (React Na
 - Goal times and training paces: `src/lib/pace.ts`, with sources in `docs/pace-sources.md`
 - Recovery time between races: `src/lib/season.ts`, with sources in `docs/season-sources.md`
 
-See `docs/app-store-checklist.md` for what is left before launch.
+See `docs/app-store-checklist.md` for what is left before launch, `docs/legal-checklist.md` for what a lawyer should look at, and `docs/making-money.md` for the business side.

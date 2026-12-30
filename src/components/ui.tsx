@@ -188,7 +188,7 @@ export function Row({ title, sub, left, right, onPress, first, checked }: {
   if (!onPress) return <View style={box}>{inner}</View>;
   return (
     <Pressable
-      accessibilityRole={checked === undefined ? 'button' : 'checkbox'} accessibilityState={checked === undefined ? undefined : { checked }}
+      accessibilityRole={checked === undefined ? 'button' : 'checkbox'} accessibilityState={checked === undefined ? undefined : { checked }} aria-checked={checked}
       onPress={() => { tap(); onPress(); }} style={({ pressed }) => [box, pressed && { opacity: 0.6 }]}>
       {inner}
     </Pressable>
@@ -284,7 +284,8 @@ export function Screen({ children, header, tone, sheet, onRefresh }: { children:
         contentInsetAdjustmentBehavior={header ? 'never' : 'automatic'} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive"
         automaticallyAdjustKeyboardInsets refreshControl={onRefresh ? <RefreshControl refreshing={pulling} onRefresh={pull} tintColor={header ? FIXED.white : c.dim} /> : undefined}
         contentContainerStyle={{ paddingBottom: (sheet ? 24 : native && !header ? 24 : TAB_BAR + 24) + (header || sheet ? inset.bottom : 0) }}>
-        {header && <View style={[s.header, { paddingTop: inset.top + 16 }, !!tone && { backgroundColor: tone }]}>{header}</View>}
+        {/* A sheet starts below the clock, so it needs no room for it. */}
+        {header && <View style={[s.header, { paddingTop: sheet ? 24 : inset.top + 16 }, !!tone && { backgroundColor: tone }]}>{header}</View>}
         <View style={[s.content, { paddingTop: sheet ? 24 : 16 }]}>{children}</View>
       </ScrollView>
     </View>

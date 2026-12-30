@@ -39,7 +39,7 @@ export default function Progress() {
       </View>
       {all.length ? (
         <>
-          <Switch items={[['12', '12 weeks'], ['26', 'Half a year']] as const} value={span === 26 ? '26' : '12'} onChange={(k) => { if (k === '26' && locked) openPlus('trends'); else setLong(k === '26'); }} />
+          <Switch items={[['12', '12 weeks'], ['26', locked ? 'Half a year (Plus)' : 'Half a year']] as const} value={span === 26 ? '26' : '12'} onChange={(k) => { if (k === '26' && locked) openPlus('trends'); else setLong(k === '26'); }} />
           {kinds.length > 1 && <Chips items={kinds} value={shown} onChange={setLook} />}
           <View>
             <T kind="bold">{at.week === monday() ? 'This week' : `Week of ${format(parse(at.week))}`}</T>

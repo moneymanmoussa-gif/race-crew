@@ -77,7 +77,7 @@ export function SessionRow({ session, on, log, others, pace, first, onToggle, on
     <View style={{ borderTopColor: c.rule, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth }}>
     <View style={s.row}>
       <Pressable
-        accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => { tap(); onToggle(); }}
+        accessibilityRole="checkbox" accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { tap(); onToggle(); }}
         style={({ pressed }) => [s.flex, { flexDirection: 'row', alignItems: 'center', gap: 12 }, pressed && { opacity: 0.6 }]}>
         <Check on={on} />
         <View style={s.flex}>
