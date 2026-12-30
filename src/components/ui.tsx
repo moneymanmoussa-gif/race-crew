@@ -2,13 +2,14 @@ import * as Haptics from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
-  Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
+  Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useColorScheme, useWindowDimensions, View,
   type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BARE } from '@/lib/cities';
 import { useFace } from '@/lib/faces';
+import { growth, hint } from '@/lib/hint';
 import { profileRank, RANKS } from '@/lib/medals';
 import { findCities, ME } from '@/lib/select';
 import type { Medal, Person, Rank } from '@/lib/types';
@@ -118,7 +119,11 @@ export function Chips<K extends string>({ items, value, onChange, raised }: {
 export type Tile = { ios: string; web: string; label: string; onPress: () => void };
 /** Two to four things to do, side by side. Easier to scan than a stack of buttons. */
 export function Tiles({ items }: { items: Tile[] }) {
-  const c = useColors();
+  const c = useColors(), { width } = useWindowDimensions();
+  // What a tile has left for its words, beside the page's margins, the gaps and its own edges
+  const room = (Math.min(width, 640) - 32 - 8 * (items.length - 1)) / items.length - 11;
+  // They all grow alike, so they stay the same size side by side.
+  const most = Math.min(...items.map((x) => growth(x.label, room, 14, 1.3)));
   return (
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {items.map((x) => (
@@ -126,7 +131,7 @@ export function Tiles({ items }: { items: Tile[] }) {
           key={x.label} accessibilityRole="button" accessibilityLabel={x.label} onPress={() => { tap(); x.onPress(); }}
           style={({ pressed }) => [s.tile, { backgroundColor: c.bg, borderColor: c.edge }, pressed && { opacity: 0.6 }]}>
           <Icon ios={x.ios} web={x.web} size={24} color={c.blue} />
-          <Text maxFontSizeMultiplier={1.3} numberOfLines={1} style={[type.bold, { fontSize: 14, lineHeight: 18, color: c.ink }]}>{x.label}</Text>
+          <Text maxFontSizeMultiplier={most} numberOfLines={2} style={[type.bold, { fontSize: 14, lineHeight: 18, color: c.ink, textAlign: 'center' }]}>{x.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -163,12 +168,14 @@ export function Faces({ people, on, size = 30, most = 4 }: { people: (Pick<Perso
 
 /** The search field, the same everywhere: round, with a magnifying glass. */
 export function Search({ value, onChange, placeholder }: { value: string; onChange: (text: string) => void; placeholder: string }) {
-  const c = useColors();
+  const c = useColors(), { width, fontScale } = useWindowDimensions();
+  // What is left beside the margins, the magnifying glass and the button that clears it
+  const said = hint(placeholder, Math.min(width, 640) - 96, 16 * Math.min(1.5, fontScale));
   return (
     <View style={[s.search, { backgroundColor: c.bg }]}>
       <Icon ios="magnifyingglass" web="search" color={c.dim} />
       <TextInput
-        maxFontSizeMultiplier={1.5} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.dim} accessibilityLabel={placeholder}
+        maxFontSizeMultiplier={1.5} value={value} onChangeText={onChange} placeholder={said} placeholderTextColor={c.dim} accessibilityLabel={placeholder}
         autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" style={[s.searchText, { color: c.ink }]}
       />
     </View>
