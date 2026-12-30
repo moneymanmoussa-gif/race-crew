@@ -43,3 +43,11 @@ example
 /android
 
 .env
+
+# every kind of local env file, but not the example
+.env.*
+!.env.example
+
+# Claude Code: one person's own settings and copies
+.claude/settings.local.json
+.claude/worktrees/
