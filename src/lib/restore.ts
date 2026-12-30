@@ -1,4 +1,5 @@
-import { TYPES, type State, type Workout } from './types';
+import { TYPES, type State } from './types';
+import type { Workout } from './types';
 import { APPS } from './workout';
 
 type Bag = Record<string, unknown>;
