@@ -50,7 +50,7 @@ export function pinsFor(s: State, filter: Filter, focus: Focus): Pin[] {
     const on = races ? races.includes(r.id) : shows(r.id);
     if ((!focused && !on) || (isPast(r) && !mine)) continue;
     const count = headcount(s, r.id);
-    const chars = Math.max(r.label.length * 8.6, TYPES[r.type].name.length * 7 + 14);
+    const chars = Math.max(r.label.length * 8.6, TYPES[r.type].short.length * 7 + 14);
     pins.push({
       key: r.id, kind: 'race', at: at(r.lat, r.lon), title: r.label, type: r.type, target: r.id, count, mine,
       faded: !on, priority: (focused && on ? 1000 : 0) + (mine ? 500 : 0) + count * 10 - (on ? 0 : 900),

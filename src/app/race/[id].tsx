@@ -13,6 +13,7 @@ import { useSafety } from '@/components/safety';
 import { Avatar, Button, Field, FIXED, Row, s, Screen, success, T, tap, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { dateRange, daysTo, format, isPast, parse, toGo } from '@/lib/dates';
+import { inWords } from '@/lib/compare';
 import { STATIONS } from '@/lib/moves';
 import { fromHome } from '@/lib/near';
 import { planWeek, wholePlan } from '@/lib/plan';
@@ -129,7 +130,7 @@ export default function RaceSheet() {
           </View>
           {asked && <Button quiet title="No thanks" onPress={() => { router.back(); declineRace(race.id); }} />}
           {!past && <T kind="small">{planLine}</T>}
-          {!past && <Button quiet title={`See ${TYPES[race.type].name} training plans`} onPress={() => openPlans(race.type)} />}
+          {!past && <Button quiet title={`See ${inWords(race.type)} training plans`} onPress={() => openPlans(race.type)} />}
         </View>
       )}
 

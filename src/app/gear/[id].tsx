@@ -5,10 +5,11 @@ import { StyleSheet, View } from 'react-native';
 import { Close } from '@/components/race-bits';
 import { Button, Check, Chip, Field, Row, s, Screen, T, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
+import { inWords } from '@/lib/compare';
 import { GEAR, TIPS, type GearItem } from '@/lib/gear';
 import { findRace, firstName, gearFor, gearKey, listNames, usedBy } from '@/lib/select';
 import { useStore } from '@/lib/store';
-import { TYPES, type Race } from '@/lib/types';
+import type { Race } from '@/lib/types';
 
 export default function GearScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -60,7 +61,7 @@ export default function GearScreen() {
         </View>
         <T kind="small">Only you see this list and your ticks.</T>
       </View>
-      <T kind="small">Products are ones that independent {TYPES[race.type].name} and running reviews picked as of December 2026. No one pays to be here. Try things in training, and check the race’s own kit rules.</T>
+      <T kind="small">Products are ones that independent {inWords(race.type)} and running reviews picked as of December 2026. No one pays to be here. Try things in training, and check the race’s own kit rules.</T>
     </Screen>
   );
 }

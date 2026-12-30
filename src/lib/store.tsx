@@ -8,9 +8,11 @@ import { tell } from './ask';
 import { db, explain, LIVE, rpc } from './backend';
 import { receive } from './connect';
 import { monday } from './dates';
+import { TERMS } from './terms';
 import type { Focus } from './map-model';
 import { hangs } from './medals';
 import { allowReminders, clearReminders } from './remind';
+import { restore } from './restore';
 import { demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, threadKey, type Snapshot } from './snapshot';
@@ -106,7 +108,7 @@ function useStoreValue() {
       else {
         const raw = await AsyncStorage.getItem(CACHE + uid).catch(() => null);
         if (stop) return;
-        const cached = raw ? ({ ...blank(), ...JSON.parse(raw) } as State) : null;
+        const cached = restore(raw, blank());
         setState(cached ?? blank());
         if (cached?.onboarded) setReady(true);
         await refresh();
@@ -150,9 +152,21 @@ function useStoreValue() {
         const s = { ...now.current.state, ...p };
         return act(
           (x) => ({ ...x, ...p, onboarded: LIVE ? x.onboarded : true }),
-          () => rpc('save_profile', { p_name: s.name, p_home: s.home, p_level: s.level }),
+          async () => {
+            await rpc('save_profile', { p_name: s.name, p_home: s.home, p_level: s.level });
+            // They ticked the box before signing in. Now there is a profile to note it on.
+            if (!now.current.state.onboarded) await rpc('agree', { p_version: TERMS });
+          },
           true,
         );
+      },
+      /** Agree to terms that changed since I joined. */
+      agree: () => act((x) => ({ ...x, agreed: TERMS }), () => rpc('agree', { p_version: TERMS }), true),
+      /** Everything the app keeps about me, as text. */
+      myData: async () => {
+        if (LIVE) return JSON.stringify(await rpc('my_data'), null, 2);
+        const { name, home, mine, done, logs, extras, medals, picks, clubs, rests } = now.current.state;
+        return JSON.stringify({ made: new Date().toISOString(), name, home, races: mine, sessions: done, workouts: logs, other_workouts: extras, medals, gear: picks, run_clubs: clubs, weeks_off: rests }, null, 2);
       },
       setStage: (race: string, stage: Stage) =>
         act(

@@ -4,6 +4,7 @@ import { Modal, View } from 'react-native';
 import { AppleButton } from '@/components/apple-button';
 import { Rules } from '@/components/rules';
 import { Bib, Button, Check, FIXED, Row, Screen, T } from '@/components/ui';
+import { isAdult } from '@/lib/age';
 import { signInWithApple } from '@/lib/apple';
 import { tell } from '@/lib/ask';
 import { setFirstName } from '@/lib/first-name';
@@ -13,10 +14,14 @@ export default function SignIn() {
   const [busy, setBusy] = useState(false);
   const [rules, setRules] = useState(false);
   const start = async () => {
-    if (!agreed) return tell('One thing first', 'Tick the box to agree to the community rules.');
+    if (!agreed) return tell('One thing first', 'Tick the box to say you’re 18 or older and agree to the terms and community rules.');
     if (busy) return;
     setBusy(true);
     try {
+      if (!(await isAdult())) {
+        setBusy(false);
+        return tell('Race Crew is for adults', 'It’s for people 18 and over, so we can’t make an account for you.');
+      }
       const r = await signInWithApple();
       if (r) setFirstName(r.firstName);
     } catch (e) {
@@ -36,9 +41,9 @@ export default function SignIn() {
           <Bib race="Your first race" name="You" foot="On the map" />
         </>
       }>
-      <Row first title="I’m 13 or older and agree to the community rules" left={<Check on={agreed} />} checked={agreed} onPress={() => setAgreed(!agreed)} />
+      <Row first title="I’m 18 or older, and I agree to the terms of use and community rules" left={<Check on={agreed} />} checked={agreed} onPress={() => setAgreed(!agreed)} />
       <AppleButton onPress={start} />
-      <Button quiet title="Read the rules and privacy notes" onPress={() => setRules(true)} />
+      <Button quiet title="Read the terms, rules and privacy notes" onPress={() => setRules(true)} />
       <Modal visible={rules} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setRules(false)}>
         <Rules onClose={() => setRules(false)} />
       </Modal>

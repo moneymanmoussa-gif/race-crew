@@ -224,6 +224,8 @@ export type State = {
   links: Partial<Record<Source, { last: string | null }>>;
   /** Everything those apps sent, by id, so nothing is added twice or comes back after I remove it */
   seen: string[];
+  /** The version of the terms I agreed to. Null when there is nothing to ask, like in the demo. */
+  agreed: string | null;
 };
 
 /** Someone in a list of people to compare with, with their best race of that kind. */
@@ -297,6 +299,7 @@ export const EMPTY: State = {
   startHidden: false,
   links: {},
   seen: [],
+  agreed: null,
 };
 
 export const LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;
@@ -305,23 +308,24 @@ export const STAGES = ['Interested', 'Committed', 'Registered', 'Finished'] as c
 /** `clubs` shows run clubs instead of races. */
 export type Filter = 'all' | 'friends' | 'clubs' | 'hyrox' | 'marathon' | 'half' | 'tri' | 'obstacle' | 'ultra';
 
-export const TYPES: Record<RaceType, { name: string; filter: Filter; weeks: number; ios: string; web: string }> = {
-  hyrox: { name: 'HYROX', filter: 'hyrox', weeks: 12, ios: 'dumbbell.fill', web: 'fitness_center' },
-  marathon: { name: 'Marathon', filter: 'marathon', weeks: 16, ios: 'figure.run', web: 'directions_run' },
-  half: { name: 'Half marathon', filter: 'half', weeks: 12, ios: 'figure.run', web: 'directions_run' },
-  full: { name: 'Ironman', filter: 'tri', weeks: 24, ios: 'figure.open.water.swim', web: 'pool' },
-  mid: { name: '70.3', filter: 'tri', weeks: 16, ios: 'figure.open.water.swim', web: 'pool' },
-  obstacle: { name: 'Obstacle', filter: 'obstacle', weeks: 10, ios: 'figure.climbing', web: 'landscape' },
-  ultra: { name: 'Ultra', filter: 'ultra', weeks: 20, ios: 'mountain.2.fill', web: 'terrain' },
+/** Plain words for each kind of race. HYROX, IRONMAN and 70.3 are trademarks, so they may only appear in the name of a real event. */
+export const TYPES: Record<RaceType, { name: string; short: string; filter: Filter; weeks: number; ios: string; web: string }> = {
+  hyrox: { name: 'Hybrid race', short: 'Hybrid', filter: 'hyrox', weeks: 12, ios: 'dumbbell.fill', web: 'fitness_center' },
+  marathon: { name: 'Marathon', short: 'Marathon', filter: 'marathon', weeks: 16, ios: 'figure.run', web: 'directions_run' },
+  half: { name: 'Half marathon', short: 'Half', filter: 'half', weeks: 12, ios: 'figure.run', web: 'directions_run' },
+  full: { name: 'Full triathlon', short: 'Full tri', filter: 'tri', weeks: 24, ios: 'figure.open.water.swim', web: 'pool' },
+  mid: { name: 'Half triathlon', short: 'Half tri', filter: 'tri', weeks: 16, ios: 'figure.open.water.swim', web: 'pool' },
+  obstacle: { name: 'Obstacle race', short: 'Obstacle', filter: 'obstacle', weeks: 10, ios: 'figure.climbing', web: 'landscape' },
+  ultra: { name: 'Ultra', short: 'Ultra', filter: 'ultra', weeks: 20, ios: 'mountain.2.fill', web: 'terrain' },
 };
 
 export const FILTERS: [Filter, string][] = [
   ['all', 'All'],
   ['friends', 'Friends'],
-  ['hyrox', 'HYROX'],
+  ['hyrox', 'Hybrid'],
   ['marathon', 'Marathon'],
   ['half', 'Half'],
-  ['tri', 'Ironman'],
+  ['tri', 'Triathlon'],
   ['obstacle', 'Obstacle'],
   ['ultra', 'Ultra'],
 ];

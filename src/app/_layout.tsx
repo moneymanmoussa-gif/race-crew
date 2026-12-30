@@ -5,10 +5,15 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { Agree } from '@/components/agree';
 import { Offline } from '@/components/offline';
 
 import { LIVE } from '@/lib/backend';
+import { TERMS } from '@/lib/terms';
 import { StoreProvider, useStore } from '@/lib/store';
+
+/** Anything that breaks while drawing a screen ends up here instead of closing the app. */
+export { Oops as ErrorBoundary } from '@/components/oops';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -31,6 +36,7 @@ function Root() {
   if (!show) return null;
   // Signed in, but we have never managed to load this person's profile
   if (LIVE && uid && !state.onboarded && unreachable) return <Offline />;
+  if (LIVE && uid && state.onboarded && state.agreed !== null && state.agreed !== TERMS) return <Agree />;
 
   return (
     <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>

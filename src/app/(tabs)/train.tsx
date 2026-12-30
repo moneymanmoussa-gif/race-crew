@@ -12,13 +12,14 @@ import { MyRaceCards } from '@/components/race-week';
 import { DoneRow, GoalBar, GoalPicker, NudgeButton, NudgeCard, openExtra, openProgress, openSeason, openSession, openShare, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
 import { Button, Chips, FIXED, Row, s, Screen, success, T, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
+import { inWords } from '@/lib/compare';
 import { format, iso, isPast, midnight, monday, parse, toGo } from '@/lib/dates';
 import { keySessions, planWeek, sessionDate, weekTotal } from '@/lib/plan';
 import { HOURS } from '@/lib/reminders';
 import { alsoDid, committed, doneThisWeek, lastWeeks, listNames, mainRace, me, ME, myCommitted, myNudges, progress, weekKey, workouts } from '@/lib/select';
 import { inUnits } from '@/lib/sessions';
 import { useStore } from '@/lib/store';
-import { LEVELS, TYPES, type Level } from '@/lib/types';
+import { LEVELS, type Level } from '@/lib/types';
 import { totalsLine } from '@/lib/workout';
 
 /** This week's workouts outside the plan, and a way to add one. */
@@ -196,7 +197,7 @@ export default function TrainScreen() {
           <Chips items={[['0', LEVELS[0]], ['1', LEVELS[1]], ['2', LEVELS[2]]] as const} value={String(level) as '0'} onChange={(v) => { setLevel(race.id, Number(v) as Level); }} />
           {level === 2 && <T kind="small">For people who already train most days of the week. If that isn’t you yet, start with Intermediate.</T>}
         </View>
-        <Row first title="Plans from other coaches" sub={`Public ${TYPES[race.type].name} plans, with links`} onPress={() => openPlans(race.type)} />
+        <Row first title="Plans from other coaches" sub={`Public ${inWords(race.type)} plans, with links`} onPress={() => openPlans(race.type)} />
         <Row title="See how faster people train" sub="Put your week next to theirs" onPress={() => openAthletes(race.type)} />
         <View style={{ gap: 8 }}>
           <T kind="bold">Remind me on training days</T>

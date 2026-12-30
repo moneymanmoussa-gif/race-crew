@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { LinkRow } from '@/components/plan-bits';
 import { Close } from '@/components/race-bits';
 import { Chips, s, Screen, T, useColors } from '@/components/ui';
+import { inWords } from '@/lib/compare';
 import { plansFor } from '@/lib/library';
 import { LEVELS, TYPES, type Level, type RaceType } from '@/lib/types';
 
@@ -31,7 +32,7 @@ export default function Plans() {
         <Chips items={[['', 'Any level'], ['0', LEVELS[0]], ['1', LEVELS[1]], ['2', LEVELS[2]]] as const} value={level} onChange={setLevel} />
       </View>
       <View>
-        <T kind="heading">{list.length} {TYPES[type].name} {list.length === 1 ? 'plan' : 'plans'}</T>
+        <T kind="heading">{list.length} {inWords(type)} {list.length === 1 ? 'plan' : 'plans'}</T>
         {list.map((p, i) => (
           <LinkRow
             key={p.url + p.name} first={!i} title={p.name === p.by ? p.name : `${p.by}: ${p.name}`} url={p.url}

@@ -34,7 +34,7 @@ function MiniMap({ race, w, h }: { race: Race; w: number; h: number }) {
         <PinView shape="full" pin={{ ...PIN, kind: 'people', title: state.name || 'You' }} />
       </View>
       <View style={[p.spot, { left: d.race.x, top: d.race.y, transformOrigin: 'bottom', transform: [{ translateX: '-50%' }, { translateY: '-100%' }, { scale: 1.2 }] }]}>
-        <PinView shape="full" pin={{ ...PIN, kind: 'race', type: race.type, title: race.label, width: Math.max(66, race.label.length * 8.6 + 18, TYPES[race.type].name.length * 7 + 32) }} />
+        <PinView shape="full" pin={{ ...PIN, kind: 'race', type: race.type, title: race.label, width: Math.max(66, race.label.length * 8.6 + 18, TYPES[race.type].short.length * 7 + 32) }} />
       </View>
     </View>
   );

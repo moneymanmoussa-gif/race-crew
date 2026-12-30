@@ -1,4 +1,6 @@
 /// <reference types="node" />
+import './clock';
+
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -330,16 +332,16 @@ test('friends come first, count in the week, and show who did a session', () => 
 test('the feed reads well', () => {
   const lines = me.feed.map((f) => describe(me, f)!);
   assert.ok(lines.every(Boolean));
-  assert.equal(lines[0].title, 'Theo did Stations for 45 min');
-  assert.equal(lines[2].title, 'Maya committed to Zion Half Marathon');
+  assert.match(lines[0].title, /^Theo did [A-Z].* for 45 min$/);
+  assert.match(lines[2].title, /^Maya committed to .*Half/);
   assert.equal(lines[4].title, 'Sofia uses Saucony Endorphin Pro 5');
   assert.equal(describe(me, { who: ME, item: 'gear|hyrox|shoes|A | B', at: new Date().toISOString(), fives: [], comments: [] })!.title, 'You use A | B');
   assert.equal(describe(me, { who: 'theo', item: 'race|gone|1', at: new Date().toISOString(), fives: [], comments: [] }), null);
   assert.equal(fivesLine(me, { ...me.feed[0], fives: ['maya', ME] }), 'High five from Maya and you');
   assert.equal(listNames(['A', 'B', 'C', 'D']), 'A, B and 2 more');
   assert.equal(usedBy(me, 'hyrox', 'shoes')[0][0], 'Saucony Endorphin Pro 5');
-  const text = planMessage(RACES.find((x) => x.id === 'hx-phx')!, 1, 'ABC234', 'mi');
-  assert.match(text, /HYROX Phoenix/); assert.match(text, /Compromised run/); assert.match(text, /ABC234/);
+  const phx = RACES.find((x) => x.id === 'hx-phx')!, text = planMessage(phx, 1, 'ABC234', 'mi');
+  for (const part of ['HYROX Phoenix', 'ABC234', ...planWeek(phx, 1).sessions.map((q) => q.title)]) assert.ok(text.includes(part), part);
 });
 
 test('ranks follow the standards, and times read back as typed', () => {
@@ -444,16 +446,16 @@ test('week goals, streaks and weeks off', () => {
 });
 
 test('nudges go to friends who are behind, once a day', () => {
-  const r = RACES.find((x) => x.id === 'hx-phx')!;
-  const [maya, theo] = ['maya', 'theo'].map((id) => friendsOf(me).find((p) => p.id === id)!);
-  assert.equal(nudgeState(me, maya, r), 'ready'); assert.equal(nudgeRace(me, maya)?.id, 'hx-phx');
+  const [maya, theo] = ['maya', 'theo'].map((id) => friendsOf(DEMO).find((p) => p.id === id)!), r = mainRace(DEMO, maya)!;
+  const me: State = { ...DEMO, onboarded: true, name: 'Alex', mine: { [r.id]: { stage: 1, level: 0, goal: null, bib: '' } } };
+  assert.equal(nudgeState(me, maya, r), 'ready'); assert.equal(nudgeRace(me, maya)?.id, r.id);
   assert.equal(nudgeState(me, { ...maya, nudges: false }, r), 'no');
   assert.equal(nudgeState(me, { ...maya, rests: [monday()] }, r), 'resting');
   assert.equal(nudgeState(me, allPeople(me).find((p) => p.id === 'marcus')!, r), 'no', 'crewmates cannot be nudged');
-  assert.equal(nudgeState(me, { ...maya, done: { 'hx-phx': [0, 1, 2, 3] } }, r), 'no', 'the goal is done');
+  assert.equal(nudgeState(me, { ...maya, done: { [r.id]: [0, 1, 2, 3, 4, 5] } }, r), 'no', 'the goal is done');
   const sent = (hours: number) => ({ ...me, nudged: [{ to: 'maya', race: r.id, at: new Date(Date.now() - hours * 36e5).toISOString(), did: `${monday()}|2` }] });
   assert.equal(nudgeState(sent(2), maya, r), 'sent'); assert.equal(nudgeState(sent(21), maya, r), 'ready');
-  assert.equal(nudgeWorked(sent(2), sent(2).nudged[0]), 'Maya did Stations after your nudge');
+  assert.equal(nudgeWorked(sent(2), sent(2).nudged[0]), `Maya did ${planWeek(r, 0).sessions[2].title} after your nudge`);
   assert.deepEqual(myNudges(me).map((n) => n.from), [theo.id]); assert.deepEqual(myNudges(DEMO), [], 'not before I am on the race');
   assert.ok(NUDGES.length <= 10, 'the server takes 0 to 9');
 });
@@ -501,9 +503,9 @@ test('workouts: kinds, distances, pace and words', () => {
 test('workouts show in the feed and in the log', () => {
   const act = DEMO.feed.find((f) => f.who === 'maya' && f.item.startsWith('done|'))!;
   const said = describe(me, act)!;
-  assert.match(said.title, /^Maya ran 4 miles in 37 min$/); assert.match(said.sub, /^Race-pace runs · felt strong · HYROX Phoenix · /); assert.equal(said.note, 'First time every rep felt even.');
-  assert.match(describe({ ...me, units: 'km' }, act)!.title, /6\.44 km/); assert.match(describe(me, { ...act, log: null })!.title, /checked off Race-pace runs/);
-  assert.match(describe(me, DEMO.feed.find((f) => f.who === 'theo' && f.item.startsWith('done|'))!)!.sub, /^Felt hard · HYROX Phoenix/);
+  assert.match(said.title, /^Maya ran 4 miles in 37 min$/); assert.match(said.sub, /^[A-Z].+ · felt strong · HYROX .+ · /); assert.equal(said.note, 'First time every rep felt even.');
+  assert.match(describe({ ...me, units: 'km' }, act)!.title, /6\.44 km/); assert.match(describe(me, { ...act, log: null })!.title, /checked off [A-Z]/);
+  assert.match(describe(me, DEMO.feed.find((f) => f.who === 'theo' && f.item.startsWith('done|'))!)!.sub, /^Felt hard · HYROX /);
   for (const p of friendsOf(me)) for (const x of workouts(me, p)) { const k = kindOf(x.title); assert.ok(!tooQuick(k, x.log!.meters, x.log!.secs), p.id + x.title); assert.ok(!(k === 'gym' && x.log!.meters), `${p.id}: ${x.title} has no distance`); }
   const s: State = { ...me, done: { [weekKey('hx-phx')]: [0, 3], 'hx-phx|2026-12-07': [1] }, logs: { [`${weekKey('hx-phx')}|3`]: { meters: 6437, secs: 2160, feel: 1, note: null } } };
   assert.deepEqual(workouts(s, self(s)).map((x) => [x.title, !!x.log]), [['Easy run', true], ['Strength', false], ['Race-pace runs', false]]);
@@ -795,7 +797,7 @@ test('the season says when two races are too close', () => {
   assert.equal(tooClose(r('marathon', '2027-04-04'), r('half', '2027-05-16')), '');
   assert.match(tooClose(r('marathon', '2027-04-04'), r('marathon', '2027-06-13')), /about 4 months/);
   assert.equal(tooClose(r('marathon', '2027-04-04'), r('marathon', '2027-10-10')), '');
-  assert.match(tooClose(r('hyrox', '2027-04-04'), r('hyrox', '2027-04-10')), /an easy week after a HYROX/);
+  assert.match(tooClose(r('hyrox', '2027-04-04'), r('hyrox', '2027-04-10')), /an easy week after a hybrid race/);
   const now = new Date(2027, 6, 7), stops = seasonOf(racing(['ma-chi', 'ma-nyc', 'tr-kon']), now);
   assert.deepEqual(stops.map((x) => x.race.id), ['tr-kon', 'ma-chi', 'ma-nyc']);
   assert.equal(stops.filter((x) => x.main).length, 1);

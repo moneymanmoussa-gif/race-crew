@@ -8,6 +8,10 @@ import type { PGlite } from '@electric-sql/pglite';
 
 import { seedSql } from '../scripts/build-seed';
 import { monday } from '../src/lib/dates';
+import { CITY_NAMES } from '../src/lib/cities';
+import { CLUBS } from '../src/lib/clubs';
+import { GEAR } from '../src/lib/gear';
+import { TERMS } from '../src/lib/terms';
 import { RACES } from '../src/lib/races';
 import { STANDARDS } from '../src/lib/medals';
 import { myScore, standings, status } from '../src/lib/challenge';
@@ -319,7 +323,8 @@ test('friends see week goals and past weeks, crewmates only see this week', asyn
   await go(a, 'set_goal', { p_race: 'ma-aus', p_goal: 3 });
   for (const [w, sessions] of [[0, 1], [1, 3], [2, 2], [9, 4]] as const)
     for (let i = 0; i < sessions; i++) await db.query('insert into app.checkins (user_id, race_id, week, session) values ($1, $2, $3, $4)', [a, 'ma-aus', back(w), i]);
-  await go(a, 'set_rest', { p_week: back(1), p_on: true });
+  // The app only takes this week off, and the server turns down older weeks from midweek on.
+  await db.query('insert into app.rests (user_id, week) values ($1, $2)', [a, back(1)]);
   const seen = find(await snap(b), a);
   assert.deepEqual(seen.history, { 'ma-aus': { [back(1)]: 3, [back(2)]: 2 } }, 'seven weeks back, without this one');
   assert.deepEqual(seen.done, { 'ma-aus': [0] });
@@ -898,3 +903,62 @@ test('comparing: a stranger sees full weeks that are over, never notes, feelings
   const peek = await go(me, 'athlete', { p_user: pro, p_week: ahead.toISOString().slice(0, 10) }).catch((e: Error) => e.message);
   assert.ok(typeof peek === 'string' || !peek.sessions.some((c: any) => c.week >= WEEK), 'asking for next week does not show this one');
 });
+
+test('the word filter reads through dots, spaces and invisible letters, and checks places', async () => {
+  const [{ word }] = (await db.query<{ word: string }>('select word from app.banned_words where length(word) between 4 and 6 order by word limit 1')).rows;
+  const a = await person('Filter'), save = (p_name: string, p_home = 'Denver') => go(a, 'save_profile', { p_name, p_home, p_level: 0 });
+  for (const bad of [word, word.split('').join('.'), word.split('').join(' '), `${word.slice(0, 2)}\u200b${word.slice(2)}`]) await assert.rejects(save(bad), /blocked_words/, bad);
+  await assert.rejects(save('Ann', word), /blocked_words/); await assert.rejects(save('Ann', 'see spam.example/x'), /bad_place/);
+  await assert.rejects(save('\u200b\u200b'), /bad_name/); await assert.rejects(save('!!'), /bad_name/);
+  for (const ok of ['Ann', 'J.R.', 'A J', '李', 'Zoë', 'Runner 5']) await save(ok);
+  await assert.rejects(go(a, 'add_race', { p_id: `added-${randomUUID()}`, p_type: 'half', p_name: 'Fun run', p_city: word, p_start: '2027-05-05', p_lat: 1, p_lon: 1, p_private: false, p_note: null, p_to: [] }), /blocked_words/);
+  // Nothing the app offers itself may be turned down
+  const words = [...CITY_NAMES, ...RACES.flatMap((r) => [r.name, r.city]), ...CLUBS.map((c) => c.name), ...Object.values(GEAR).flat().flatMap((g) => [g.name, ...g.picks])];
+  const blocked: string[] = [];
+  for (const w of new Set(words)) await db.query('select app.check_words($1)', [w]).catch(() => blocked.push(w));
+  for (const w of CITY_NAMES) await db.query('select app.check_place($1)', [w]).catch(() => blocked.push(w));
+  assert.deepEqual(blocked, []);
+});
+
+test('nobody can fill the database by hand', async () => {
+  const a = await person('Filler'), b = await person('Friend');
+  const slot = (i: number) => `x${[...String(i)].map((d) => 'abcdefghij'[Number(d)]).join('')}`;
+  for (let i = 0; i < 100; i++) await go(a, 'set_pick', { p_type: 'half', p_slot: slot(i), p_item: 'thing' });
+  await assert.rejects(go(a, 'set_pick', { p_type: 'half', p_slot: 'more', p_item: 'thing' }), /slow_down/);
+  await go(a, 'set_pick', { p_type: 'half', p_slot: slot(3), p_item: 'changed' }); await go(a, 'set_pick', { p_type: 'half', p_slot: slot(4), p_item: '' });
+  await db.query('insert into app.friends values ($1, $2, 1)', [a, b]);
+  await db.query(`insert into app.high_fives select $1, $2, 'x' || i, now() from generate_series(1, 300) i`, [a, b]);
+  await assert.rejects(go(a, 'high_five', { p_to: b, p_item: 'one-more', p_on: true }), /slow_down/); await go(a, 'high_five', { p_to: b, p_item: 'x1', p_on: false });
+});
+
+test('every table is locked and nothing of ours works without signing in', async () => {
+  const rows = async (q: string) => (await db.query<{ n: string }>(q)).rows.map((r) => r.n);
+  assert.deepEqual(await rows(`select c.relname as n from pg_class c join pg_namespace s on s.oid = c.relnamespace where s.nspname = 'app' and c.relkind = 'r' and not c.relrowsecurity`), []);
+  assert.deepEqual(await rows(`select p.proname as n from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname = 'public' and (has_function_privilege('anon', p.oid, 'execute') or not p.prosecdef or p.proconfig is null)`), []);
+  // Every link between tables has an index, so deleting an account stays quick
+  assert.deepEqual(await rows(`select c.conrelid::regclass || ' ' || c.conname as n from pg_constraint c where c.contype = 'f' and c.connamespace = 'app'::regnamespace
+    and not exists (select 1 from pg_index i where i.indrelid = c.conrelid and (i.indkey::int2[])[0:cardinality(c.conkey) - 1] @> c.conkey)`), []);
+});
+
+test('agreeing to the terms is recorded, and the app learns which version', async () => {
+  const a = await person('Agrees'); assert.equal((await snap(a)).me.agreed, '');
+  await go(a, 'agree', { p_version: TERMS }); assert.equal((await snap(a)).me.agreed, TERMS); assert.equal(applySnapshot(EMPTY, await snap(a), a).agreed, TERMS);
+  await assert.rejects(go(a, 'agree', { p_version: 'whatever' }), /check constraint/); await assert.rejects(go(null, 'agree', { p_version: TERMS }), /permission denied/);
+});
+
+test('a copy of my data has everything of mine and nothing of anyone else', async () => {
+  const a = await person('Copy'), b = await person('Other');
+  await join(a); await join(b); await post(a, 'my own words'); await post(b, 'their secret words');
+  await go(a, 'set_checkin', { p_race: PHX, p_week: WEEK, p_session: 0, p_done: true });
+  await go(b, 'set_block', { p_user: a, p_on: true });
+  const data = await go(a, 'my_data'), text = JSON.stringify(data);
+  assert.deepEqual([data.profile.name, data.races[0].race_id, data.sessions.length, data.posts[0].body], ['Copy', PHX, 1, 'my own words']);
+  assert.ok(!text.includes('their secret words') && !text.includes(b) && !text.includes(a), 'no ids and nobody else');
+  await assert.rejects(go(null, 'my_data'), /permission denied/);
+  // A new table about people has to be added to the copy, or named here with a reason
+  const tables = (await db.query<{ t: string }>(`select distinct c.conrelid::regclass::text as t from pg_constraint c where c.contype = 'f' and c.confrelid in ('app.profiles'::regclass, 'app.medals'::regclass, 'app.entries'::regclass)`)).rows.map((r) => r.t);
+  const body = (await db.query<{ d: string }>(`select pg_get_functiondef('public.my_data()'::regprocedure) as d`)).rows[0].d;
+  const leftOut = ['app.friends', 'app.reviewers']; // a number, and a job rather than data
+  assert.deepEqual(tables.filter((t) => !leftOut.includes(t) && !body.includes(`${t} `)), []);
+});
+

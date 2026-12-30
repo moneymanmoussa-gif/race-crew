@@ -13,19 +13,19 @@ export const GUIDES: Record<string, Guide> = {
     links: ['strength', 'balance'],
   },
   'Race-pace runs': {
-    why: 'HYROX has eight 1 km runs. This teaches you the pace you can hold for all of them.',
+    why: 'Your race has eight 1 km runs. This teaches you the pace you can hold for all of them.',
     effort: '7 out of 10. The last one should be as fast as the first.',
     tips: ['The rests get shorter through the plan, because there are none on race day.', 'If the last one is much slower, start slower next week.'],
     links: ['hyroxPlan', 'intervals'],
   },
   Stations: {
-    why: 'Gets you used to working hard with heavy legs, which is most of a HYROX.',
+    why: 'Gets you used to working hard with heavy legs, which is most of a hybrid race.',
     effort: '8 out of 10 on the stations, easy in between.',
     tips: ['Break wall balls into sets before you have to.', 'No sled? Tap a move below to see what to do instead.', 'The three stations change every week, so you practice all eight.'],
     links: ['hyroxMoves', 'hyroxWeights'],
   },
   'Compromised run': {
-    why: 'Running on tired legs is what makes HYROX hard. This is practice for exactly that.',
+    why: 'Running on tired legs is what makes hybrid racing hard. This is practice for exactly that.',
     effort: '7 out of 10. Find your running rhythm again quickly.',
     tips: ['Take short, quick steps for the first 100 meters after the lunges.', 'Slow the lunges down before you slow the run down.'],
     links: ['hyroxMoves'],
@@ -55,7 +55,7 @@ export const GUIDES: Record<string, Guide> = {
     links: ['tempo'],
   },
   'Tempo run': {
-    why: 'Raises the pace you can hold for about an hour, which helps every race from a HYROX to a marathon.',
+    why: 'Raises the pace you can hold for about an hour, which helps every race from a hybrid race to a marathon.',
     effort: '7 out of 10. You can say a few words at a time.',
     tips: ['Even pace beats a fast start.', 'You should finish feeling you could do one more part.'],
     links: ['tempo'],
