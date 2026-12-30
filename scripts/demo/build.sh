@@ -10,6 +10,7 @@ cd "$work/app"
 # In the demo only: boxes and sharing that work inside Claude, and one script in place of many.
 for f in ask picture; do cp "$here/swap/$f.web.ts.txt" "src/lib/$f.web.ts"; done
 grep -q '"sitemap": false }' app.json && sed -i.bak 's/"sitemap": false }/"sitemap": false, "asyncRoutes": false }/' app.json
+# --clear, because the build tool can reuse pieces from a folder that is gone.
 # No server address, so it runs as the demo with made-up people.
-EXPO_PUBLIC_SUPABASE_URL= EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY= EXPO_NO_TELEMETRY=1 npx expo export -p web --output-dir "$work/web"
+EXPO_PUBLIC_SUPABASE_URL= EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY= EXPO_NO_TELEMETRY=1 npx expo export -p web --clear --output-dir "$work/web"
 node "$here/pack.mjs" "$work/web" "$out"

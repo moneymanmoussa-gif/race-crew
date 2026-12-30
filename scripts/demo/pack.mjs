@@ -22,8 +22,11 @@ js = js.replace(/"(\/assets\/[^"]+\.(ttf|png))"/g, (_, path, kind) => {
 // "/_expo/loaders" is for apps with their own server, which this is not.
 if (/["'`]\/(assets|_expo(?!\/loaders))\//.test(js)) throw Error('Something still loads from the top of the site');
 
+if (kept < 3 || !js.includes('Your medal wall')) throw Error('Most of the app is missing from this build');
+const css = only('_expo/static/css', '.css');
+
 mkdirSync(to, { recursive: true });
 writeFileSync(join(to, 'race-crew.js'), js);
-writeFileSync(join(to, 'app.html'), readFileSync(join(here, 'frame.html'), 'utf8').replace('<!--app css-->', `<style>${only('_expo/static/css', '.css')}</style>`));
+writeFileSync(join(to, 'app.html'), readFileSync(join(here, 'frame.html'), 'utf8').replace('<!--app css-->', `<style>${css}</style>`));
 for (const f of ['index.html', 'frame.js']) copyFileSync(join(here, f), join(to, f));
 console.log(`Packed: ${(js.length / 1e6).toFixed(1)} MB, ${kept} fonts and pictures`);
