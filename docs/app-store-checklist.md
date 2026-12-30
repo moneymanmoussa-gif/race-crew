@@ -32,7 +32,7 @@
 - [x] Private races: only people you invite can see them
 - [x] Run `supabase/migrations/0012_private_races.sql` on the live database
 - [x] Run `supabase/migrations/0013_compare.sql`, then `0014_hardening.sql`, on the live database
-- [ ] Run `supabase/migrations/0015_pictures.sql` on the live database, before the first iPhone build with profile pictures. Until then adding one says it was not saved
+- [x] Run `supabase/migrations/0015_pictures.sql` on the live database, for profile pictures
 - [ ] Invite 10 to 20 strong local athletes to get a result checked and turn on "Let others compare with me", so the Compare page is not empty at launch
 - [ ] Open every link in `src/lib/library.ts` (69 public plans and the sources) and check the weeks and days, see `docs/training-sources.md`
 - [ ] Check run club days and times with the clubs before launch, the ones in `docs/club-sources.md` first
