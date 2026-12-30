@@ -6,7 +6,8 @@ import { RACES } from './races';
 import type { Level, Race, RaceType, State } from './types';
 
 /**
- * What someone may be training for, and a real race of that kind.
+ * What someone may be training for, and a real race of that kind most people have heard of. The brand names are what people know,
+ * but they are trademarks, so they only appear as part of the name of a real event.
  */
 export const DREAMS: [RaceType, string, like: Race][] = ([
   ['full', 'Full triathlon', 'tr-lak'],

@@ -17,7 +17,7 @@ import { dropPhotos } from './photo-store';
 import { allowReminders, clearReminders } from './remind';
 import { restore } from './restore';
 import type { Offer } from './plus';
-import { demoInviter, demoState, renamed } from './sample';
+import { demoInviter, demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, threadKey, type Snapshot } from './snapshot';
 import { EMPTY, type Activity, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Inviter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Source, type Stage, type State, type Units, type Workout } from './types';
@@ -117,7 +117,7 @@ function useStoreValue() {
       else {
         const raw = await AsyncStorage.getItem(CACHE + uid).catch(() => null);
         if (stop) return;
-        const saved = restore(raw, blank()), cached = saved && !LIVE ? renamed(saved) : saved;
+        const cached = restore(raw, blank());
         setState(cached ?? blank());
         if (cached?.onboarded) setReady(true);
         await refresh();

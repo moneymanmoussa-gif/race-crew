@@ -16,7 +16,7 @@ import { describe } from '../src/lib/social';
 import { startSteps } from '../src/lib/start';
 import { isGrown } from '../src/lib/terms';
 import { meetAsks, myMeets, newComments } from '../src/lib/together';
-import { EMPTY, type State } from '../src/lib/types';
+import { EMPTY, FILTERS, TYPES, type State } from '../src/lib/types';
 
 const back = (weeks: number) => { const d = parse(monday()); d.setDate(d.getDate() - weeks * 7); return iso(d); };
 /** Someone who has used the app for a while */
@@ -87,3 +87,6 @@ test('only adults get in when the phone knows their age', () => {
   assert.deepEqual([isGrown({ lowerBound: 18, upperBound: null }), isGrown({ lowerBound: null, upperBound: 17 }), isGrown({ lowerBound: 13, upperBound: 17 }), isGrown({ lowerBound: null, upperBound: null })], [true, false, false, true]);
 });
 
+test('brand names stay in the names of events', () => {
+  for (const words of [...Object.values(TYPES).flatMap((t) => [t.name, t.short]), ...FILTERS.map(([, name]) => name)]) assert.doesNotMatch(words, /hyrox|ironman|70\.3|140\.6|spartan|tough mudder/i);
+});

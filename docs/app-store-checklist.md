@@ -58,8 +58,9 @@
 - [ ] Have a coach review the training plans in `src/lib/sessions.ts` (Ironman and ultra above all), the session guides in `src/lib/guide.ts`, the exercises in `src/lib/moves.ts` and the goal-time paces in `src/lib/pace.ts` (`docs/pace-sources.md`)
 - [ ] Make yourself a reviewer (`docs/accounts-setup.md`) and list full name, birth date and result links in the App Store privacy answers
 - [ ] Check the gear picks and race tips (`docs/gear-sources.md`) and the medal times (`docs/medal-standards.md`) against their sources
-- [x] No race brand in the app, on the website or on the App Store page. Races run by a brand have a plain name, and a test checks it
-- [ ] Run `supabase/migrations/0002_seed.sql` again for the plain names, then `0019_review.sql`, on the live database
+- [ ] Use race brands such as HYROX and IRONMAN only to name the events. No logos, and no suggestion of a partnership
+- [x] No race brand on the website or the App Store page. A test checks the words
+- [ ] Run `supabase/migrations/0019_review.sql` on the live database
 - [ ] Test on real iPhones through TestFlight
 - [ ] On a real iPhone: share a race, medal and week picture, save one to Photos, and send one in Messages
 - [ ] On a real iPhone: share the medal wall to an Instagram story, then fill the screen with it and take a screenshot. The clock should be gone, and a tap should bring you back

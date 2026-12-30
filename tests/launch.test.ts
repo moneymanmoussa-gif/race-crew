@@ -1,15 +1,20 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
-import { cpSync, mkdtempSync, readFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { fillIn } from '../scripts/fill-in';
-import { checks } from '../scripts/launch-check';
+import { BRANDS, checks } from '../scripts/launch-check';
 
 test('everything for the App Store that does not wait for the company is ready', () => {
   assert.deepEqual(checks('.', new Date(2026, 11, 30)).filter((c) => !c.ok && !c.waits), []);
+});
+
+test('no race brand is on the website, where it would look like advertising', () => {
+  // Drawings are long lists of numbers, so only the words count
+  for (const f of readdirSync('site').filter((x) => x.endsWith('.html'))) assert.doesNotMatch(readFileSync(join('site', f), 'utf8').replace(/<(svg|style)[\s\S]*?<\/\1>/g, '').replace(/https?:\/\/[^\s"<]+/g, ''), BRANDS, f);
 });
 
 test('one command fills in every blank, on the website, the App Store page and in the app', () => {

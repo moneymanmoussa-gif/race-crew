@@ -1,4 +1,3 @@
-import { alsoTyped } from './also';
 import { daysTo, format, iso, isPast, monday, parse } from './dates';
 import { BARE, CITY_NAMES } from './cities';
 import { courseOf } from './facts';
@@ -31,7 +30,7 @@ export const wordMatch = (q: string, text: string) => { const all = words(text);
 const MONTHS = 'January February March April May June July August September October November December'.split(' ');
 export const searchRaces = (s: State, q: string, filter: Filter = 'all', now?: Date) =>
   upcoming(s, filter, now).filter((r) =>
-    wordMatch(q, `${r.name} ${r.label} ${r.city} ${STATES[r.city.slice(-2)] ?? ''} ${TYPES[r.type].name} ${TYPES[r.type].short} ${MONTHS[+r.start.slice(5, 7) - 1]} ${courseOf(r) ?? ''} ${alsoTyped(r)}`));
+    wordMatch(q, `${r.name} ${r.label} ${r.city} ${STATES[r.city.slice(-2)] ?? ''} ${TYPES[r.type].name} ${TYPES[r.type].short} ${MONTHS[+r.start.slice(5, 7) - 1]} ${courseOf(r) ?? ''}`));
 /** Short and long ways to write the start of a town's name, so "st paul" finds Saint Paul */
 const ALIKE: Record<string, string> = { st: 'saint', saint: 'st', mt: 'mount', mount: 'mt', ft: 'fort', fort: 'ft' };
 /** Every place with the words it can be found by. There are thousands, so it is made once, the first time someone looks. */

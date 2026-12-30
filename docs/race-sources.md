@@ -4,8 +4,6 @@ Checked on 29 December 2026 with web searches, and the HYROX races again on 30 D
 is what a search result said the page shows. **Open each organiser's page and confirm the date before launch.**
 To change a race, edit `src/lib/races.ts`, run `npm run seed`, then run the races part of `supabase/migrations/0002_seed.sql` on the live database.
 
-This page uses the names the organizers use, so you can look a race up. **The app gives races run by a brand a plain name**, by place and kind: HYROX Chicago is Chicago Hybrid Race, IRONMAN Lake Placid is Lake Placid Full Triathlon, a 70.3 is a half triathlon, a Spartan is an obstacle race and a Tough Mudder a mud run. Give new races a plain name too. A test stops brand names. `src/lib/also.ts` has the words people may type to find them, and it is never shown.
-
 | Races | Sources |
 | --- | --- |
 | HYROX | [Hybrid Fitness Media, worldwide](https://hybridfitnessmedia.com/2026/12/17/hyrox-2027-schedule/), [North America](https://hybridfitnessmedia.com/2026/07/14/hyrox-north-america-2027-schedule-so-far/), [Roxwall](https://roxwall.fr/en/blog/calendrier-hyrox-2026-2027-dates), [endurance.biz](https://endurance.biz/2026/industry-news/targeting-2-million-athletes-hyrox-expands-global-calendar-for-2026-27-season/), [Rox Connect](https://roxconnect.com/races/), [HYROX Races](https://hyroxraces.com/races/world-schedule/), [Spized](https://www.spized.com/en/magazin/sport-hyrox-calendar-2027), [BOXROX](https://www.boxrox.com/hyrox-expands-global-2026-27-season-to-2-million-athletes-and-107-races/), [RoxRadar](https://www.roxradar.com/), [ma.to, Hong Kong](https://ma.to/event/aia-hyrox-hong-kong-07-jan-2027) |
@@ -21,7 +19,7 @@ Vienna, Cincinnati (Flying Pig), Copenhagen, Stockholm, San Francisco, Dayton (A
 Dublin, Amsterdam and Honolulu, the Walt Disney World weekend, Indy Mini, the Rock 'n' Roll races, Cocodona, Canyons, Vermont 100, Run Rabbit Run,
 UTMB, Comrades, Tarawera, Lavaredo, Tahoe 200, Bigfoot 200, Moab 240, the Monterey Bay, Copenhagen, Prague, Cardiff, Lisbon and Valencia halves, the Spartan and Tough Mudder races, and HYROX
 [Bilbao](https://hyrox.com/events/hyrox-bilbao/), [Basel](https://hyrox.com/event/hyrox-basel/), [Katowice](https://hyrox.com/event/hyrox-katowice/), [Bari](https://hyrox.com/event/hyrox-bari/), [Málaga](https://hyrox.com/events/hyrox-malaga/), [Kraków](https://hyrox.com/event/hyrox-krakow/),
-[Bengaluru](https://hyrox.com/event/hyrox-bengaluru/), [Rimini](https://hyrox.com/events/hyrox-rimini/) and [Noida](https://hyrox.com/event/hyrox-noida/). A race with no `site` in `races.ts` is one whose web address could not be confirmed. Hybrid races and triathlons outside the United States link to the organizer’s main page.
+[Bengaluru](https://hyrox.com/event/hyrox-bengaluru/), [Rimini](https://hyrox.com/events/hyrox-rimini/) and [Noida](https://hyrox.com/event/hyrox-noida/). A race with no `site` in `races.ts` is one whose web address could not be confirmed.
 
 ## Check these first
 

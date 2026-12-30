@@ -7,8 +7,7 @@
 
 **Waiting to be run** (take this out once it’s done, and change the number above):
 
-1. `0002_seed.sql` again. It gives 175 races their plain names in place. Nothing is removed, and everybody keeps their races.
-2. `0019_review.sql`, new. The number skips `0018`, which the 5K and 10K work plans to use. The two don’t depend on each other. It lets one test account say yes to friend requests by itself, for Apple’s reviewer.
+1. `0019_review.sql`, new. The number skips `0018`, which the 5K and 10K work plans to use. The two don’t depend on each other. It lets one test account say yes to friend requests by itself, for Apple’s reviewer.
 
 On your own computer the app still runs as a demo with made-up people. To use the live database there, copy `.env.example` to `.env` and fill in the same two values.
 

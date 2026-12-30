@@ -2,7 +2,6 @@
 // Says what is still missing before Race Crew can go to Apple. Run: npm run launch-check
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
-import { BRANDS } from '../src/lib/also';
 import { RACES } from '../src/lib/races';
 import { BLANKS, NO_SITE } from './fill-in';
 
@@ -17,6 +16,9 @@ export function sizeOf(file: string): [number, number] {
   }
   return [0, 0];
 }
+
+/** Brands that stay off the App Store page and the website. In the app they are only part of the name of a real event. */
+export const BRANDS = /hyrox|iron ?man|\b70\.3|140\.6|spartan|mudder|rock.{0,4}n.{0,3} ?roll|disney|\butmb\b|strava/i;
 
 /** Sizes Apple takes for a large and a medium iPhone, upright */
 export const SIZES: Record<string, string[]> = { APP_IPHONE_67: ['1320x2868', '1290x2796', '1260x2736'], APP_IPHONE_61: ['1206x2622', '1179x2556'] };
