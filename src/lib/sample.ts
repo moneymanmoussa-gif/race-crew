@@ -167,6 +167,11 @@ const CHALLENGES: Challenge[] = [
   { id: 'demo-miles', measure: 'miles', starts: monday(), weeks: 1, done: false, state: 0, from: 'nina', size: 2, asked: [], board: [seat('nina', 0), seat('ben', 0)] },
 ];
 
+/** A demo saved before the races got plain names still has the old ones. The made-up people get today's names, and my own medals stay as they are. */
+export const renamed = (s: State): State => ({
+  ...s, people: s.people.map((p) => { const now = PEOPLE.find((x) => x.id === p.id)?.medals ?? []; return { ...p, medals: p.medals.map((m) => ({ ...m, name: now.find((x) => x.date === m.date && x.type === m.type)?.name ?? m.name })) }; }),
+});
+
 export const demoState = (): State => ({
   ...EMPTY,
   people: PEOPLE,

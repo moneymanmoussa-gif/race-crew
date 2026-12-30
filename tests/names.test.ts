@@ -9,7 +9,7 @@ import { CLUBS } from '../src/lib/clubs';
 import { GEAR } from '../src/lib/gear';
 import { LIBRARY, SOURCES } from '../src/lib/library';
 import { RACES } from '../src/lib/races';
-import { demoState } from '../src/lib/sample';
+import { demoState, renamed } from '../src/lib/sample';
 import { searchRaces } from '../src/lib/select';
 import { FILTERS, TYPES } from '../src/lib/types';
 
@@ -32,6 +32,13 @@ test('no screen names one either', () => {
     const text = readFileSync(join(root, file), 'utf8').replace(/https?:\/\/[^\s'"`]+|\$\{[A-Z0-9]+\}[^'"`]*/g, '').replace(/\/\*[\s\S]*?\*\/|\/\/ .*$/gm, '');
     assert.doesNotMatch(text, SHOWN, file);
   }
+});
+
+test('a demo saved with the old names gets the new ones, and my own medals stay as they are', () => {
+  const s = demoState(), mine = [{ ...s.people.flatMap((p) => p.medals)[0], id: 'x', name: 'HYROX Dallas' }];
+  const old = { ...s, medals: mine, people: s.people.map((p) => ({ ...p, medals: p.medals.map((m) => ({ ...m, name: m.type === 'hyrox' ? 'HYROX Dallas' : m.type === 'full' ? 'Ironman Lake Placid' : m.name })) })) };
+  assert.ok(old.people.some((p) => p.medals.some((m) => BRANDS.test(m.name))));
+  assert.deepEqual(renamed(old).people, s.people); assert.equal(renamed(old).medals[0].name, 'HYROX Dallas');
 });
 
 test('every race still has a name of its own, short enough for the map and the server', () => {
