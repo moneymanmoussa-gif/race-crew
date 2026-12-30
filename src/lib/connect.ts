@@ -4,7 +4,7 @@ import { mainRace, me, ME, workouts } from './select';
 import type { Activity, ExtraKind, State, Workout } from './types';
 import { kindOf, tooQuick } from './workout';
 
-// Where a workout from Garmin or Strava goes. Nothing here needs a phone, so the server can use the same rules.
+// Where a workout from Garmin goes. Nothing here needs a phone, so the server can use the same rules.
 
 /** Their names for the workouts we know. A walk, yoga or anything with a motor is left out. */
 const SPORTS: [ExtraKind, RegExp][] = [

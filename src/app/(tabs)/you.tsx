@@ -111,7 +111,7 @@ export default function YouScreen() {
       <View>
         <Row first left={<Mark ios="chart.line.uptrend.xyaxis" web="trending_up" />} title="My progress" sub="Your weeks and best times" onPress={openProgress} />
         <Row left={<Mark ios="calendar" web="calendar_month" />} title="My season" sub={main ? `Training for ${main.name}` : 'Your races, and the one to train for'} onPress={openSeason} />
-        {!LIVE && <Row left={<Mark ios="arrow.triangle.2.circlepath" web="sync" />} title="Connect Garmin or Strava" sub={links.length ? `${listNames(links)} connected` : 'So your workouts add themselves'} onPress={openConnect} />}
+        {!LIVE && <Row left={<Mark ios="arrow.triangle.2.circlepath" web="sync" />} title="Connect Garmin" sub={links.length ? `${listNames(links)} connected` : 'So your workouts add themselves'} onPress={openConnect} />}
         <Row left={<Mark ios="arrow.left.arrow.right" web="compare_arrows" />} title="Compare" sub="With friends, people just ahead of you and top athletes" onPress={() => openAthletes()} />
       </View>
       <View>
