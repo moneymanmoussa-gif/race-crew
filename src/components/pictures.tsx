@@ -3,12 +3,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 
 import { tell } from '@/lib/ask';
+import { bibOf } from '@/lib/bib';
 import { homeOf } from '@/lib/map-model';
 import { sendPicture } from '@/lib/picture';
 import { me } from '@/lib/select';
 import { drawing, type Words } from '@/lib/share';
 import { useStore } from '@/lib/store';
-import { TYPES, type Race } from '@/lib/types';
+import type { Race } from '@/lib/types';
 import { PinView } from './pin';
 import { CONDENSED, FIXED, Icon, METALS, s } from './ui';
 
@@ -52,7 +53,7 @@ function MiniMap({ race, w, h }: { race: Race; w: number; h: number }) {
         <PinView shape="full" pin={{ ...PIN, kind: 'people', title: state.name || 'You' }} />
       </View>
       <View style={[p.spot, { left: d.race.x, top: d.race.y, transformOrigin: 'bottom', transform: [{ translateX: '-50%' }, { translateY: '-100%' }, { scale: 1.2 }] }]}>
-        <PinView shape="full" pin={{ ...PIN, kind: 'race', type: race.type, title: race.label, width: Math.max(66, race.label.length * 8.6 + 18, TYPES[race.type].short.length * 7 + 32) }} />
+        <PinView shape="full" pin={{ ...PIN, kind: 'race', type: race.type, ...bibOf(race) }} />
       </View>
     </View>
   );

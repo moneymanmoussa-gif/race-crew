@@ -544,7 +544,9 @@ test('how a workout went: friends see it, the crew only sees the tick', async ()
   assert.deepEqual(sb.feed.find((f: any) => f.item === `done|${KEY}`).log, LOG);
   const sc = await snap(c);
   assert.deepEqual([find(sc, a).done, find(sc, a).logs], [{ 'ma-ber': [0] }, {}]);
-  assert.ok(!/Legs woke|8047|2650/.test(JSON.stringify(sc)), 'nothing about it reaches a crewmate');
+  // As whole values, because a random id can have the same digits in it.
+  assert.ok(!/Legs woke|:(8047|2650)\b/.test(JSON.stringify(sc)), 'nothing about it reaches a crewmate');
+  assert.match(JSON.stringify(sb), /:8047\b.*:2650\b/, 'and that would find it');
   await assert.rejects(w({ p_note: 'cunt of a run' }), /blocked_words/);
   for (const bad of [{ p_meters: 10 }, { p_secs: 5 }, { p_feel: 5 }, { p_note: 'x'.repeat(141) }]) await assert.rejects(w(bad), /check/);
   await assert.rejects(go(null, 'log_workout', { p_race: 'ma-ber', p_week: WEEK, p_session: 0, p_kind: 'run', p_meters: 1, p_secs: 1, p_feel: 1, p_note: '' }), /permission denied/);

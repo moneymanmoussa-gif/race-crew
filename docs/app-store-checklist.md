@@ -23,7 +23,7 @@
 - [x] Comments on what friends did, and meetups with a time and place
 - [x] Run `supabase/migrations/0008_friends_together.sql` on the live database
 - [x] Race week: good luck messages, a packing list, and asking for your time afterwards
-- [x] 305 races with usual weather, altitude and course, an Advanced plan for every race type, how to do each exercise, and home cities worldwide
+- [x] 319 races with usual weather, altitude and course, an Advanced plan for every race type, how to do each exercise, and home cities worldwide
 - [x] Run `supabase/migrations/0009_advanced.sql` and the new races on the live database
 - [x] One main race at a time, a season page with all your races, and a progress page with weekly charts and best times
 - [x] Run `supabase/migrations/0010_main_race.sql` on the live database
@@ -34,7 +34,7 @@
 - [x] Run `supabase/migrations/0013_compare.sql`, then `0014_hardening.sql`, on the live database
 - [x] Run `supabase/migrations/0015_pictures.sql` on the live database, for profile pictures
 - [x] `supabase/migrations/0016_invites.sql` is on the live database, so a friend’s code shows who sent it when someone signs up
-- [ ] Run `supabase/migrations/0017_better_races.sql` on the live database before the next iPhone build, or adding a race will fail
+- [x] Run `supabase/migrations/0017_better_races.sql` on the live database
 - [ ] Invite 10 to 20 strong local athletes to get a result checked and turn on "Let others compare with me", so the Compare page is not empty at launch
 - [ ] Open every link in `src/lib/library.ts` (69 public plans and the sources) and check the weeks and days, see `docs/training-sources.md`
 - [ ] Check run club days and times with the clubs before launch, the ones in `docs/club-sources.md` first
