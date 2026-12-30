@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { DateField } from '@/components/date-field';
-import { checkLine, Medal } from '@/components/medals';
+import { checkLine } from '@/components/medals';
 import { Close } from '@/components/race-bits';
+import { RaceMedal } from '@/components/race-medal';
 import { openShare } from '@/components/training';
 import { Button, Check, Chips, Field, Row, s, Screen, success, T } from '@/components/ui';
 import { ask } from '@/lib/ask';
@@ -68,7 +69,7 @@ export default function MedalForm() {
         <Close />
       </View>
       <View style={{ alignItems: 'center', gap: 8 }}>
-        <Medal type={type} rank={rank} size={120} />
+        <RaceMedal type={type} name={name} date={date} city={race?.city} rank={rank} size={168} strap={0.36} style={{ marginTop: -8 }} />
         <T kind="heading">{RANKS[rank]}{needsCheck ? ', once it’s checked' : ''}</T>
         {same && !!checkLine(old) && !needsCheck && <T kind="small">{checkLine(old)}</T>}
         {needsCheck && <T style={{ textAlign: 'center' }}>{same && old.note ? `${checkLine(old)}. ` : ''}We match gold and elite times to the official result. Until then it hangs as silver.</T>}

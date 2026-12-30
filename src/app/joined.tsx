@@ -2,8 +2,9 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Share, View } from 'react-native';
 
+import { RaceMedal, wonAt } from '@/components/race-medal';
 import { openShare } from '@/components/training';
-import { Bib, Button, Faces, FIXED, IconButton, s, Screen, success, T, Tiles } from '@/components/ui';
+import { Bib, Button, Faces, FIXED, IconButton, s, Screen, success, T, Tiles, useColors } from '@/components/ui';
 import { dateRange, daysTo } from '@/lib/dates';
 import { planFit } from '@/lib/first-race';
 import { canAim } from '@/lib/pace';
@@ -15,6 +16,7 @@ import { useStore } from '@/lib/store';
 export default function Joined() {
   const { race: id } = useLocalSearchParams<{ race: string }>();
   const { state } = useStore();
+  const c = useColors();
   const race = findRace(state, id);
   const drop = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -52,6 +54,13 @@ export default function Joined() {
           <T kind="bold" style={s.flex}>{more > 0 ? `${nameList(others, more)} ${more > 1 ? 'are' : 'is'} in too.` : 'You’re the first one in.'} It’s better with your people.</T>
         </View>
         <Button title="Bring your crew" onPress={invite} />
+      </View>
+      <View style={[s.card, { backgroundColor: c.soft, flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 0 }]}>
+        <RaceMedal {...wonAt(race)} rank={1} size={104} strap={0.32} label="" />
+        <View style={s.flex}>
+          <T kind="sub">Finish, and this is yours.</T>
+          <T kind="small">It hangs on your medal wall for your friends to see.</T>
+        </View>
       </View>
       <Tiles
         items={[

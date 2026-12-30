@@ -1,16 +1,13 @@
-import { useId, useMemo, type ComponentRef, type Ref } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
+import { useMemo, type ComponentRef, type Ref } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Defs, Path } from 'react-native-svg';
 
-import { box, o } from '@/lib/art/ink';
-import { FACES, line, measure, sizeFor, spell } from '@/lib/art/lettering';
-import { medal, ribbon, RIBBON, SHAPES } from '@/lib/art/medal';
-import { lookOf } from '@/lib/art/places';
+import { o } from '@/lib/art/ink';
+import { capital, line, measure, sizeFor, spell } from '@/lib/art/lettering';
 import { clock, RANKS } from '@/lib/medals';
-import type { RaceType } from '@/lib/types';
 import { BAR, hang, LISTED, totals, WALL, type Hung } from '@/lib/wall';
-import { Paints, Struck } from './race-medal';
-import { CONDENSED } from './ui';
+import { Cuts, Hanging, Steel, useClip } from './race-medal';
+import { CONDENSED, tap, useColors } from './ui';
 
 // A picture like the ones in pictures.tsx: nothing in it changes with dark mode or the phone's text size.
 
@@ -25,7 +22,7 @@ export const PAINTS = {
 } as const;
 export type Paint = keyof typeof PAINTS;
 
-const SHADE = '#0b0e1a', KINDS = Object.keys(SHAPES) as RaceType[];
+const SHADE = '#0b0e1a';
 /** The print of someone's picture, held on by a magnet */
 const PRINT = { x: 283, y: 40, w: 58, h: 69 };
 
@@ -33,11 +30,10 @@ const PRINT = { x: 283, y: 40, w: 58, h: 69 };
 function sign(name: string, room: number) {
   const plain = name.trim().toUpperCase(), words = spell('plain', plain);
   if ([...words].length !== [...plain.replace(/\s+/g, ' ')].length || !words) return null;
-  const fit = (t: string, tall: number) => sizeFor('plain', t, room, tall), cap = FACES.plain.cap / 360;
-  const cut = words.indexOf(' ', Math.floor(words.length / 3)), one = fit(words, 66);
-  if (one * cap >= 30 || cut < 0) return { d: line('plain', words, one, 20, BAR.y + 3, { anchor: 0 }), tall: one * cap };
-  const [a, b] = [words.slice(0, cut), words.slice(cut + 1)], low = fit(b, 32), high = fit(a, 32), foot = BAR.y - low * cap;
-  return { d: line('plain', b, low, 20, BAR.y + 3, { anchor: 0 }) + line('plain', a, high, 20, foot + 1, { anchor: 0 }), tall: (low + high) * cap };
+  const fit = (t: string, tall: number) => sizeFor('plain', t, room, tall), cut = words.indexOf(' ', Math.floor(words.length / 3)), one = fit(words, 66);
+  if (capital('plain', one) >= 30 || cut < 0) return line('plain', words, one, 20, BAR.y + 3, { anchor: 0 });
+  const [a, b] = [words.slice(0, cut), words.slice(cut + 1)], low = fit(b, 32);
+  return line('plain', b, low, 20, BAR.y + 3, { anchor: 0 }) + line('plain', a, fit(a, 32), 20, BAR.y - capital('plain', low) + 1, { anchor: 0 });
 }
 
 /** Every medal in one picture, shaped for a story: a hanger with your name in steel, the medals on it, and your races printed below. */
@@ -46,7 +42,7 @@ export function MedalWall({ ref, name, face, medals, times, code, paint = 'white
   /** Made-up medals: says so where the number of races goes */
   example?: boolean;
 }) {
-  const id = `w${useId().replace(/\W/g, '')}`, k = width / WALL.w, u = (n: number) => n * k;
+  const clip = useClip(), k = width / WALL.w, u = (n: number) => n * k;
   const { wall, steel, soft, dark } = PAINTS[paint], count = medals.length;
   const sums = useMemo(() => totals(medals, times), [medals, times]);
   const lines = count > LISTED
@@ -55,16 +51,9 @@ export function MedalWall({ ref, name, face, medals, times, code, paint = 'white
   const { bars, spots, list } = useMemo(() => hang(count, lines.length), [count, lines.length]);
   const letters = useMemo(() => sign(name, face ? 250 : 320), [name, face]);
   const hung = useMemo(() => {
-    // Within a bar the oldest hangs on the left. The newest bar is on top.
-    const rows = bars.map((y) => spots.filter((s) => s.y === y)), order: Hung[] = [];
-    for (let i = 0, r = 0; r < rows.length; i += rows[r++].length) order.push(...medals.slice(i, i + rows[r].length).reverse());
-    return spots.map((spot, i) => {
-      const m = order[i], look = lookOf(m), s = spot.size / 100, long = spot.long / s, art = medal(m.type, m.rank, look, m.date, spot.size < 34);
-      // Nobody can see a thin line on a medal this small, and hundreds of them would take the phone a while.
-      if (spot.size < 30) art.scene = art.scene.filter((p) => !p.w);
-      return { m, spot, s, long, art, cloth: ribbon(look, m.date, long, [spot.seen[0] / s, spot.seen[1] / s]) };
-    // Lower bars first, and longer ribbons before the shorter ones that hang in front of them
-    }).sort((a, b) => b.spot.y - a.spot.y || b.spot.long - a.spot.long);
+    // The newest bar is on top, and on each bar the oldest hangs on the left.
+    const order = bars.flatMap((y) => { const at = spots.findIndex((s) => s.y === y), many = spots.filter((s) => s.y === y).length; return medals.slice(at, at + many).reverse(); });
+    return spots.map((spot, i) => ({ spot, medal: order[i] }));
   }, [medals, spots, bars]);
   const strip = example ? 'An example' : `${count} ${count === 1 ? 'race' : 'races'}`;
   const half = Math.ceil(lines.length / list.columns), print = list.columns === 1 ? 16 : count > LISTED ? 12.5 : 11.5;
@@ -73,7 +62,6 @@ export function MedalWall({ ref, name, face, medals, times, code, paint = 'white
     const room = (list.columns === 1 ? 320 : 152) - 8 - measure('plain', spell('plain', right), print, 0.2);
     return Math.max(8, Math.min(print, (print * room) / Math.max(1, measure('plain', spell('plain', left), print, 0.2))));
   };
-  const bar = bars.map((y) => box(-4, y - BAR.thick, WALL.w + 8, BAR.thick)).join('');
   const best = medals.reduce((a, b) => (b.rank > a.rank ? b : a));
   return (
     <View
@@ -81,25 +69,9 @@ export function MedalWall({ ref, name, face, medals, times, code, paint = 'white
       accessibilityLabel={`${example ? 'An example of a medal wall' : `Medal wall of ${name}`}: ${count} ${count === 1 ? 'race' : 'races'} finished. ${sums.map((t) => `${t.n} ${t.kind}${t.best ? `, best time ${clock(t.best)}` : ''}`).join('. ')}. Best medal: ${RANKS[best.rank]}.`}
       style={{ width, height: u(WALL.h), backgroundColor: wall, overflow: 'hidden' }}>
       <Svg width={width} height={u(WALL.h)} viewBox={`0 0 ${WALL.w} ${WALL.h}`} style={StyleSheet.absoluteFill}>
-        <Defs>{KINDS.map((type) => <ClipPath key={type} id={id + type}><Path d={SHAPES[type].field} /></ClipPath>)}</Defs>
-        <G transform="translate(3 5)" opacity={dark ? 0.28 : 0.16}><Path d={(letters?.d ?? '') + bar} fill={SHADE} /></G>
-        <Path d={(letters?.d ?? '') + bar} fill={steel} />
-        {/* The screws that hold it up */}
-        <Path d={bars.map((y) => o(9, y - BAR.thick / 2, 1.7) + o(WALL.w - 9, y - BAR.thick / 2, 1.7)).join('')} fill={dark ? '#000000' : '#ffffff'} opacity={0.25} />
-        {hung.map(({ m, spot, s, long, art, cloth }) => {
-          const far = 3 / s;
-          return (
-            <G key={m.id} transform={`translate(${spot.x} ${spot.y - 4}) rotate(${spot.tilt}) scale(${s})`}>
-              <G transform={`translate(${far} ${far * 1.45})`} opacity={dark ? 0.26 : 0.17}>
-                <Path d={`${box(-RIBBON / 2, 0, RIBBON, long)}M-19 ${long}h38v12h-38z`} fill={SHADE} />
-                <G transform={`translate(-50 ${long + 7})`}><Path d={SHAPES[m.type].outline} fill={SHADE} /></G>
-              </G>
-              <Paints list={cloth} />
-              <Rect x={-RIBBON / 2} width={RIBBON} height={5} fill={SHADE} opacity={0.2} />
-              <G transform={`translate(-50 ${long + 7})`}><Struck art={art} clip={id + m.type} /></G>
-            </G>
-          );
-        })}
+        <Defs><Cuts clip={clip} /></Defs>
+        <Steel letters={letters ?? ''} bars={bars} thick={BAR.thick} color={steel} dark={dark} />
+        <Hanging list={hung} clip={clip} dark={dark} />
       </Svg>
 
       {!letters && <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: u(20), width: u(face ? 250 : 320), bottom: u(WALL.h - BAR.y + BAR.thick - 6), fontFamily: CONDENSED, fontSize: u(58), color: steel }}>{name}</Text>}
@@ -127,11 +99,60 @@ export function MedalWall({ ref, name, face, medals, times, code, paint = 'white
           </View>
         ))}
       </View>
-      <View style={{ position: 'absolute', left: u(20), right: u(20), bottom: u(12), flexDirection: 'row', justifyContent: 'space-between' }}>
-        <Text allowFontScaling={false} style={[w.word, { fontSize: u(12.5), lineHeight: u(16), color: steel }]}>Race Crew</Text>
-        {!!code && <Text allowFontScaling={false} style={[w.word, { fontSize: u(12.5), lineHeight: u(16), color: steel }]}>Friend code {code}</Text>}
-        <Text allowFontScaling={false} style={[w.word, { fontSize: u(12.5), lineHeight: u(16), color: soft }]}>{strip}</Text>
+      <Foot u={u} steel={steel} soft={soft} code={code} end={strip} />
+    </View>
+  );
+}
+
+/** One medal in one picture, with its time in steel. `big` is the time, or a word when there is none to show. */
+export function MedalPicture({ ref, medal, big, lines, name, code, paint, width }: {
+  ref?: Ref<ComponentRef<typeof View>>; medal: Hung; big: string; lines: string[]; name: string; code: string; paint: Paint; width: number;
+}) {
+  const clip = useClip(), k = width / WALL.w, u = (n: number) => n * k, { wall, steel, soft, dark } = PAINTS[paint];
+  const list = useMemo(() => [{ medal, spot: { x: WALL.w / 2, y: 0, long: 76, size: 206, tilt: -1.4, seen: [4, 62] as [number, number] } }], [medal]);
+  const letters = useMemo(() => { const text = spell('plain', big); return line('plain', text, sizeFor('plain', text, 300, 54, 1), WALL.w / 2, 372, { gap: 1 }); }, [big]);
+  return (
+    <View ref={ref} collapsable={false} accessible accessibilityRole="image" accessibilityLabel={[`${RANKS[medal.rank]} medal`, medal.name, big, ...lines].join(', ')} style={{ width, height: u(SINGLE), backgroundColor: wall, overflow: 'hidden' }}>
+      <Svg width={width} height={u(SINGLE)} viewBox={`0 0 ${WALL.w} ${SINGLE}`} style={StyleSheet.absoluteFill}>
+        <Defs><Cuts clip={clip} /></Defs>
+        <Hanging list={list} clip={clip} dark={dark} />
+        <Path d={letters} fill={SHADE} opacity={dark ? 0.28 : 0.16} transform="translate(2.5 4)" /><Path d={letters} fill={steel} />
+      </Svg>
+      <View style={{ position: 'absolute', left: u(20), right: u(20), top: u(382), alignItems: 'center' }}>
+        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[w.word, { fontSize: u(19), lineHeight: u(23), color: steel }]}>{medal.name}</Text>
+        <Text allowFontScaling={false} numberOfLines={1} style={[w.word, { fontSize: u(13), lineHeight: u(17), color: soft }]}>{lines.join(' · ')}</Text>
       </View>
+      <Foot u={u} steel={steel} soft={soft} code={code} end={name} />
+    </View>
+  );
+}
+const SINGLE = 460;
+
+/** The last line of a picture */
+function Foot({ u, steel, soft, code, end }: { u: (n: number) => number; steel: string; soft: string; code: string; end: string }) {
+  const size = { fontSize: u(12.5), lineHeight: u(16) };
+  return (
+    <View style={{ position: 'absolute', left: u(20), right: u(20), bottom: u(12), flexDirection: 'row', justifyContent: 'space-between' }}>
+      <Text allowFontScaling={false} style={[w.word, size, { color: steel }]}>Race Crew</Text>
+      {!!code && <Text allowFontScaling={false} style={[w.word, size, { color: steel }]}>Friend code {code}</Text>}
+      <Text allowFontScaling={false} style={[w.word, size, { color: soft }]}>{end}</Text>
+    </View>
+  );
+}
+
+const COATS = Object.keys(PAINTS) as Paint[];
+/** Pick what the wall is painted */
+export function WallColors({ value, onChange }: { value: Paint; onChange: (paint: Paint) => void }) {
+  const c = useColors();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="Wall color" style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }}>
+      {COATS.map((k) => (
+        <Pressable
+          key={k} accessibilityRole="radio" accessibilityLabel={PAINTS[k].name} accessibilityState={{ checked: k === value }} aria-checked={k === value} hitSlop={4} onPress={() => { tap(); onChange(k); }}
+          style={{ width: 44, height: 44, borderRadius: 22, padding: 3, borderWidth: 2.5, borderColor: k === value ? c.ink : 'transparent' }}>
+          <View style={{ flex: 1, borderRadius: 18, borderWidth: 1, borderColor: c.edge, backgroundColor: PAINTS[k].wall }} />
+        </Pressable>
+      ))}
     </View>
   );
 }

@@ -8,8 +8,7 @@ import { sendPicture } from '@/lib/picture';
 import { me } from '@/lib/select';
 import { drawing, type Words } from '@/lib/share';
 import { useStore } from '@/lib/store';
-import { TYPES, type Race, type RaceType } from '@/lib/types';
-import { Medal } from './medals';
+import { TYPES, type Race } from '@/lib/types';
 import { PinView } from './pin';
 import { CONDENSED, FIXED, Icon, METALS, s } from './ui';
 
@@ -63,7 +62,7 @@ const PIN = { key: '', at: { latitude: 0, longitude: 0 }, target: '', count: 0, 
 /** The picture people send: a race bib on blue. `face` is what fills the middle. */
 export function Picture({ ref, words, width, face, code }: {
   ref: Ref<ComponentRef<typeof View>>; words: Words; width: number; code: string;
-  face: { map: Race } | { name: string } | { medal: RaceType } | null;
+  face: { map: Race } | { name: string } | null;
 }) {
   const metal = METALS[words.rank > 1 ? words.rank : 0];
   const inner = width - PAD * 2, tall = width * 1.25;
@@ -79,7 +78,6 @@ export function Picture({ ref, words, width, face, code }: {
         {!!face && 'name' in face && (
           <View style={p.middle}><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[p.big, { fontSize: 120, lineHeight: 132 }]}>{face.name}</Text></View>
         )}
-        {!!face && 'medal' in face && <View style={p.middle}><Medal type={face.medal} rank={words.rank} size={132} /></View>}
         <View style={[p.words, !face && p.middle, !!face && !('map' in face) && { flexGrow: 0, paddingBottom: 22 }]}>
           <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[p.big, !face && { fontSize: 150, lineHeight: 150 }]}>{words.big}</Text>
           {words.lines.map((l, i) => <Text key={l} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[p.line, !face && !i && { fontSize: 26, lineHeight: 32 }]}>{l}</Text>)}

@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { addMedal, MedalRow } from '@/components/medals';
 import { MoveList } from '@/components/moves';
 import { GoalTimeRow } from '@/components/goal-bits';
 import { openPlans } from '@/components/plan-bits';
 import { Close, GearSummary, RaceFacts } from '@/components/race-bits';
+import { RaceMedal, wonAt } from '@/components/race-medal';
 import { openRaceWeek } from '@/components/race-week';
 import { openShare } from '@/components/training';
 import { useSafety } from '@/components/safety';
@@ -26,7 +27,7 @@ export default function RaceSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, setFocus, setStage, setEntry, leave, declineRace, refresh } = useStore();
   const { reportIt } = useSafety();
-  const c = useColors();
+  const c = useColors(), { width } = useWindowDimensions();
   const race = findRace(state, id);
   useEffect(() => {
     setFocus({ race: id });
@@ -43,6 +44,8 @@ export default function RaceSheet() {
   const shown = crew.slice(0, 30), more = total - shown.length;
   const n = daysTo(race);
   const past = isPast(race);
+  // Room for the name next to the medal
+  const wide = width >= 360, long = race.name.length > 22 || !wide || race.name.split(' ').some((w) => w.length > 11);
   // Only whoever added a private race can bring in more people.
   const canInvite = !race.private || race.mine, asked = !mine && race.private && state.raceAsks.some((x) => x.race === race.id);
   const medal = state.medals.find((m) => m.race === race.id);
@@ -83,23 +86,29 @@ export default function RaceSheet() {
       sheet tone={mine?.stage ? FIXED.red : FIXED.blue}
       header={
         <>
-          <View style={s.between}>
+          <View style={[s.between, { zIndex: 1 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Icon ios={kind.ios} web={kind.web} color={FIXED.white} />
               <T kind="bold" color={FIXED.white}>{race.private ? `Private · ${kind.name}` : kind.name}</T>
             </View>
             <Close />
           </View>
-          <View style={{ gap: 8 }}>
-            <T kind="hero" color={FIXED.white} numberOfLines={3} style={race.name.length > 22 ? { fontSize: 40, lineHeight: 40 } : undefined}>{race.name}</T>
-            <T color={FIXED.white}>{dateRange(race)} · {race.city}{home ? `\n${home}` : ''}</T>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={[s.flex, { gap: 10 }]}>
+              <T kind="hero" color={FIXED.white} numberOfLines={4} style={long && { fontSize: 38, lineHeight: 38 }}>{race.name}</T>
+              <T color={FIXED.white}>{[dateRange(race), race.city, race.dist].filter(Boolean).join('\n')}</T>
+            </View>
+            {/* It hangs from the top of the page, past the button that closes it. */}
+            <View style={{ marginTop: -78, marginRight: -8, pointerEvents: 'none' }}>
+              <RaceMedal {...wonAt(race)} rank={medal?.rank ?? 1} size={wide ? 148 : 112} strap={wide ? 0.52 : 0.68} label={medal ? undefined : 'The medal we drew for this race'} />
+            </View>
           </View>
-          <View style={[s.between, { alignItems: 'flex-end' }]}>
+          <View style={[s.between, { alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
               <T kind="hero" color={FIXED.white}>{n > 1 ? n : toGo(race)}</T>
               {n > 1 && <T kind="bold" color={FIXED.white}>days to go</T>}
             </View>
-            {!!race.dist && <T color={FIXED.white} style={[s.flex, { textAlign: 'right' }]}>{race.dist}</T>}
+            {!!home && <T color={FIXED.white}>{home}</T>}
           </View>
           {!!names && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

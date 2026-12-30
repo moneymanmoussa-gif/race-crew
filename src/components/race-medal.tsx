@@ -1,13 +1,18 @@
 import { memo, useId, useMemo } from 'react';
-import { View } from 'react-native';
-import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 
-import { medal, ribbon, SHAPES, type Art, type Paint } from '@/lib/art/medal';
+import { box, o } from '@/lib/art/ink';
+import { medal, ribbon, RIBBON, SHAPES, type Art, type Paint } from '@/lib/art/medal';
 import { lookOf } from '@/lib/art/places';
 import { RANKS } from '@/lib/medals';
-import { TYPES, type RaceType, type Rank } from '@/lib/types';
+import { TYPES, type Race, type RaceType, type Rank } from '@/lib/types';
+import { LOOP, rack, RACK, WALL, type Hung, type Spot } from '@/lib/wall';
+import { useColors } from './ui';
 
-// The drawn medals. What is on them is decided in lib/art.
+// The drawn medals, alone and hanging. What is on them is decided in lib/art, and where they hang in lib/wall.
+
+const SHADE = '#0b0e1a';
 
 export function Paints({ list }: { list: Paint[] }) {
   return list.map((p, i) => (
@@ -20,7 +25,7 @@ export function Paints({ list }: { list: Paint[] }) {
 }
 
 /** One medal in a square of 100, with its loop on top. `clip` names the outline its drawing is cut to. */
-export function Struck({ art, clip }: { art: Art; clip: string }) {
+function Struck({ art, clip }: { art: Art; clip: string }) {
   const [dx, dy, k] = art.at;
   return (
     <>
@@ -36,24 +41,91 @@ export function Struck({ art, clip }: { art: Art; clip: string }) {
   );
 }
 
+/** A name for a cut-out that no other drawing on the screen uses */
+const useClip = () => `m${useId().replace(/\W/g, '')}`;
+
 /** A race as far as its medal goes. The city is known for races in the app, and otherwise read from the name. */
 export type Won = { type: RaceType; name: string; date: string; city?: string };
+export const wonAt = (race: Race): Won => ({ type: race.type, name: race.name, date: race.start, city: race.city });
 
 /** The medal of one race: its place drawn on it, in the metal that was earned. `size` is how wide it is, and `strap` how much ribbon shows above it, as part of that. */
-export const RaceMedal = memo(function RaceMedal({ type, name, date, city, rank, size = 64, strap = 0.3 }: Won & { rank: Rank; size?: number; strap?: number }) {
-  const id = `m${useId().replace(/\W/g, '')}`, small = size < 84;
+export const RaceMedal = memo(function RaceMedal({ type, name, date, city, rank, size = 64, strap = 0.3, label, style }: Won & { rank: Rank; size?: number; strap?: number; /** What VoiceOver says. Empty when the words next to it say it all. */ label?: string; style?: StyleProp<ViewStyle> }) {
+  const clip = useClip(), small = size < 84, long = strap * 112;
   const { art, cloth } = useMemo(() => {
     const look = lookOf({ type, name, date, city });
-    return { art: medal(type, rank, look, date, small), cloth: strap ? ribbon(look, date, strap * 112) : [] };
-  }, [type, name, date, city, rank, small, strap]);
-  const above = 8 + strap * 112 - (strap ? 4 : 0);
+    return { art: medal(type, rank, look, date, small), cloth: long ? ribbon(look, date, long, [0, long - 4]) : [] };
+  }, [type, name, date, city, rank, small, long]);
+  const above = 8 + (long ? long - 5 : 0);
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={`${RANKS[rank]} medal, ${name || TYPES[type].name}`}>
+    <View {...(label === '' ? { accessible: false, importantForAccessibility: 'no-hide-descendants' as const } : { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: label ?? `${RANKS[rank]} medal, ${name || TYPES[type].name}` })} style={style}>
       <Svg width={size} height={(size * (above + 104)) / 112} viewBox={`-6 ${-above} 112 ${above + 104}`}>
-        <Defs><ClipPath id={id}><Path d={SHAPES[type].field} /></ClipPath></Defs>
+        <Defs><ClipPath id={clip}><Path d={SHAPES[type].field} /></ClipPath></Defs>
         <G transform={`translate(50 ${-above})`}><Paints list={cloth} /></G>
-        <Struck art={art} clip={id} />
+        <Struck art={art} clip={clip} />
       </Svg>
     </View>
   );
 });
+
+const KINDS = Object.keys(SHAPES) as RaceType[];
+/** The outlines that hanging medals are cut to. They go in the Defs of the same drawing. */
+export const Cuts = ({ clip }: { clip: string }) => KINDS.map((type) => <ClipPath key={type} id={clip + type}><Path d={SHAPES[type].field} /></ClipPath>);
+
+/** Medals on their ribbons, with their shadows on the wall behind them */
+export function Hanging({ list, clip, dark }: { list: { medal: Hung; spot: Spot }[]; clip: string; /** On a dark wall shadows have to be stronger */ dark?: boolean }) {
+  const drawn = useMemo(() => list.map(({ medal: m, spot }) => {
+    const look = lookOf(m), s = spot.size / 100, long = spot.long / s, art = medal(m.type, m.rank, look, m.date, spot.size < 34);
+    // Nobody can see a thin line on a medal this small, and hundreds of them would take the phone a while.
+    if (spot.size < 30) art.scene = art.scene.filter((p) => !p.w);
+    return { m, spot, s, long, art, cloth: ribbon(look, m.date, long, [spot.seen[0] / s, spot.seen[1] / s]) };
+  // Lower bars first, and longer ribbons before the shorter ones that hang in front of them
+  }).sort((a, b) => b.spot.y - a.spot.y || b.spot.long - a.spot.long), [list]);
+  return drawn.map(({ m, spot, s, long, art, cloth }) => {
+    const far = 3 / s, down = long + LOOP * 100;
+    return (
+      <G key={m.id} transform={`translate(${spot.x} ${spot.y - 4}) rotate(${spot.tilt}) scale(${s})`}>
+        <G transform={`translate(${far} ${far * 1.45})`} opacity={dark ? 0.26 : 0.17}>
+          <Path d={`${box(-RIBBON / 2, 0, RIBBON, long)}M-19 ${long}h38v12h-38z`} fill={SHADE} />
+          <G transform={`translate(-50 ${down})`}><Path d={SHAPES[m.type].outline} fill={SHADE} /></G>
+        </G>
+        <Paints list={cloth} />
+        <Rect x={-RIBBON / 2} width={RIBBON} height={5} fill={SHADE} opacity={0.2} />
+        <G transform={`translate(-50 ${down})`}><Struck art={art} clip={clip + m.type} /></G>
+      </G>
+    );
+  });
+}
+
+/** Steel: the bars, and whatever letters stand on them, with their shadow */
+export function Steel({ letters = '', bars, thick, color, dark }: { letters?: string; bars: number[]; thick: number; color: string; dark?: boolean }) {
+  const d = letters + bars.map((y) => box(-4, y - thick, WALL.w + 8, thick)).join('');
+  return (
+    <>
+      <G transform="translate(3 5)" opacity={dark ? 0.28 : 0.16}><Path d={d} fill={SHADE} /></G>
+      <Path d={d} fill={color} />
+      {/* The screws that hold it up */}
+      <Path d={bars.map((y) => o(9, y - thick / 2, 1.7) + o(WALL.w - 9, y - thick / 2, 1.7)).join('')} fill={dark ? '#000000' : '#ffffff'} opacity={0.25} />
+    </>
+  );
+}
+
+/** The hanger on a profile, with the newest medals on it. `next` ones are still to be earned, so they are faint. */
+export function Rack({ medals, next }: { medals: Hung[]; next?: boolean }) {
+  const c = useColors(), clip = useClip(), dark = c.bg !== '#ffffff';
+  const { list, h } = useMemo(() => {
+    const some = medals.slice(0, RACK.most).reverse(), { spots, h } = rack(some.length);
+    return { h, list: some.map((m, i) => ({ medal: m, spot: spots[i] })) };
+  }, [medals]);
+  return (
+    <View style={[r.rack, { backgroundColor: c.soft, aspectRatio: WALL.w / h }]} accessible={false} importantForAccessibility="no-hide-descendants">
+      <Svg width="100%" height="100%" viewBox={`0 0 ${WALL.w} ${h}`}>
+        <Defs><Cuts clip={clip} /></Defs>
+        <Steel bars={[RACK.bar + RACK.thick]} thick={RACK.thick} color={dark ? '#ffffff' : '#17191f'} dark={dark} />
+        <G opacity={next ? 0.42 : 1}><Hanging list={list} clip={clip} dark={dark} /></G>
+      </Svg>
+    </View>
+  );
+}
+
+export { useClip };
+const r = StyleSheet.create({ rack: { width: '100%', maxWidth: 480, alignSelf: 'center', borderRadius: 18, overflow: 'hidden' } });

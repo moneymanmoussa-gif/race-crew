@@ -11,14 +11,15 @@ export type Hung = Pick<Medal, 'id' | 'type' | 'name' | 'date' | 'secs'> & { ran
 const KINDS = Object.keys(TYPES) as RaceType[];
 
 /** My medals for the wall, newest first. Hidden ones stay off, and so do private races, because the picture gets posted. */
-export function hung(s: State): Hung[] {
-  const open = s.medals.filter((m) => m.shown && !findRace(s, m.race ?? '')?.private);
-  return open.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)).map((m) => ({
+export const hung = (s: State): Hung[] => dressed(s, s.medals.filter((m) => m.shown && !findRace(s, m.race ?? '')?.private));
+
+/** Medals the way they are drawn, newest first: with their city and their metal. */
+export const dressed = (s: State, medals: Medal[]): Hung[] =>
+  [...medals].sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)).map((m) => ({
     id: m.id, type: m.type, name: m.name, date: m.date, secs: m.secs, city: findRace(s, m.race ?? '')?.city,
     // Courses without time ranks take the metal of that whole kind, like in the race log.
-    rank: STANDARDS[m.type] ? m.rank : typeRank(m.type, open),
+    rank: STANDARDS[m.type] ? m.rank : typeRank(m.type, medals),
   }));
-}
 
 /** How many of each kind of race, with the best time when there is one to show. */
 export function totals(list: Hung[], times: boolean) {
@@ -54,36 +55,52 @@ const STEPS: Record<number, number[]> = { 1: [0], 2: [0, 1], 3: [1, 0, 2], 4: [1
 /** The same small odds and ends every time, because nobody hangs medals with a ruler */
 const nudge = (i: number, k: number) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
 
+/** How big `n` medals can be on one bar, and at how many heights they hang */
+function fit(n: number, across: number, high: number, most: number) {
+  let pick = { size: 0, steps: 1 };
+  for (let steps = 1; steps <= Math.min(5, n); steps++) {
+    // Two medals at the same height may just touch. The ones between them hang higher or lower.
+    const q = steps / (0.985 * Math.max(1, n - 1)), wide = n === 1 ? across : (q / (1 + q)) * across;
+    const size = Math.min(wide, high / (0.36 + (steps - 1) * 0.9 + 1 + LOOP), most);
+    if (size > pick.size * 1.02) pick = { size, steps };
+  }
+  return pick;
+}
+
+/** Hang `n` medals on the bar at `y`. `k` is how many hang already. */
+function onBar(n: number, y: number, high: number, size: number, steps: number, slack: number, k = 0): Spot[] {
+  const across = WALL.w - EDGE * 2, at = Math.min(steps, n), step = at > 1 ? Math.min(size * 1.02, (high - size * (1.36 + LOOP)) / (at - 1)) : 0;
+  // The shortest ribbon still shows its colors. Whatever height is left makes all of them longer.
+  const first = Math.min(high - size * (1 + LOOP) - step * (at - 1), size * slack) - Math.min(4, size * 0.04);
+  const spots = Array.from({ length: n }, (_, i): Spot => ({
+    x: n > 1 ? EDGE + size / 2 + ((across - size) * i) / (n - 1) : WALL.w / 2, y, size,
+    long: first + step * STEPS[at][i % at] + nudge(k + i, 1) * Math.min(4, size * 0.04), tilt: nudge(k + i, 2) * 2, seen: [0, 0],
+  }));
+  for (const s of spots) s.seen = free(s, spots);
+  return spots;
+}
+
 /** Hang `n` medals, with `lines` lines of text below: on as many bars and at as many heights as keep them biggest. */
 export function hang(n: number, lines: number): Plan {
   const columns = lines > 3 ? 2 : 1, tall = columns === 1 ? 21 : n > LISTED ? 17 : 14.5, listTop = FOOT - Math.ceil(lines / columns) * tall;
-  const top = BAR.y + BAR.thick, room = listTop - 16 - top, across = WALL.w - EDGE * 2;
-  let pick = { size: 0, bars: 1, steps: 1 };
-  for (let bars = 1; bars <= 8; bars++) {
-    for (let steps = 1; steps <= 5; steps++) {
-      const most = Math.ceil(n / bars), high = room / bars - (bars > 1 ? BETWEEN : 0);
-      if (steps > most) break;
-      // Two medals at the same height may just touch. The ones between them hang higher or lower.
-      const q = steps / (0.985 * Math.max(1, most - 1)), wide = most === 1 ? across : (q / (1 + q)) * across;
-      const size = Math.min(wide, high / (0.36 + (steps - 1) * 0.9 + 1 + LOOP), n === 1 ? 200 : n === 2 ? 164 : 152);
-      // Another bar has to be worth it.
-      if (size > pick.size * (bars > pick.bars ? 1.15 : 1.02)) pick = { size, bars, steps };
-    }
+  const top = BAR.y + BAR.thick, room = listTop - 16 - top, high = (bars: number) => room / bars - (bars > 1 ? BETWEEN : 0);
+  let bars = 1, pick = { size: 0, steps: 1 };
+  for (let b = 1; b <= 8; b++) {
+    const next = fit(Math.ceil(n / b), WALL.w - EDGE * 2, high(b), n === 1 ? 200 : n === 2 ? 164 : 152);
+    // Another bar has to be worth it.
+    if (next.size > pick.size * 1.15) [bars, pick] = [b, next];
   }
-  const { size, bars } = pick, each = room / bars, high = each - (bars > 1 ? BETWEEN : 0), spots: Spot[] = [], ys: number[] = [];
-  for (let b = 0, k = 0; b < bars; b++) {
-    const many = Math.floor((n + b) / bars), y = top + each * b, steps = Math.min(pick.steps, many), from = spots.length;
-    ys.push(y);
-    const step = steps > 1 ? Math.min(size * 1.02, (high - size * (1.36 + LOOP)) / (steps - 1)) : 0;
-    // The shortest ribbon still shows its colors. Whatever height is left makes all of them longer.
-    const first = Math.min(high - size * (1 + LOOP) - step * (steps - 1), size * (n < 4 ? 1.1 : 0.95)) - Math.min(4, size * 0.04);
-    for (let i = 0; i < many; i++, k++) {
-      const x = many > 1 ? EDGE + size / 2 + ((across - size) * i) / (many - 1) : WALL.w / 2;
-      spots.push({ x, y, size, long: first + step * STEPS[steps][i % steps] + nudge(k, 1) * Math.min(4, size * 0.04), tilt: nudge(k, 2) * 2, seen: [0, 0] });
-    }
-    for (const s of spots.slice(from)) s.seen = free(s, spots.slice(from));
-  }
+  const ys = Array.from({ length: bars }, (_, b) => top + (room / bars) * b);
+  let k = 0;
+  const spots = ys.flatMap((y, b) => { const many = Math.floor((n + b) / bars), row = onBar(many, y, high(bars), pick.size, pick.steps, n < 4 ? 1.1 : 0.95, k); k += many; return row; });
   return { bars: ys, spots, list: { y: listTop, columns, tall } };
+}
+
+/** The hanger on a profile: one bar and the newest medals, as many as still look good. As wide as the wall. */
+export const RACK = { bar: 14, thick: 7, most: 9 };
+export function rack(n: number): { spots: Spot[]; h: number } {
+  const y = RACK.bar + RACK.thick, high = 218, { size, steps } = fit(n, WALL.w - EDGE * 2, high, 116), spots = onBar(n, y, high, size, steps, 0.6);
+  return { spots, h: Math.max(...spots.map((s) => s.y + s.long + s.size * (1 + LOOP))) + 16 };
 }
 
 /** The longest part of a ribbon with no other medal in front of it. Shorter ribbons hang in front of longer ones. */

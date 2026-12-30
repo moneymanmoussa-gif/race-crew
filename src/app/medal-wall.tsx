@@ -2,22 +2,19 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Modal, Pressable, useWindowDimensions, View } from 'react-native';
 
-import { MedalWall, PAINTS, type Paint } from '@/components/medal-wall';
+import { MedalWall, PAINTS, WallColors, type Paint } from '@/components/medal-wall';
 import { addMedal } from '@/components/medals';
 import { useSend } from '@/components/pictures';
 import { Close } from '@/components/race-bits';
-import { Button, Check, Row, s, Screen, T, tap, useColors } from '@/components/ui';
+import { Button, Check, Row, s, Screen, T } from '@/components/ui';
 import { useFace } from '@/lib/faces';
 import { ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { EXAMPLE, hung, WALL, wallMessage } from '@/lib/wall';
 
-const COATS = Object.keys(PAINTS) as Paint[];
-
 /** Every medal in one picture, to send, or to fill the screen with for a screenshot. */
 export default function MedalWallScreen() {
   const { state } = useStore();
-  const c = useColors();
   const { width, height } = useWindowDimensions();
   const { view, busy, send } = useSend();
   const [paint, setPaint] = useState<Paint>('white');
@@ -41,15 +38,7 @@ export default function MedalWallScreen() {
       <View style={{ alignSelf: 'center', borderRadius: 18, overflow: 'hidden' }}>
         <MedalWall ref={view} {...wall} width={Math.min(width - 32, 400)} />
       </View>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Wall color" style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }}>
-        {COATS.map((k) => (
-          <Pressable
-            key={k} accessibilityRole="radio" accessibilityLabel={PAINTS[k].name} accessibilityState={{ checked: k === paint }} aria-checked={k === paint} hitSlop={4} onPress={() => { tap(); setPaint(k); }}
-            style={{ width: 44, height: 44, borderRadius: 22, padding: 3, borderWidth: 2.5, borderColor: k === paint ? c.ink : 'transparent' }}>
-            <View style={{ flex: 1, borderRadius: 18, borderWidth: 1, borderColor: c.edge, backgroundColor: PAINTS[k].wall }} />
-          </Pressable>
-        ))}
-      </View>
+      <WallColors value={paint} onChange={setPaint} />
       {example ? <Button title="Add a race you’ve done" onPress={() => addMedal()} /> : (
         <>
           <Button title="Share" disabled={busy} onPress={() => { send(wallMessage(mine, code)); }} />
