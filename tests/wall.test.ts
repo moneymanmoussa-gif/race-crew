@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { TYPES, type Medal, type RaceType, type Rank, type State } from '../src/lib/types';
 import { demoState } from '../src/lib/sample';
-import { EXAMPLE, hang, hung, totals, WALL, wallMessage, years } from '../src/lib/wall';
+import { BAR, EXAMPLE, hang, hung, LISTED, LOOP, totals, WALL, wallMessage } from '../src/lib/wall';
 
 let n = 0;
 const medal = (type: RaceType, rank: Rank, date: string, secs: number | null = null, more: Partial<Medal> = {}): Medal =>
@@ -20,12 +20,12 @@ test('hidden medals and private races never get on the wall', () => {
   assert.deepEqual(hung(s).map((m) => m.id), [open.id]);
   // The same race in the open is fine.
   s.added = s.added.map((r) => ({ ...r, private: false }));
-  assert.deepEqual(hung(s).map((m) => m.id), [secret.id, open.id]);
+  assert.deepEqual(hung(s).map((m) => m.id), [open.id, secret.id]);
 });
 
-test('the best metal hangs first, and the best of each kind before the rest', () => {
-  const slow = medal('marathon', 2, '2026-10-11', 14000), fast = medal('marathon', 2, '2024-10-13', 12500), half = medal('half', 2, '2022-04-19', 6000), gold = medal('hyrox', 3, '2021-01-01', 4200), first = medal('half', 1, '2026-12-01', 8000);
-  assert.deepEqual(hung(having(first, slow, half, fast, gold)).map((m) => m.id), [gold.id, fast.id, half.id, slow.id, first.id]);
+test('the newest hangs first, with the city of its race for the drawing', () => {
+  const old = medal('marathon', 4, '2021-10-11', 9000), mid = medal('half', 1, '2024-04-19', 6000), last = medal('marathon', 1, '2026-04-20', 16000, { race: 'ma-bos' });
+  assert.deepEqual(hung(having(mid, old, last)).map((m) => [m.id, m.city]), [[last.id, 'Boston, MA'], [mid.id, undefined], [old.id, undefined]]);
 });
 
 test('courses without time ranks take the metal of the whole kind, counting only what is on the wall', () => {
@@ -38,9 +38,6 @@ test('the numbers below: best time per kind, or how many', () => {
   const list = hung(having(medal('marathon', 2, '2026-10-11', 14000), medal('marathon', 2, '2024-10-13', 12500), medal('obstacle', 1, '2025-06-01'), medal('half', 1, '2025-05-01')));
   assert.deepEqual(totals(list, true).map((t) => [t.n, t.kind, t.best]), [[2, 'marathons', 12500], [1, 'half marathon', 0], [1, 'obstacle race', 0]]);
   assert.ok(totals(list, false).every((t) => !t.best), 'no times when they are turned off');
-  assert.equal(years(list), '2024 to 2026');
-  assert.equal(years(list.slice(0, 1)), '2024');
-  assert.equal(years([]), '');
 });
 
 test('the message counts what is on the picture and never gives a time away', () => {
@@ -54,20 +51,30 @@ test('the message counts what is on the picture and never gives a time away', ()
 
 test('everything fits on the picture, from 1 medal to the 300 an account can hold', () => {
   for (let many = 1; many <= 300; many++) {
-    for (let kinds = 1; kinds <= Math.min(many, 7); kinds++) {
-      const { rails, board } = hang(many, kinds), at = `${many} medals of ${kinds} kinds`;
-      assert.equal(rails.reduce((sum, r) => sum + r.xs.length, 0), many, at);
-      let above = 150; // the bottom of the bib
-      for (const r of rails) {
-        assert.ok(r.y >= above, `${at}: a rail starts above the row before it ends`);
-        assert.ok(r.xs[0] - r.size / 2 >= 10 && r.xs.at(-1)! + r.size / 2 <= WALL.w - 10, `${at}: medals stick out at the sides`);
-        assert.ok(r.size > 8 && r.ribbon > 0 && r.size <= rails[0].size, `${at}: size ${r.size}`);
-        // Medals with words under them must not run into each other.
-        if (r.label && r.xs.length > 1) assert.ok(r.xs[1] - r.xs[0] >= r.size, `${at}: labels overlap`);
-        above = r.y + r.ribbon + r.size + [0, 17, 39][r.label];
+    for (const lines of many <= LISTED ? [many] : [1, 2, 3, 4, 5, 6, 7]) {
+      const { bars, spots, list } = hang(many, lines), at = `${many} medals, ${lines} lines`;
+      assert.equal(spots.length, many, at);
+      assert.equal(bars[0], BAR.y + BAR.thick, at);
+      assert.ok(list.y + Math.ceil(lines / list.columns) * list.tall <= WALL.h - 30, `${at}: the list runs into the name of the app`);
+      for (const s of spots) {
+        const below = bars.find((y) => y > s.y) ?? list.y - 8;
+        assert.ok(s.x - s.size / 2 >= 8 && s.x + s.size / 2 <= WALL.w - 8, `${at}: sticks out at the side`);
+        assert.ok(s.y + s.long + s.size * (1 + LOOP) <= below, `${at}: runs into what is below it`);
+        assert.ok(s.size > 14 && s.long > s.size * 0.25, `${at}: size ${s.size}, ribbon ${s.long}`);
+        assert.ok(s.seen[0] >= 0 && s.seen[1] <= s.long && s.seen[1] >= s.seen[0], at);
       }
-      assert.ok(above <= board, `${at}: runs into the numbers (${above} > ${board})`);
-      assert.ok(board + (many > 3 ? Math.ceil(kinds / 4) * 39 : 0) <= WALL.h - 34, `${at}: numbers run into the name of the app`);
+    }
+  }
+});
+
+test('the name on a medal is never behind another medal', () => {
+  for (let many = 2; many <= 80; many++) {
+    const { spots } = hang(many, many <= LISTED ? many : 5);
+    for (const s of spots) for (const o of spots) {
+      // Shorter ribbons hang in front. A plate is at two thirds of the way down, a little narrower than its medal.
+      if (o === s || o.y !== s.y || o.long >= s.long) continue;
+      const plate = s.long + s.size * 0.66, low = o.long + o.size;
+      assert.ok(Math.abs(o.x - s.x) >= (o.size + s.size * 0.7) / 2 - s.size * 0.06 || low <= plate, `${many}: covered`);
     }
   }
 });
@@ -75,6 +82,6 @@ test('everything fits on the picture, from 1 medal to the 300 an account can hol
 test('the example is made up, looks full, and is not mine', () => {
   assert.ok(EXAMPLE.length > 6 && new Set(EXAMPLE.map((m) => m.id)).size === EXAMPLE.length);
   assert.ok(EXAMPLE.every((m) => !/hyrox|ironman|spartan|70\.3|boston|chicago/i.test(m.name)), 'no real event names');
-  assert.deepEqual([...EXAMPLE].sort((a, b) => b.rank - a.rank).map((m) => m.rank), EXAMPLE.map((m) => m.rank), 'best first, like a real wall');
+  assert.deepEqual([...EXAMPLE].sort((a, b) => b.date.localeCompare(a.date)).map((m) => m.id), EXAMPLE.map((m) => m.id), 'newest first, like a real wall');
   assert.deepEqual(hung(demoState()), []);
 });

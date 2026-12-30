@@ -1,24 +1,23 @@
-import { best, STANDARDS, typeRank } from './medals';
+import { STANDARDS, typeRank } from './medals';
 import { findRace } from './select';
 import { withCode } from './share';
 import { TYPES, type Medal, type RaceType, type Rank, type State } from './types';
 
-// The medal wall: every medal someone chose to show, in one picture made for posting.
+// The medal wall: every medal someone chose to show, on a steel hanger with their name on it, in one picture made for posting.
 
-/** One medal as it hangs there. */
-export type Hung = Pick<Medal, 'id' | 'type' | 'name' | 'date' | 'secs'> & { rank: Rank };
+/** One medal as it hangs there. The city picks the drawing on it. */
+export type Hung = Pick<Medal, 'id' | 'type' | 'name' | 'date' | 'secs'> & { rank: Rank; city?: string };
 
 const KINDS = Object.keys(TYPES) as RaceType[];
 
-/** My medals for the wall, best first. Hidden ones stay off, and so do private races, because the picture gets posted. */
+/** My medals for the wall, newest first. Hidden ones stay off, and so do private races, because the picture gets posted. */
 export function hung(s: State): Hung[] {
   const open = s.medals.filter((m) => m.shown && !findRace(s, m.race ?? '')?.private);
-  // Courses without time ranks take the metal of that whole kind, like in the race log.
-  const list = open.map((m): Hung => ({ id: m.id, type: m.type, name: m.name, date: m.date, secs: m.secs, rank: STANDARDS[m.type] ? m.rank : typeRank(m.type, open) }));
-  list.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
-  // Within one metal the best of each kind comes first, so the top rail shows different races.
-  const lead = new Set(KINDS.map((k) => (best(k, open) ?? list.find((m) => m.type === k))?.id));
-  return list.sort((a, b) => b.rank - a.rank || Number(lead.has(b.id)) - Number(lead.has(a.id)));
+  return open.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)).map((m) => ({
+    id: m.id, type: m.type, name: m.name, date: m.date, secs: m.secs, city: findRace(s, m.race ?? '')?.city,
+    // Courses without time ranks take the metal of that whole kind, like in the race log.
+    rank: STANDARDS[m.type] ? m.rank : typeRank(m.type, open),
+  }));
 }
 
 /** How many of each kind of race, with the best time when there is one to show. */
@@ -27,12 +26,6 @@ export function totals(list: Hung[], times: boolean) {
     const of = list.filter((m) => m.type === type), secs = of.flatMap((m) => (times && m.secs ? [m.secs] : []));
     return of.length ? [{ type, n: of.length, kind: `${TYPES[type].name.toLowerCase()}${of.length > 1 ? 's' : ''}`, best: secs.length ? Math.min(...secs) : 0 }] : [];
   });
-}
-
-/** "2022 to 2026" */
-export function years(list: Hung[]) {
-  const all = list.map((m) => m.date.slice(0, 4)).sort();
-  return all[0] === all.at(-1) ? all[0] ?? '' : `${all[0]} to ${all.at(-1)}`;
 }
 
 /** The message that travels with the picture */
@@ -44,70 +37,70 @@ export function wallMessage(list: Hung[], code = '') {
 // Where everything hangs. The picture is 360 wide and 640 tall here, the shape of a story, and is drawn bigger later.
 
 export const WALL = { w: 360, h: 640 };
-/** Under a medal: nothing, its time, or its time and name */
-export type Label = 0 | 1 | 2;
-export type Rail = { y: number; size: number; ribbon: number; label: Label; xs: number[] };
+/** The steel bar under the name: where it starts and how thick it is */
+export const BAR = { y: 116, thick: 8 };
+/** Up to this many races are listed by name under the medals. With more, the list counts them by kind. */
+export const LISTED = 12;
+/** How far the loop sticks out above a medal, as part of its size */
+export const LOOP = 0.07;
+const EDGE = 12, FOOT = 602, BETWEEN = 12;
 
-const TOP = 170, FOOT = 596, WIDE = 324;
-const BELOW = [0, 18, 40];
-/** A medal smaller than this has no room for that label. */
-const LEAST = [0, 46, 74];
-const SHORTEST = 0.45, LONGEST = 1.15;
+/** One medal: `x` is the middle of its ribbon, `y` the bar it hangs on, `long` its ribbon and `size` how wide it is. */
+export type Spot = { x: number; y: number; long: number; size: number; tilt: number; /** The part of the ribbon that is not behind another medal */ seen: [number, number] };
+export type Plan = { bars: number[]; spots: Spot[]; list: { y: number; columns: 1 | 2; tall: number } };
 
-/** Spread medals over a rail. They only overlap when there is no other way. */
-function spread(n: number, size: number, most: number) {
-  const step = n > 1 ? Math.min(most, (WIDE - size) / (n - 1)) : 0;
-  return Array.from({ length: n }, (_, i) => WALL.w / 2 + (i - (n - 1) / 2) * step);
-}
+/** Which height the next ribbon gets. It goes up and down, so medals that hang side by side do not cover each other. */
+const STEPS: Record<number, number[]> = { 1: [0], 2: [0, 1], 3: [1, 0, 2], 4: [1, 3, 0, 2], 5: [2, 4, 1, 3, 0] };
+/** The same small odds and ends every time, because nobody hangs medals with a ruler */
+const nudge = (i: number, k: number) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
 
-/** Share medals out over rails. A shorter one goes on top. */
-const share = (n: number, rails: number) => Array.from({ length: rails }, (_, i) => Math.floor((n + i) / rails));
-
-/** Hang `n` medals of `kinds` kinds of race. The best three get the top rail to themselves, as big as they can be. */
-export function hang(n: number, kinds: number): { rails: Rail[]; board: number } {
-  // With up to three, the medals say it all and need no numbers below.
-  const board = FOOT - (n > 3 ? Math.ceil(kinds / 4) * 40 : 0);
-  const room = board - TOP - (n > 3 ? 12 : 0);
-  if (n <= 3) {
-    const size = [172, 142, 102][n - 1], tall = size + 58, ribbon = Math.min(room - tall, size * 2.4);
-    return { board, rails: [{ y: TOP + (room - tall - ribbon) / 2, size, ribbon, label: 2, xs: spread(n, size, size * 1.12) }] };
-  }
-  const lead = n === 4 ? 2 : 3, size = n <= 12 ? 94 : n <= 30 ? 86 : 76, rest = n - lead;
-  const left = room - size * (1 + SHORTEST) - BELOW[2] - 6;
-  let pick = { size: 0, rails: 1, label: 0 as Label }, worth = 0;
-  for (let rails = 1; rails <= rest; rails++) {
-    const most = Math.ceil(rest / rails);
-    for (const label of [2, 1, 0] as const) {
-      const wide = label ? WIDE / most / 1.07 : WIDE / ((most - 1) * 0.84 + 1);
-      const tall = (left / rails - BELOW[label]) / (1.1 + SHORTEST);
-      const fits = Math.min(wide, tall, size);
-      // A time under it is worth more than a slightly bigger medal.
-      if (fits >= LEAST[label] && fits * (1 + label * 0.3) > worth) {
-        pick = { size: fits, rails, label };
-        worth = fits * (1 + label * 0.3);
-      }
+/** Hang `n` medals, with `lines` lines of text below: on as many bars and at as many heights as keep them biggest. */
+export function hang(n: number, lines: number): Plan {
+  const columns = lines > 3 ? 2 : 1, tall = columns === 1 ? 21 : n > LISTED ? 17 : 14.5, listTop = FOOT - Math.ceil(lines / columns) * tall;
+  const top = BAR.y + BAR.thick, room = listTop - 16 - top, across = WALL.w - EDGE * 2;
+  let pick = { size: 0, bars: 1, steps: 1 };
+  for (let bars = 1; bars <= 8; bars++) {
+    for (let steps = 1; steps <= 5; steps++) {
+      const most = Math.ceil(n / bars), high = room / bars - (bars > 1 ? BETWEEN : 0);
+      if (steps > most) break;
+      // Two medals at the same height may just touch. The ones between them hang higher or lower.
+      const q = steps / (0.985 * Math.max(1, most - 1)), wide = most === 1 ? across : (q / (1 + q)) * across;
+      const size = Math.min(wide, high / (0.36 + (steps - 1) * 0.9 + 1 + LOOP), n === 1 ? 200 : n === 2 ? 164 : 152);
+      // Another bar has to be worth it.
+      if (size > pick.size * (bars > pick.bars ? 1.15 : 1.02)) pick = { size, bars, steps };
     }
   }
-  // Whatever height is left goes into longer ribbons.
-  const used = size + BELOW[2] + 6 + pick.rails * (pick.size * 1.1 + BELOW[pick.label]);
-  const stretch = Math.min(LONGEST, (room - used) / (size + pick.rails * pick.size));
-  const spare = room - used - stretch * (size + pick.rails * pick.size);
-  const first: Rail = { y: TOP + spare / 2, size, ribbon: size * stretch, label: 2, xs: spread(lead, size, lead === 2 ? 156 : 112) };
-  let y = first.y + size * (1 + stretch) + BELOW[2] + 6;
-  return {
-    board,
-    rails: [first, ...share(rest, pick.rails).map((many): Rail => {
-      const rail = { y, size: pick.size, ribbon: pick.size * stretch, label: pick.label, xs: spread(many, pick.size, pick.size * 1.66) };
-      y += pick.size * (1.1 + stretch) + BELOW[pick.label];
-      return rail;
-    })],
-  };
+  const { size, bars } = pick, each = room / bars, high = each - (bars > 1 ? BETWEEN : 0), spots: Spot[] = [], ys: number[] = [];
+  for (let b = 0, k = 0; b < bars; b++) {
+    const many = Math.floor((n + b) / bars), y = top + each * b, steps = Math.min(pick.steps, many), from = spots.length;
+    ys.push(y);
+    const step = steps > 1 ? Math.min(size * 1.02, (high - size * (1.36 + LOOP)) / (steps - 1)) : 0;
+    // The shortest ribbon still shows its colors. Whatever height is left makes all of them longer.
+    const first = Math.min(high - size * (1 + LOOP) - step * (steps - 1), size * (n < 4 ? 1.1 : 0.95)) - Math.min(4, size * 0.04);
+    for (let i = 0; i < many; i++, k++) {
+      const x = many > 1 ? EDGE + size / 2 + ((across - size) * i) / (many - 1) : WALL.w / 2;
+      spots.push({ x, y, size, long: first + step * STEPS[steps][i % steps] + nudge(k, 1) * Math.min(4, size * 0.04), tilt: nudge(k, 2) * 2, seen: [0, 0] });
+    }
+    for (const s of spots.slice(from)) s.seen = free(s, spots.slice(from));
+  }
+  return { bars: ys, spots, list: { y: listTop, columns, tall } };
+}
+
+/** The longest part of a ribbon with no other medal in front of it. Shorter ribbons hang in front of longer ones. */
+function free(s: Spot, all: Spot[]): [number, number] {
+  let from = 0, best: [number, number] = [0, 0];
+  const end = s.long - s.size * LOOP;
+  for (const o of all.filter((o) => o.long < s.long && Math.abs(o.x - s.x) < o.size * 0.56).sort((a, b) => a.long - b.long)) {
+    const to = Math.min(end, o.long - o.size * LOOP);
+    if (to - from > best[1] - best[0]) best = [from, to];
+    from = Math.max(from, o.long + o.size);
+  }
+  return end - from > best[1] - best[0] ? [from, end] : best;
 }
 
 /** What a wall can look like, for someone who has no medals yet. Made up, and marked as an example on the picture. */
 export const EXAMPLE: Hung[] = ([
-  ['marathon', 4, 'City Marathon', '2026-10-11', 9874], ['half', 3, 'Riverside Half', '2026-04-19', 5718], ['hyrox', 3, 'Hybrid Race Finals', '2026-11-14', 4182],
-  ['marathon', 3, 'Harbor Marathon', '2025-10-12', 11906], ['half', 2, 'Spring Half', '2025-04-06', 6544], ['hyrox', 2, 'Winter Hybrid Race', '2025-01-25', 4903],
-  ['obstacle', 2, 'Mud and Mountain', '2024-08-17', null], ['obstacle', 2, 'Summer Obstacle Run', '2024-06-08', null], ['obstacle', 2, 'Canyon Climb', '2023-09-23', null],
-  ['ultra', 1, 'Pine Ridge 50K', '2024-05-04', 20340], ['half', 1, 'My First Half', '2022-09-18', 8052],
+  ['marathon', 4, 'Lighthouse Marathon', '2026-10-11', 9874], ['half', 3, 'Old Town Half', '2026-04-19', 5718], ['hyrox', 3, 'City Hybrid Race', '2025-11-14', 4182],
+  ['ultra', 1, 'Summit 50K', '2025-08-16', 20340], ['marathon', 2, 'Harbor Marathon', '2025-05-12', 14906], ['obstacle', 2, 'Canyon Climb', '2024-09-21', null],
+  ['full', 2, 'Palm Coast Triathlon', '2024-06-08', 43900], ['half', 1, 'Lakeside Half', '2023-10-08', 8052], ['half', 1, 'Desert Half', '2022-02-20', 8410],
 ] as const).map(([type, rank, name, date, secs], i) => ({ id: `example-${i}`, type, rank, name, date, secs }));
