@@ -55,7 +55,15 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Race Crew uses the photo you pick as your profile picture. It can’t see your other photos.",
+          "cameraPermission": "Race Crew uses the camera when you take a new profile picture.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,5 +1,5 @@
 import { Fragment, type ComponentRef, type Ref } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { clock, RANKS } from '@/lib/medals';
@@ -53,8 +53,8 @@ function Hanging({ x, y, size, ribbon, type, rank }: { x: number; y: number; siz
 }
 
 /** Every medal in one picture, shaped for a story: your name on a bib, the medals on rails, your best times below. */
-export function MedalWall({ ref, name, medals, times, code, width, example }: {
-  ref?: Ref<ComponentRef<typeof View>>; name: string; medals: Hung[]; times: boolean; code: string; width: number;
+export function MedalWall({ ref, name, face, medals, times, code, width, example }: {
+  ref?: Ref<ComponentRef<typeof View>>; name: string; /** Their picture, next to the name */ face?: string; medals: Hung[]; times: boolean; code: string; width: number;
   /** Made-up medals: says so where the number of races goes */
   example?: boolean;
 }) {
@@ -69,6 +69,9 @@ export function MedalWall({ ref, name, medals, times, code, width, example }: {
     const order = !row && mine.length === 3 ? [mine[1], mine[0], mine[2]] : mine;
     return order.map((medal, i) => ({ medal, rail, x: rail.xs[i] }));
   });
+  // Beside a picture a long name takes two lines.
+  const cut = name.indexOf(' ', Math.floor(name.length / 3)), called = face && name.length > 9 && cut > 0 ? [name.slice(0, cut), name.slice(cut + 1)] : [name];
+  const tall = Math.min(called.length > 1 ? 32 : 62, (face ? 192 : 266) / (Math.max(...called.map((x) => x.length)) * 0.47));
   const hole = { width: u(7), height: u(7), borderRadius: u(4), backgroundColor: elite ? FIXED.white : FIXED.ink };
   const half = Math.ceil(sums.length / 2), lines = sums.length > 4 ? [sums.slice(0, half), sums.slice(half)] : [sums];
   const said = totals(medals, times).map((t) => `${t.n} ${t.kind}${t.best ? `, best time ${clock(t.best)}` : ''}`).join('. ');
@@ -134,8 +137,13 @@ export function MedalWall({ ref, name, medals, times, code, width, example }: {
           <Text allowFontScaling={false} numberOfLines={1} style={{ fontFamily: CONDENSED, fontSize: u(15), lineHeight: u(18), color: top.on }}>{strip}</Text>
           <View style={hole} />
         </View>
-        <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: FAST, fontSize: u(Math.min(64, 268 / (name.length * 0.47))), lineHeight: u(58), color: FIXED.ink, paddingHorizontal: u(10), textAlign: 'center' }}>{name}</Text>
-        <Text allowFontScaling={false} style={{ fontFamily: CONDENSED, fontSize: u(12.5), lineHeight: u(14), color: '#4b5578', textAlign: 'center' }}>{years(medals)}</Text>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: u(face ? 9 : 10), gap: u(9) }}>
+          {!!face && <Image source={{ uri: face }} style={{ width: u(62), height: u(62), borderRadius: u(31), borderWidth: u(2.5), borderColor: elite ? top.edge : top.fill }} />}
+          <View style={{ flex: 1, minWidth: 0 }}>
+            {called.map((line) => <Text key={line} allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: FAST, fontSize: u(tall), lineHeight: u(Math.min(56, tall * (called.length > 1 ? 0.9 : 1.05))), paddingBottom: u(tall * 0.12), marginBottom: u(tall * -0.12), color: FIXED.ink, textAlign: 'center' }}>{line}</Text>)}
+            <Text allowFontScaling={false} style={{ fontFamily: CONDENSED, fontSize: u(12.5), lineHeight: u(14), marginTop: u(called.length > 1 ? 3 : 0), color: '#4b5578', textAlign: 'center' }}>{years(medals)}</Text>
+          </View>
+        </View>
       </View>
 
       <View style={{ position: 'absolute', left: u(12), right: u(12), top: u(board), gap: u(5) }}>

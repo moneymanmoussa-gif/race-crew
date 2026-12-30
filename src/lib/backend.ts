@@ -34,6 +34,7 @@ export async function rpc<R = null>(name: string, args: Record<string, unknown> 
 const MESSAGES: [string, string][] = [
   ['bad_name', 'Use at least one letter or number in your name.'],
   ['bad_place', 'Pick a city from the list.'],
+  ['bad_picture', 'That photo didn’t work. Please try another one.'],
   ['blocked_words', 'That has a word we don’t allow here. Please change it and try again.'],
   ['slow_down', 'That’s a lot in a short time. Wait a few minutes and try again.'],
   ['not_on_race', 'Join this race first.'],

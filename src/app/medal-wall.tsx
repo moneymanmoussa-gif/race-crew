@@ -7,6 +7,8 @@ import { addMedal } from '@/components/medals';
 import { useSend } from '@/components/pictures';
 import { Close } from '@/components/race-bits';
 import { Button, Check, FIXED, Row, s, Screen, T } from '@/components/ui';
+import { useFace } from '@/lib/faces';
+import { ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { EXAMPLE, hung, WALL, wallMessage } from '@/lib/wall';
 
@@ -16,12 +18,14 @@ export default function MedalWallScreen() {
   const { width, height } = useWindowDimensions();
   const { view, busy, send } = useSend();
   const [times, setTimes] = useState(true);
+  const [withFace, setWithFace] = useState(true);
   const [withCode, setWithCode] = useState(false);
   const [full, setFull] = useState(false);
 
+  const face = useFace(ME);
   const mine = hung(state), example = !mine.length, off = state.medals.length - mine.length;
   const code = withCode && !example ? state.code : '';
-  const wall = { name: example ? 'Your name' : state.name || 'My medals', medals: example ? EXAMPLE : mine, times, code, example };
+  const wall = { name: example ? 'Your name' : state.name || 'My medals', face: withFace && !example ? face : undefined, medals: example ? EXAMPLE : mine, times, code, example };
   const timed = mine.some((m) => m.secs);
   return (
     <Screen sheet>
@@ -39,7 +43,8 @@ export default function MedalWallScreen() {
           <Button quiet title="Fill the screen for a screenshot" onPress={() => setFull(true)} />
           <View>
             {timed && <Row first title="Show my times" left={<Check on={times} />} checked={times} onPress={() => setTimes(!times)} />}
-            {!!state.code && <Row first={!timed} title="Add my friend code" sub="So friends can add you. Leave it off for public posts." left={<Check on={withCode} />} checked={withCode} onPress={() => setWithCode(!withCode)} />}
+            {!!face && <Row first={!timed} title="Show my picture" left={<Check on={withFace} />} checked={withFace} onPress={() => setWithFace(!withFace)} />}
+            {!!state.code && <Row first={!timed && !face} title="Add my friend code" sub="So friends can add you. Leave it off for public posts." left={<Check on={withCode} />} checked={withCode} onPress={() => setWithCode(!withCode)} />}
           </View>
           <Button quiet title="Add another race you’ve done" onPress={() => addMedal()} />
         </>

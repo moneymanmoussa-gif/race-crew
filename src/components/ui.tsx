@@ -2,12 +2,13 @@ import * as Haptics from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { useState, type ReactNode } from 'react';
 import {
-  Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
+  Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
   type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BARE } from '@/lib/cities';
+import { useFace } from '@/lib/faces';
 import { profileRank, RANKS } from '@/lib/medals';
 import { findCities, ME } from '@/lib/select';
 import type { Medal, Person, Rank } from '@/lib/types';
@@ -152,16 +153,18 @@ export function Faces({ people, on, size = 30, most = 4 }: { people: (Pick<Perso
   );
 }
 
-/** Silver, gold and elite athletes get a ring in that metal, wherever they appear. */
+/** Someone's picture, or their initials. Silver, gold and elite athletes get a ring in that metal, wherever they appear. */
 export function Avatar({ person, size = 38 }: { person: Pick<Person, 'id' | 'name'> & { medals?: Medal[] }; size?: number }) {
-  const rank = profileRank(person.medals ?? []);
+  const rank = profileRank(person.medals ?? []), face = useFace(person.id);
   const initials = person.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   const metal = METALS[rank];
   return (
     <View
       accessible accessibilityLabel={rank > 1 ? `${RANKS[rank]} athlete` : undefined}
       style={[s.avatar, { width: size, height: size, backgroundColor: person.id === ME ? FIXED.red : FIXED.ink }, rank > 1 && { borderWidth: size * 0.08, borderColor: rank === 4 ? metal.edge : metal.fill }]}>
-      <Text allowFontScaling={false} style={{ fontFamily: CONDENSED, fontSize: size * (rank > 1 ? 0.4 : 0.44), color: FIXED.white }}>{initials}</Text>
+      {face
+        ? <Image source={{ uri: face }} style={[StyleSheet.absoluteFill, { borderRadius: size }]} />
+        : <Text allowFontScaling={false} style={{ fontFamily: CONDENSED, fontSize: size * (rank > 1 ? 0.4 : 0.44), color: FIXED.white }}>{initials}</Text>}
       {rank > 2 && size >= 34 && (
         <View style={{ position: 'absolute', right: -size * 0.16, bottom: -size * 0.12, width: size * 0.42, height: size * 0.42, borderRadius: size, backgroundColor: metal.fill, borderWidth: 1, borderColor: metal.edge, alignItems: 'center', justifyContent: 'center' }}>
           <Icon ios={rank === 4 ? 'crown.fill' : 'star.fill'} web={rank === 4 ? 'crown' : 'star'} size={size * 0.25} color={metal.on} />
@@ -252,9 +255,15 @@ export function IconButton({ ios, web, label, on, onPress }: { ios: string; web:
   );
 }
 
-/** `rank` turns the top strip into the metal you earned. `tone` is for a strip that has to stand out from red. */
-export function Bib({ race, name, foot, size = 76, rank = 0, tone }: { race: string; name: string; foot: string; size?: number; rank?: Rank; tone?: string }) {
-  const metal = METALS[rank > 1 ? rank : 0];
+/** `rank` turns the top strip into the metal you earned. `tone` is for a strip that has to stand out from red. `left` sits beside the name, like a picture. */
+export function Bib({ race, name, foot, size = 76, rank = 0, tone, left }: { race: string; name: string; foot: string; size?: number; rank?: Rank; tone?: string; left?: ReactNode }) {
+  const metal = METALS[rank > 1 ? rank : 0], align = left ? 'left' as const : 'center' as const;
+  const words = (
+    <>
+      <Text allowFontScaling={false} style={[s.bibName, { fontSize: size, lineHeight: size * 1.1, marginTop: size < 76 && !left ? 8 : 0 }, !!left && { paddingHorizontal: 0 }]} numberOfLines={1} adjustsFontSizeToFit>{name}</Text>
+      <Text maxFontSizeMultiplier={1.6} style={[type.bold, { color: FIXED.ink, textAlign: align }, !left && { paddingBottom: 12, paddingHorizontal: 12 }]}>{foot}</Text>
+    </>
+  );
   return (
     <View style={s.bib}>
       <View style={[s.bibTop, { backgroundColor: tone ?? metal.fill }]}>
@@ -262,8 +271,7 @@ export function Bib({ race, name, foot, size = 76, rank = 0, tone }: { race: str
         <Text maxFontSizeMultiplier={1.4} style={[type.bold, { color: metal.on, fontWeight: '700', flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>{race}</Text>
         <View style={[s.hole, !!tone && { backgroundColor: FIXED.white }]} />
       </View>
-      <Text allowFontScaling={false} style={[s.bibName, { fontSize: size, lineHeight: size * 1.1, marginTop: size < 76 ? 8 : 0 }]} numberOfLines={1} adjustsFontSizeToFit>{name}</Text>
-      <Text maxFontSizeMultiplier={1.6} style={[type.bold, { color: FIXED.ink, paddingBottom: 12, paddingHorizontal: 12, textAlign: 'center' }]}>{foot}</Text>
+      {left ? <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 }}>{left}<View style={s.flex}>{words}</View></View> : words}
     </View>
   );
 }

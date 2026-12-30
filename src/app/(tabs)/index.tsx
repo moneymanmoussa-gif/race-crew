@@ -8,9 +8,10 @@ import { Button, Chips, Icon, Row, s, T, TAB_BAR, tap, useColors } from '@/compo
 import { cityLabel, clubsByCity, searchClubs } from '@/lib/club';
 import { CLUBS } from '@/lib/clubs';
 import { daysTo, format, parse } from '@/lib/dates';
+import { useFace } from '@/lib/faces';
 import type { Pin } from '@/lib/map-model';
 import { farAway, kmFrom } from '@/lib/near';
-import { committed, friendsOf, headcount, mapPeople, nameList, nextRace, searchRaces, upcoming, wordMatch } from '@/lib/select';
+import { committed, friendsOf, headcount, mapPeople, ME, nameList, nextRace, searchRaces, upcoming, wordMatch } from '@/lib/select';
 import { startSteps } from '@/lib/start';
 import { useStore } from '@/lib/store';
 import { FILTERS, type Filter, type Person } from '@/lib/types';
@@ -31,7 +32,7 @@ export default function MapScreen() {
   const inset = useSafeAreaInsets();
   const [q, setQ] = useState('');
   const next = nextRace(state);
-  const steps = startSteps(state);
+  const steps = startSteps(state, undefined, !!useFace(ME));
   const pill = [s.shadow, { backgroundColor: c.bg, alignSelf: 'center' as const }];
   // With run clubs on the map, the card at the bottom is about those.
   const near = filter === 'clubs' ? clubsByCity(CLUBS, state.home)[0] : undefined;

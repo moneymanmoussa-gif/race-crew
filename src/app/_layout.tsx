@@ -9,6 +9,7 @@ import { Agree } from '@/components/agree';
 import { Offline } from '@/components/offline';
 
 import { LIVE } from '@/lib/backend';
+import { FacesProvider } from '@/lib/faces';
 import { TERMS } from '@/lib/terms';
 import { StoreProvider, useStore } from '@/lib/store';
 
@@ -20,7 +21,9 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   return (
     <StoreProvider>
-      <Root />
+      <FacesProvider>
+        <Root />
+      </FacesProvider>
     </StoreProvider>
   );
 }
@@ -58,6 +61,7 @@ function Root() {
           <Stack.Screen name="add-friend" options={{ presentation: 'modal' }} />
           <Stack.Screen name="send-plan" options={{ presentation: 'modal' }} />
           <Stack.Screen name="invite-race" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="picture" options={{ presentation: 'modal' }} />
           <Stack.Screen name="log" options={{ presentation: 'modal' }} />
           <Stack.Screen name="medal" options={{ presentation: 'modal' }} />
           <Stack.Screen name="medal-wall" options={{ presentation: 'modal' }} />

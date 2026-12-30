@@ -306,12 +306,13 @@ function useStoreValue() {
       /** Let everyone see a private race I added. */
       openRace: (id: string) =>
         act((s) => ({ ...s, added: s.added.map((r) => (r.id === id ? { ...r, private: false, asked: [], dist: 'Added by you' } : r)) }), () => rpc('open_race', { p_race: id }), true),
-      report: async (kind: 'post' | 'person' | 'race' | 'comment', target: string, reason: string) => {
+      report: async (kind: 'post' | 'person' | 'race' | 'comment' | 'picture', target: string, reason: string) => {
         const ok = await act(
           (s) => (kind === 'post' ? { ...s, posts: s.posts.filter((p) => p.id !== target) } : kind === 'comment' ? { ...s, feed: s.feed.map((f) => ({ ...f, comments: f.comments.filter((k) => k.id !== target) })) } : s),
           () => rpc('report', { p_kind: kind, p_target: target, p_reason: reason }), true,
         );
         if (ok) tell('Thanks for telling us', 'We review reports within 24 hours.');
+        return ok;
       },
       setBlock: (id: string, name: string, on: boolean) =>
         act(

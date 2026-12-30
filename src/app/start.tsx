@@ -4,17 +4,19 @@ import { View } from 'react-native';
 import { openGoalTime } from '@/components/goal-bits';
 import { Close } from '@/components/race-bits';
 import { Button, Check, Row, s, Screen, T } from '@/components/ui';
-import { nextRace } from '@/lib/select';
+import { useFace } from '@/lib/faces';
+import { ME, nextRace } from '@/lib/select';
 import { startSteps, type Step } from '@/lib/start';
 import { useStore } from '@/lib/store';
 
 /** The first things to do, ticked off as you go. */
 export default function Start() {
   const { state, hideStart } = useStore();
-  const steps = startSteps(state), left = steps.filter((x) => !x.done).length;
+  const steps = startSteps(state, undefined, !!useFace(ME)), left = steps.filter((x) => !x.done).length;
   const race = nextRace(state);
   const go = (key: Step['key']) => {
     if (key === 'friend') router.push('/add-friend');
+    else if (key === 'picture') router.push('/picture');
     else if (key === 'workout' && race) router.dismissTo('/train');
     else if (key === 'goal' && race) openGoalTime(race.id);
     // Without a race there is no plan and no goal yet, so start there.

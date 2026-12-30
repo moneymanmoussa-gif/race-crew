@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Share, View } from 'react-native';
+import { Linking, Pressable, Share, View } from 'react-native';
 
 import { Wins } from '@/components/challenge-bits';
 import { CompareSwitch, openAthletes } from '@/components/compare-bits';
@@ -10,14 +10,15 @@ import { Cabinet, GearUsed } from '@/components/medals';
 import { PlusRow } from '@/components/plus-bits';
 import { GearSummary, RaceRow, SampleNote } from '@/components/race-bits';
 import { openConnect, openProgress, openSeason } from '@/components/training';
-import { Bib, Button, Chips, CityField, Field, Row, Screen, T, useColors } from '@/components/ui';
+import { Avatar, Bib, Button, Chips, CityField, Field, FIXED, Icon, Row, Screen, T, tap, useColors } from '@/components/ui';
 import { ask, tell } from '@/lib/ask';
 import { explain, LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
+import { useFace } from '@/lib/faces';
 import { SUPPORT } from '@/lib/legal';
 import { profileRank } from '@/lib/medals';
 import { weeksBack } from '@/lib/progress';
-import { friendsOf, lastWeeks, listNames, mainRace, me, myRaces, nextRace, streak } from '@/lib/select';
+import { friendsOf, lastWeeks, listNames, mainRace, ME, me, myRaces, nextRace, streak } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import type { Source } from '@/lib/types';
 import { APPS, kindOf } from '@/lib/workout';
@@ -47,6 +48,22 @@ function Numbers() {
       </View>
       <T kind="small">In the last eight weeks</T>
     </View>
+  );
+}
+
+/** My picture, and the way to change it */
+function MyFace() {
+  const { state } = useStore();
+  const face = useFace(ME);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={face ? 'Change your picture' : 'Add a picture'} onPress={() => { tap(); router.push('/picture'); }} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+      <Avatar person={me(state)} size={80} />
+      {!face && (
+        <View style={{ position: 'absolute', left: -5, bottom: -5, width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: FIXED.white, backgroundColor: FIXED.blue, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon ios="camera.fill" web="photo_camera" size={15} color={FIXED.white} />
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -80,7 +97,12 @@ export default function YouScreen() {
   return (
     <Screen
       onRefresh={LIVE ? refresh : undefined}
-      header={<Bib race={next?.name ?? 'No race yet'} name={bib || name} rank={profileRank(self.medals)} foot={[bib && name, state.home, next && toGo(next)].filter(Boolean).join(' · ')} />}>
+      header={
+        <Bib
+          race={next?.name ?? 'No race yet'} name={bib || name} size={Math.min(60, 540 / (bib || name).length)} rank={profileRank(self.medals)}
+          foot={[bib && name, state.home, next && toGo(next)].filter(Boolean).join(' · ')} left={<MyFace />}
+        />
+      }>
       {state.reviewer && <Row first title="Results to check" sub={state.toCheck ? `${state.toCheck} waiting for you` : 'Nothing waiting'} onPress={() => router.push('/review')} />}
       <Numbers />
       <PlusRow />

@@ -37,6 +37,8 @@ export const PACKAGES: [license: string, packages: [name: string, notice: string
     ['expo-glass-effect', 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)'],
     ['expo-haptics', 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)'],
     ['expo-image', 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)'],
+    ['expo-image-manipulator', 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)'],
+    ['expo-image-picker', 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)'],
     ['expo-linking', 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)'],
     ['expo-modules-core', 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)'],
     ['expo-notifications', 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)'],

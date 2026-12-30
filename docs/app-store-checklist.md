@@ -32,6 +32,7 @@
 - [x] Private races: only people you invite can see them
 - [x] Run `supabase/migrations/0012_private_races.sql` on the live database
 - [x] Run `supabase/migrations/0013_compare.sql`, then `0014_hardening.sql`, on the live database
+- [ ] Run `supabase/migrations/0015_pictures.sql` on the live database, before the first iPhone build with profile pictures. Until then adding one says it was not saved
 - [ ] Invite 10 to 20 strong local athletes to get a result checked and turn on "Let others compare with me", so the Compare page is not empty at launch
 - [ ] Open every link in `src/lib/library.ts` (69 public plans and the sources) and check the weeks and days, see `docs/training-sources.md`
 - [ ] Check run club days and times with the clubs before launch, the ones in `docs/club-sources.md` first
@@ -57,4 +58,5 @@
 - [ ] Test on real iPhones through TestFlight
 - [ ] On a real iPhone: share a race, medal and week picture, save one to Photos, and send one in Messages
 - [ ] On a real iPhone: share the medal wall to an Instagram story, then fill the screen with it and take a screenshot. The clock should be gone, and a tap should bring you back
-- [ ] App Store screenshots, description, age rating and privacy answers
+- [ ] On a real iPhone: choose a profile picture, take one with the camera (say no to the question first, then yes), move and zoom it, and see it on a friend’s phone
+- [ ] App Store screenshots, description, age rating and privacy answers. List the profile picture under Photos or Videos: linked to the person, only to make the app work

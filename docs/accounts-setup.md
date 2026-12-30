@@ -36,6 +36,11 @@ delete from app.wishes where from_user = 'PERSON-ID';
 update app.checkins set note = null where user_id = 'PERSON-ID' and note is not null;
 update app.extras set note = null where user_id = 'PERSON-ID' and note is not null;
 
+-- Look at a reported picture: copy its evidence, which starts with data:image, into the address bar of a browser.
+-- Then take the picture down, or put a wrongly reported one back. Three reports hide it automatically.
+delete from app.faces where user_id = 'PERSON-ID';
+update app.faces set hidden = false where user_id = 'PERSON-ID';
+
 -- Close someone's account
 delete from auth.users where id = 'PERSON-ID';
 

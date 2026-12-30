@@ -27,5 +27,6 @@ For the owner and a lawyer. Written December 30, 2026, from search summaries: th
 - [ ] Put `site/` online, then set `EXPO_PUBLIC_SITE_URL` and `EXPO_PUBLIC_SUPPORT_EMAIL` in `eas.json`
 - [ ] Have a lawyer read the four pages in `site/`
 - [x] Run `supabase/migrations/0014_hardening.sql` on the live database, after `0013`
+- [ ] Agree who sees profile pictures. Only friends do now, which keeps strangers’ photos out of the app. Reported ones have to be looked at every day, see `docs/accounts-setup.md`
 - [ ] Make the App Store privacy answers match `site/privacy.html`
 - [ ] Take App Store screenshots with made-up race names

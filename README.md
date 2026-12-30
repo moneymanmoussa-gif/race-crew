@@ -25,6 +25,7 @@ Working on this with someone else? The rules both of you and your Claudes follow
 
 - Gear picks and race tips: `src/lib/gear.ts`, with sources in `docs/gear-sources.md`
 - Medal ranks: `src/lib/medals.ts`, with sources in `docs/medal-standards.md`
+- Profile pictures: `src/lib/faces.tsx` keeps them on the phone, `supabase/migrations/0015_pictures.sql` decides who sees them
 - Medal wall, the picture with every medal on it: `src/lib/wall.ts` decides what hangs where, `src/components/medal-wall.tsx` draws it
 - Goal times and training paces: `src/lib/pace.ts`, with sources in `docs/pace-sources.md`
 - Recovery time between races: `src/lib/season.ts`, with sources in `docs/season-sources.md`
