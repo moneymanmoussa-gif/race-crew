@@ -6,7 +6,7 @@ import { addMedal, MedalRow } from '@/components/medals';
 import { MoveList } from '@/components/moves';
 import { GoalTimeRow } from '@/components/goal-bits';
 import { openPlans } from '@/components/plan-bits';
-import { Close, GearSummary, RaceFacts } from '@/components/race-bits';
+import { Close, GearSummary, InvitedBy, RaceFacts } from '@/components/race-bits';
 import { RaceMedal, Swing, wonAt } from '@/components/race-medal';
 import { openRaceWeek } from '@/components/race-week';
 import { openShare } from '@/components/training';
@@ -19,7 +19,7 @@ import { STATIONS } from '@/lib/moves';
 import { fromHome } from '@/lib/near';
 import { planWeek, wholePlan } from '@/lib/plan';
 import { whoSees } from '@/lib/private';
-import { committed, crewOf, findRace, headcount, inRaceWeek, ME, nameList } from '@/lib/select';
+import { committed, crewOf, findRace, headcount, inRaceWeek, inviterOf, ME, nameList } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES, TYPES, type Stage } from '@/lib/types';
 
@@ -111,6 +111,7 @@ export default function RaceSheet() {
             </View>
             {!!home && <T color={FIXED.white}>{home}</T>}
           </View>
+          <InvitedBy race={race} color={FIXED.white} />
           {!!names && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               {!!faces.length && <Faces people={faces} on={mine?.stage ? FIXED.red : FIXED.blue} />}
@@ -169,7 +170,7 @@ export default function RaceSheet() {
         <T kind="sub">{total ? `${total} ${total === 1 ? 'person' : 'people'} on this race` : 'Nobody yet. Be the first.'}</T>
         {shown.map((m, i) => (
           <Row
-            key={m.person.id} first={!i} title={m.person.id === ME ? `${m.person.name} (you)` : m.person.name} sub={`${m.person.friend ? 'Friend · ' : ''}${STAGES[m.stage]} · from ${m.person.home}`} left={<Avatar person={m.person} />}
+            key={m.person.id} first={!i} title={m.person.id === ME ? `${m.person.name} (you)` : m.person.name} sub={`${inviterOf(state, race.id)?.id === m.person.id ? 'Invited you · ' : ''}${m.person.friend ? 'Friend · ' : ''}${STAGES[m.stage]} · from ${m.person.home}`} left={<Avatar person={m.person} />}
             onPress={() => router.replace({ pathname: '/person/[id]', params: { id: m.person.id } })}
           />
         ))}

@@ -6,11 +6,11 @@ import { LIVE } from '@/lib/backend';
 import { daysTo, format, isPast, parse, toGo } from '@/lib/dates';
 import { raceFacts } from '@/lib/facts';
 import { GEAR, TIPS } from '@/lib/gear';
-import { committed, firstName, gearFor, gearKey, headcount, listNames, nameList, usedBy } from '@/lib/select';
+import { committed, firstName, gearFor, gearKey, headcount, inviterOf, listNames, nameList, usedBy } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES, TYPES, type Race } from '@/lib/types';
 import { RaceMedal, wonAt } from './race-medal';
-import { Button, Faces, FIXED, IconButton, Row, s, T, useColors } from './ui';
+import { Avatar, Button, Faces, FIXED, IconButton, Row, s, T, useColors } from './ui';
 
 /** Blue for a race on offer and red for one of mine, the same as the bibs on the map. */
 export function TinyBib({ top, mine, width = 52, children }: { top: string; mine: boolean; width?: number; children: ReactNode }) {
@@ -55,6 +55,19 @@ export function RaceRow({ race, first, away }: { race: Race; first?: boolean; aw
 }
 
 /** Weather, rain, height and hills. Nothing for a race someone added. */
+/** The friend who brought me to this race, on their race */
+export function InvitedBy({ race, color }: { race: Race; color?: string }) {
+  const { state } = useStore();
+  const who = inviterOf(state, race.id);
+  if (!who) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Avatar person={who} />
+      <T kind="bold" color={color} style={s.flex}>{firstName(who)} invited you to this one</T>
+    </View>
+  );
+}
+
 export function RaceFacts({ race }: { race: Race }) {
   const { state } = useStore();
   const c = useColors();
