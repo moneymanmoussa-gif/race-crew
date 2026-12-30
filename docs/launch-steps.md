@@ -5,19 +5,26 @@ In this order. Most waiting is for the company and Apple, so start with step 1. 
 | | Step | Who | How long |
 | --- | --- | --- | --- |
 | 1 | **Start a company** such as an LLC, and ask for its free D-U-N-S number. Then the company’s name is on the App Store, and not yours | Both | Days to weeks |
-| 2 | **Join the Apple Developer Program** as that company, $99 a year. It needs a public website and an email address on the same web address. Going first as a person is faster, but then that person’s full name is public | Owner | 2 to 7 days |
+| 2 | **Join the Apple Developer Program** as that company, $99 a year. It needs a public website and an email address on the same web address. Going first as a person is faster, but then that person’s full name is public | Owner | Days, sometimes weeks |
 | 3 | **Get a web address** and an email address such as help@ | Website | An hour |
 | 4 | **Fill in the blanks**: `npm run fill-in -- name="..." address="..." email=... state=... answer="2 working days" site=https://...` It changes the website, the App Store page and the app at once. The address is public, so use a business or mailbox address | Website | Minutes |
 | 5 | **Have a lawyer read** the four pages in `site`, and `legal-checklist.md`. Then take the word Draft off the terms | Both | A week |
 | 6 | **Put `site` online**, and open all five pages on a phone | Website | An hour |
 | 7 | **The live database**: run what is waiting in `accounts-setup.md`, turn on Apple sign-in, set the keys for unlinking accounts, move to the paid plan | Owner | An hour |
 | 8 | **Make the test account** for Apple’s reviewer, see `accounts-setup.md` | Owner | Half an hour |
-| 9 | **Build the app**: `npx eas-cli build -p ios --profile production`, then `npx eas-cli submit -p ios` | Owner | An hour |
+| 9 | **Build the app**, see “The first build” below | Owner | An hour |
 | 10 | **Test it on real iPhones** with TestFlight. Go through “On a real iPhone” in `app-store-checklist.md`, then invite 20 to 50 runners for two weeks | Both | 2 to 3 weeks |
 | 11 | **Take the six pictures again** on a real iPhone, see `app-store-listing.md` | Look and design | An hour |
 | 12 | **Fill in the App Store page**: `npx eas-cli metadata:push`, then app privacy, the reviewer’s notes and the country by hand | Owner | An hour |
 | 13 | **Send it in.** Apple says at least half of apps are looked at within a day and 90% within two. If it says no, it says why, and you can fix it and answer | Owner | Days |
 | 14 | **Release it by hand** on a day you both picked | Both | |
+
+## The first build
+
+1. On [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list), under Identifiers, add an App ID for `com.racecrew.app`. Turn on **Sign in with Apple** and **Declared Age Range**. The second one matters: Expo’s tool can’t turn it on by itself (checked in version 28.5), and without it the build stops with a message about the provisioning profile.
+2. `npx eas-cli login`, then `npx eas-cli init`. It adds the project’s number to `app.json`. Commit that.
+3. `npx eas-cli build -p ios --profile production`
+4. `npx eas-cli submit -p ios`. A little later the build shows up under TestFlight in App Store Connect.
 
 ## Every day after that
 

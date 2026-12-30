@@ -973,7 +973,7 @@ test('a copy of my data has everything of mine and nothing of anyone else', asyn
   // A new table about people has to be added to the copy, or named here with a reason
   const tables = (await db.query<{ t: string }>(`select distinct c.conrelid::regclass::text as t from pg_constraint c where c.contype = 'f' and c.confrelid in ('app.profiles'::regclass, 'app.medals'::regclass, 'app.entries'::regclass)`)).rows.map((r) => r.t);
   const body = (await db.query<{ d: string }>(`select pg_get_functiondef('public.my_data()'::regprocedure) as d`)).rows[0].d;
-  const leftOut = ['app.friends', 'app.reviewers']; // a number, and a job rather than data
+  const leftOut = ['app.friends', 'app.reviewers', 'app.greeters']; // a number, a job rather than data, and a mark on our own test account
   assert.deepEqual(tables.filter((t) => !leftOut.includes(t) && !body.includes(`${t} `)), []);
 });
 
