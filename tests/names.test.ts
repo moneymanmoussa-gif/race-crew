@@ -54,6 +54,9 @@ test('typing the name you know still finds the race', () => {
   assert.deepEqual(find('eagleman'), ['tr-eag']); assert.deepEqual(find('tough mudder austin'), ['ob-tau']); assert.deepEqual(find('spartan big bear'), ['ob-big']);
   for (const roll of ['rock n roll', 'rock ’n’ roll', "rock 'n' roll", 'rock and roll', 'Rock & Roll']) assert.deepEqual(find(`${roll} nashville`), ['ha-nas'], roll);
   assert.deepEqual(find('disney').sort(), ['ha-dis', 'ha-pri', 'ma-wdw']); assert.deepEqual(find('utmb').sort(), ['ul-can', 'ul-utm']);
+  // A race somebody added is found by its own name, also when an old copy of it has no site
+  const mine = { id: 'added-x', type: 'half', name: 'Backyard Half', label: 'Backyard', city: 'Denver, CO', start: '2027-08-01', end: '', lat: 39, lon: -104, dist: '' } as unknown as (typeof RACES)[number];
+  assert.deepEqual(['backyard', 'hyrox backyard'].map((q) => searchRaces({ ...demoState(), added: [mine] }, q, 'all', NOW).map((r) => r.id)), [['added-x'], []]);
   // and nothing else
   assert.ok(!find('boston').some((id) => id.startsWith('hx-')) && alsoTyped(RACES.find((r) => r.id === 'ma-bos')!) === '');
 });

@@ -13,7 +13,8 @@ const ALSO: [words: string, fits: (r: Race) => boolean][] = [
   ['tough mudder', (r) => r.site === 'toughmudder.com'],
   ['rock n roll and & ’n’ \'n\'', (r) => r.site === 'runrocknroll.com'],
   ['walt disney world princess rundisney', (r) => r.site === 'rundisney.com'],
-  ['utmb', (r) => r.site.endsWith('utmb.world')],
+  // An older copy on the phone may have a race without a site.
+  ['utmb', (r) => !!r.site?.endsWith('utmb.world')],
   ['eagleman', (r) => r.id === 'tr-eag'],
   ['musselman', (r) => r.id === 'tr-mus'],
   ['dodger', (r) => r.id === 'ob-lad'],
