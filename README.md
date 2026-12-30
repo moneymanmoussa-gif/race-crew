@@ -8,6 +8,8 @@ An iPhone app for groups who commit to races together. Built with Expo (React Na
 - `site` is the website: a front page, terms, privacy, health data policy and support. Open `site/index.html` to see it.
 - iPhone builds use the live database (`eas.json`). On a computer, without a `.env` file, the app runs as a demo with made-up people. See `docs/accounts-setup.md`.
 
+Working on this with someone else? The rules both of you and your Claudes follow are in `CLAUDE.md`.
+
 ## Commands
 
 | Command | What it does |
