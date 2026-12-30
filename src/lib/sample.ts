@@ -65,11 +65,11 @@ const GEAR: Record<string, Person['gear']> = {
 };
 const medal = (type: RaceType, name: string, date: string, secs: number | null, rank: Rank): Medal => ({ id: name + date, type, name, date, secs, rank, shown: true, verified: rank > 2 });
 const MEDALS: Record<string, Medal[]> = {
-  theo: [medal('hyrox', 'HYROX Dallas', '2026-11-14', 4131, 3), medal('hyrox', 'HYROX Houston', '2025-11-01', 4705, 2), medal('marathon', 'Chicago Marathon', '2025-10-12', 12890, 2)],
-  ben: [medal('marathon', 'New York City Marathon', '2026-11-01', 9742, 4), medal('marathon', 'Boston Marathon', '2026-04-20', 9981, 3), medal('half', 'Brooklyn Half', '2026-05-16', 4702, 4), medal('full', 'Ironman Lake Placid', '2025-07-20', 36120, 3)],
+  theo: [medal('hyrox', 'Dallas Hybrid Race', '2026-11-14', 4131, 3), medal('hyrox', 'Houston Hybrid Race', '2025-11-01', 4705, 2), medal('marathon', 'Chicago Marathon', '2025-10-12', 12890, 2)],
+  ben: [medal('marathon', 'New York City Marathon', '2026-11-01', 9742, 4), medal('marathon', 'Boston Marathon', '2026-04-20', 9981, 3), medal('half', 'Brooklyn Half', '2026-05-16', 4702, 4), medal('full', 'Lake Placid Full Triathlon', '2025-07-20', 36120, 3)],
   nina: [medal('ultra', 'Leadville 100', '2026-08-15', 102840, 1), medal('ultra', 'Black Canyon 100K', '2026-02-14', 48600, 1), medal('ultra', 'Javelina 100', '2025-10-25', 99000, 1), medal('half', 'Moab Half', '2025-11-02', 6920, 3)],
   maya: [medal('half', 'Austin Half', '2026-02-15', 8890, 1)],
-  sofia: [medal('hyrox', 'HYROX Los Angeles', '2026-12-05', 5640, 2), medal('obstacle', 'Spartan Big Bear', '2026-06-06', null, 1)],
+  sofia: [medal('hyrox', 'Los Angeles Hybrid Race', '2026-12-05', 5640, 2), medal('obstacle', 'Big Bear Obstacle Race', '2026-06-06', null, 1)],
 };
 /** Seven earlier weeks for a friend: mostly on plan, with a dip here and there. */
 const pastWeeks = (id: string, level: Level, races: Raw['races']) =>
@@ -190,11 +190,11 @@ type Open = { id: string; name: string; home: string; field: 'm' | 'w'; race: st
 const OPEN = fresh<Open[]>([
   { id: 'kofi', name: 'Kofi A.', home: 'Boulder', field: 'm', race: 'ma-bos', level: 2, pace: 268, medals: [medal('marathon', 'Chicago Marathon', '2026-10-11', 8954, 4), medal('half', 'Houston Half Marathon', '2026-01-11', 4180, 4)] },
   { id: 'ingrid', name: 'Ingrid L.', home: 'Portland', field: 'w', race: 'ma-bos', level: 2, pace: 292, medals: [medal('marathon', 'California International Marathon', '2026-12-06', 10102, 4), medal('half', 'Portland Half', '2026-06-07', 4890, 4)] },
-  { id: 'mateo', name: 'Mateo F.', home: 'Tucson', field: 'm', race: 'tr-tex', level: 2, pace: 285, medals: [medal('full', 'Ironman Arizona', '2026-11-22', 32310, 4), medal('mid', 'Ironman 70.3 Oceanside', '2026-03-28', 15620, 4), medal('marathon', 'Tucson Marathon', '2025-12-14', 11020, 3)] },
-  { id: 'yuna', name: 'Yuna P.', home: 'San Jose', field: 'w', race: 'hx-phx', level: 2, pace: 300, medals: [medal('hyrox', 'HYROX Los Angeles', '2026-12-05', 4010, 4), medal('half', 'San Jose Half', '2026-10-04', 5860, 2)] },
-  { id: 'dre', name: 'Dre W.', home: 'Dallas', field: 'm', race: 'hx-phx', level: 2, pace: 310, medals: [medal('hyrox', 'HYROX Dallas', '2026-11-14', 3905, 3), ...Array.from({ length: 6 }, (_, i) => ({ ...medal('obstacle', `Mud Run ${i + 1}`, `2026-0${3 + i}-08`, null, 1), verified: true }))] },
+  { id: 'mateo', name: 'Mateo F.', home: 'Tucson', field: 'm', race: 'tr-tex', level: 2, pace: 285, medals: [medal('full', 'Arizona Full Triathlon', '2026-11-22', 32310, 4), medal('mid', 'Oceanside Half Triathlon', '2026-03-28', 15620, 4), medal('marathon', 'Tucson Marathon', '2025-12-14', 11020, 3)] },
+  { id: 'yuna', name: 'Yuna P.', home: 'San Jose', field: 'w', race: 'hx-phx', level: 2, pace: 300, medals: [medal('hyrox', 'Los Angeles Hybrid Race', '2026-12-05', 4010, 4), medal('half', 'San Jose Half', '2026-10-04', 5860, 2)] },
+  { id: 'dre', name: 'Dre W.', home: 'Dallas', field: 'm', race: 'hx-phx', level: 2, pace: 310, medals: [medal('hyrox', 'Dallas Hybrid Race', '2026-11-14', 3905, 3), ...Array.from({ length: 6 }, (_, i) => ({ ...medal('obstacle', `Mud Run ${i + 1}`, `2026-0${3 + i}-08`, null, 1), verified: true }))] },
   { id: 'elena', name: 'Elena V.', home: 'Denver', field: 'w', race: 'ma-chi', level: 1, pace: 372, medals: [medal('marathon', 'Marine Corps Marathon', '2026-10-25', 14250, 2), medal('half', 'Colfax Half', '2026-05-16', 7020, 2)] },
-  { id: 'ravi', name: 'Ravi N.', home: 'Austin', field: 'm', race: 'ma-chi', level: 1, pace: 365, medals: [medal('marathon', 'Austin Marathon', '2026-02-15', 13990, 2), medal('hyrox', 'HYROX Houston', '2026-10-31', 5180, 2)] },
+  { id: 'ravi', name: 'Ravi N.', home: 'Austin', field: 'm', race: 'ma-chi', level: 1, pace: 365, medals: [medal('marathon', 'Austin Marathon', '2026-02-15', 13990, 2), medal('hyrox', 'Houston Hybrid Race', '2026-10-31', 5180, 2)] },
   { id: 'joy', name: 'Joy K.', home: 'Chicago', field: 'w', race: 'ma-chi', level: 1, pace: 385, medals: [medal('marathon', 'Chicago Marathon', '2026-10-11', 14395, 2)] },
   { id: 'wren', name: 'Wren H.', home: 'Flagstaff', field: 'w', race: 'ul-wes', level: 2, pace: 380, medals: Array.from({ length: 11 }, (_, i) => ({ ...medal('ultra', `Mountain Ultra ${i + 1}`, `20${26 - Math.floor(i / 3)}-0${1 + (i % 9)}-10`, null, 1), verified: true })) },
 ]);

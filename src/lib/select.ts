@@ -1,3 +1,4 @@
+import { alsoTyped } from './also';
 import { daysTo, format, iso, isPast, monday, parse } from './dates';
 import { BARE, CITY_NAMES } from './cities';
 import { courseOf } from './facts';
@@ -30,7 +31,7 @@ export const wordMatch = (q: string, text: string) => { const all = words(text);
 const MONTHS = 'January February March April May June July August September October November December'.split(' ');
 export const searchRaces = (s: State, q: string, filter: Filter = 'all', now?: Date) =>
   upcoming(s, filter, now).filter((r) =>
-    wordMatch(q, `${r.name} ${r.label} ${r.city} ${STATES[r.city.slice(-2)] ?? ''} ${TYPES[r.type].name} ${TYPES[r.type].short} ${MONTHS[+r.start.slice(5, 7) - 1]} ${courseOf(r) ?? ''}`));
+    wordMatch(q, `${r.name} ${r.label} ${r.city} ${STATES[r.city.slice(-2)] ?? ''} ${TYPES[r.type].name} ${TYPES[r.type].short} ${MONTHS[+r.start.slice(5, 7) - 1]} ${courseOf(r) ?? ''} ${alsoTyped(r)}`));
 /** Home cities by name, state or country, the biggest first. */
 export const findCities = (q: string, most = 8) => {
   const start = words(q)[0] ?? '';

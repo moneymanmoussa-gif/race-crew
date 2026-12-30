@@ -12,6 +12,7 @@ import { openRaceWeek } from '@/components/race-week';
 import { openShare } from '@/components/training';
 import { useSafety } from '@/components/safety';
 import { Avatar, Button, Faces, Field, FIXED, Icon, Row, s, Screen, success, T, tap, Tiles, useColors, type Tile } from '@/components/ui';
+import { alsoTyped } from '@/lib/also';
 import { LIVE } from '@/lib/backend';
 import { dateRange, daysTo, format, isPast, parse, toGo } from '@/lib/dates';
 import { inWords } from '@/lib/compare';
@@ -180,8 +181,8 @@ export default function RaceSheet() {
       {race.type === 'hyrox' && <MoveList title="The 8 stations" note="You run 1 km before each one. Weights are for women, then men, in the Open division. Check the rulebook for your race." moves={STATIONS.map(([amount, name, weight]) => ({ name, amount: weight ? `${amount} · ${weight}` : amount }))} />}
       <GearSummary race={race} />
       <T kind="small">{whoSees(state, race)}</T>
-      {!race.id.startsWith('added-') && <T kind="small">Race names belong to their organizers. Race Crew isn’t connected to them or endorsed by them, and joining here doesn’t enter you in the race. The medal is our own drawing, not the one you get at the finish.</T>}
-      {!!race.site && <Button quiet title={`Open ${race.site}`} onPress={() => { Linking.openURL(`https://${race.site}`).catch(() => {}); }} />}
+      {!race.id.startsWith('added-') && <T kind="small">{alsoTyped(race) ? 'This is our own plain name for the race. The official site has its full name. ' : 'Race names belong to their organizers. '}Race Crew isn’t connected to the organizer or endorsed by them, and joining here doesn’t enter you in the race. The medal is our own drawing, not the one you get at the finish.</T>}
+      {!!race.site && <Button quiet title="Official race site" onPress={() => { Linking.openURL(`https://${race.site}`).catch(() => {}); }} />}
       {mine && <Button quiet title="Leave this race" onPress={() => { if (race.id.startsWith('added-')) router.back(); leave(race.id); }} />}
       {LIVE && race.id.startsWith('added-') && !race.mine && <Button quiet title="Report this race" onPress={() => reportIt('race', race.id)} />}
     </Screen>
