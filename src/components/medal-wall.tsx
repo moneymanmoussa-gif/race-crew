@@ -2,12 +2,14 @@ import { useMemo, type ComponentRef, type Ref } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, Path } from 'react-native-svg';
 
-import { o } from '@/lib/art/ink';
+import { box, o } from '@/lib/art/ink';
 import { capital, line, measure, sizeFor, spell } from '@/lib/art/lettering';
 import { clock, RANKS } from '@/lib/medals';
-import { BAR, hang, LISTED, totals, WALL, type Hung } from '@/lib/wall';
-import { Cuts, Hanging, Steel, useClip } from './race-medal';
-import { CONDENSED, tap, useColors } from './ui';
+import { BAR, hang, LISTED, totals as totalsOf, WALL, type Hung } from '@/lib/wall';
+import type { Kind } from '@/lib/workout';
+import { Cuts, Hanging, RaceMedal, Steel, useClip, type Won } from './race-medal';
+import { CONDENSED, Icon, tap, useColors } from './ui';
+import { KIND_ICONS } from './week-strip';
 
 // A picture like the ones in pictures.tsx: nothing in it changes with dark mode or the phone's text size.
 
@@ -44,7 +46,7 @@ export function MedalWall({ ref, name, face, medals, times, code, paint = 'white
 }) {
   const clip = useClip(), k = width / WALL.w, u = (n: number) => n * k;
   const { wall, steel, soft, dark } = PAINTS[paint], count = medals.length;
-  const sums = useMemo(() => totals(medals, times), [medals, times]);
+  const sums = useMemo(() => totalsOf(medals, times), [medals, times]);
   const lines = count > LISTED
     ? sums.map((t) => ({ key: t.type, left: `${t.n} ${t.kind}`, right: t.best ? `Best ${clock(t.best)}` : '' }))
     : medals.map((m) => ({ key: m.id, left: m.name, right: (times && clock(m.secs)) || m.date.slice(0, 4) }));
@@ -127,6 +129,45 @@ export function MedalPicture({ ref, medal, big, lines, name, code, paint, plain,
   );
 }
 const SINGLE = 460;
+
+const TAGS: Record<Kind, string> = { run: '#d0362b', ride: '#1f7a78', swim: '#2f6ea8', gym: '#5d2c4f', race: '#b9790a' };
+const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+/** A week in one picture: how many workouts in steel, and a tag for each one under its day. `race` is what it is all for. */
+export function WeekPicture({ ref, title, days, totals, lines, race, name, code, paint, width }: {
+  ref?: Ref<ComponentRef<typeof View>>; title: string; days: Kind[][]; /** Distances and time */ totals: string[]; lines: string[]; race?: Won; name: string; code: string; paint: Paint; width: number;
+}) {
+  const k = width / WALL.w, u = (n: number) => n * k, { wall, steel, soft, dark } = PAINTS[paint];
+  const count = days.flat().length, most = Math.max(...days.map((d) => d.length)), size = most > 3 ? 26 : most > 2 ? 34 : 40, bar = 128, apart = 320 / 7;
+  const letters = useMemo(() => { const text = `${count} ${count === 1 ? 'WORKOUT' : 'WORKOUTS'}`; return line('plain', text, sizeFor('plain', text, 316, 60), 20, 123, { anchor: 0 }); }, [count]);
+  const spots = days.flatMap((list, d) => list.map((kind, i) => ({ kind, key: `${d} ${i}`, x: 20 + (d + 0.5) * apart, y: bar + 22 + size / 2 + i * (size + 6) })));
+  const foot = days.map((list) => bar + (list.length ? 30 + list.length * (size + 6) : 24));
+  return (
+    <View ref={ref} collapsable={false} accessible accessibilityRole="image" accessibilityLabel={`${title}. ${count} ${count === 1 ? 'workout' : 'workouts'}. ${[...totals, ...lines].join('. ')}`} style={{ width, height: u(SINGLE), backgroundColor: wall, overflow: 'hidden' }}>
+      <Svg width={width} height={u(SINGLE)} viewBox={`0 0 ${WALL.w} ${SINGLE}`} style={StyleSheet.absoluteFill}>
+        <Steel letters={letters} bars={[bar]} thick={BAR.thick} color={steel} dark={dark} />
+        {spots.map((t) => <Path key={t.key} d={box(t.x - 4, t.y - size / 2 - 24, 8, 26)} fill={TAGS[t.kind]} />)}
+        <Path d={spots.map((t) => o(t.x + 2, t.y + 4, size / 2)).join('')} fill={SHADE} opacity={dark ? 0.28 : 0.16} />
+        {spots.map((t) => <Path key={t.key} d={o(t.x, t.y, size / 2 - 1)} fill={TAGS[t.kind]} stroke="#f4ead5" strokeWidth={2} />)}
+        {/* An empty hook on the days off */}
+        <Path d={days.flatMap((list, d) => (list.length ? [] : [`M${20 + (d + 0.5) * apart} ${bar}v5a4 4 0 1 1-4 4`])).join('')} fill="none" stroke={steel} strokeWidth={2} strokeLinecap="round" opacity={0.45} />
+      </Svg>
+      {spots.map((t) => {
+        const [ios, web] = KIND_ICONS[t.kind];
+        return <View key={t.key} style={{ position: 'absolute', left: u(t.x - size / 2), top: u(t.y - size / 2), width: u(size), height: u(size), alignItems: 'center', justifyContent: 'center' }}><Icon ios={ios} web={web} size={u(size * 0.56)} color="#ffffff" /></View>;
+      })}
+      {DAYS.map((d, i) => <Text key={i} allowFontScaling={false} style={[w.word, { position: 'absolute', left: u(20 + i * apart), width: u(apart), top: u(foot[i] - 4), textAlign: 'center', fontSize: u(13), lineHeight: u(17), color: days[i].length ? steel : soft }]}>{d}</Text>)}
+      <Text allowFontScaling={false} style={[w.word, { position: 'absolute', left: u(20), top: u(28), fontSize: u(13), lineHeight: u(17), color: soft }]}>{title}</Text>
+      <View style={{ position: 'absolute', left: u(20), right: u(20), bottom: u(44), flexDirection: 'row', alignItems: 'flex-end', gap: u(12) }}>
+        <View style={{ flex: 1 }}>
+          {totals.map((x) => <Text key={x} allowFontScaling={false} numberOfLines={1} style={[w.word, { fontSize: u(21), lineHeight: u(25), color: steel }]}>{x}</Text>)}
+          {lines.map((x) => <Text key={x} allowFontScaling={false} numberOfLines={2} style={[w.word, { fontSize: u(14), lineHeight: u(18), marginTop: u(3), color: soft }]}>{x}</Text>)}
+        </View>
+        {race && <RaceMedal {...race} rank={1} size={u(104)} strap={0} label="" style={{ transform: [{ rotate: '5deg' }] }} />}
+      </View>
+      <Foot u={u} steel={steel} soft={soft} code={code} end={name} />
+    </View>
+  );
+}
 
 /** The last line of a picture */
 function Foot({ u, steel, soft, code, end }: { u: (n: number) => number; steel: string; soft: string; code: string; end: string }) {

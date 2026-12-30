@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { PerkArt } from '@/components/plus-art';
 import { SELLING } from '@/components/plus-bits';
 import { Rules } from '@/components/rules';
 import { Button, Check, FIXED, Icon, IconButton, Row, s, Screen, success, T, tap, useColors } from '@/components/ui';
@@ -45,8 +46,8 @@ export default function Plus() {
           <T kind="hero" color={FIXED.white}>{plus ? 'You’ve got Plus.' : 'Race day is coming. Be ready.'}</T>
           <View style={{ gap: 16, paddingVertical: 6 }}>
             {perks.map((p) => (
-              <View key={p.key} style={{ flexDirection: 'row', gap: 14 }}>
-                <View style={u.badge}><Icon ios={p.ios} web={p.web} size={20} color={FIXED.white} /></View>
+              <View key={p.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <PerkArt perk={p.key} />
                 <View style={s.flex}>
                   <T kind="bold" color={FIXED.white}>{p.title}</T>
                   <T kind="small" color={FIXED.onBlue}>{p.text}</T>
@@ -107,7 +108,6 @@ function Link({ text, onPress }: { text: string; onPress: () => void }) {
 }
 
 const u = StyleSheet.create({
-  badge: { width: 38, height: 38, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#24306b' },
   offer: { flex: 1, minWidth: 0, borderWidth: 2, borderRadius: 16, padding: 14, gap: 2 },
   save: { backgroundColor: FIXED.red, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 3 },
 });

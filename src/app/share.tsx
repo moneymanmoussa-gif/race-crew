@@ -2,16 +2,19 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
-import { MedalPicture, WallColors, type Paint } from '@/components/medal-wall';
+import { MedalPicture, WallColors, WeekPicture, type Paint } from '@/components/medal-wall';
 import { Picture, useSend } from '@/components/pictures';
 import { Close } from '@/components/race-bits';
+import { wonAt } from '@/components/race-medal';
 import { Button, Check, Chips, Row, s, Screen, T } from '@/components/ui';
-import { findRace } from '@/lib/select';
-import { canShareRace, medalWords, raceWords, weekWords } from '@/lib/share';
+import { monday } from '@/lib/dates';
+import { findRace, mainRace, me, workouts } from '@/lib/select';
+import { canShareRace, medalWords, raceWords, weekDays, weekWords } from '@/lib/share';
 import { useStore } from '@/lib/store';
-import { dressed, hung } from '@/lib/wall';
+import { dressed, hung, type Hung } from '@/lib/wall';
+import { totalsLine } from '@/lib/workout';
 
-const LOOKS = [['map', 'Map'], ['bib', 'My name']] as const;
+const LOOKS = [['medal', 'Medal'], ['map', 'Map'], ['bib', 'My name']] as const;
 
 /** A picture of a race, a medal or a week, ready to send. */
 export default function ShareScreen() {
@@ -19,7 +22,7 @@ export default function ShareScreen() {
   const { state } = useStore();
   const { width } = useWindowDimensions();
   const { view, busy, send } = useSend();
-  const [look, setLook] = useState<'map' | 'bib'>('map');
+  const [look, setLook] = useState<(typeof LOOKS)[number][0]>('medal');
   const [paint, setPaint] = useState<Paint>('white');
   const [showTime, setShowTime] = useState(true);
   const [withCode, setWithCode] = useState(false);
@@ -30,6 +33,12 @@ export default function ShareScreen() {
   const words = race ? (canShareRace(state, race) ? raceWords(state, race, code) : null) : medal ? medalWords(state, medal, showTime, code) : raceId || medalId ? null : weekWords(state, code);
   if (!words) return <Screen sheet><View style={s.between}><T kind="title">Share a picture</T><Close /></View><T>{raceId ? 'Tap I’m in on the race first.' : medalId ? 'That medal is no longer here.' : 'Do a workout this week first, then come back to share it.'}</T></Screen>;
 
+  const wide = Math.min(width - 32, 400), main = mainRace(state, me(state));
+  const sums = totalsLine(workouts(state, me(state)).filter((x) => x.week === monday()), state.units);
+  const picture = { ref: view, name: state.name, code, paint, width: wide };
+  // One medal, or the one waiting at the finish of a race
+  const won: Hung | undefined = medal ? dressed(state, state.medals).find((m) => m.id === medal.id)
+    : race && look === 'medal' ? { ...wonAt(race), id: race.id, secs: null, rank: state.medals.find((m) => m.race === race.id)?.rank ?? 1 } : undefined;
   return (
     <Screen sheet>
       <View style={s.between}>
@@ -38,11 +47,11 @@ export default function ShareScreen() {
       </View>
       {race && <Chips items={LOOKS} value={look} onChange={setLook} />}
       <View style={{ alignSelf: 'center', borderRadius: 18, overflow: 'hidden' }}>
-        {medal
-          ? <MedalPicture ref={view} medal={dressed(state, state.medals).find((m) => m.id === medal.id)!} big={words.big} lines={words.lines} name={state.name} code={code} paint={paint} width={Math.min(width - 32, 400)} />
-          : <Picture ref={view} words={words} code={code} width={Math.min(width - 32, 400)} face={race ? (look === 'map' ? { map: race } : { name: state.name || 'You' }) : null} />}
+        {won ? <MedalPicture {...picture} medal={won} big={words.big} lines={words.lines} />
+          : race ? <Picture ref={view} words={words} code={code} width={wide} face={look === 'map' ? { map: race } : { name: state.name || 'You' }} />
+          : <WeekPicture {...picture} title={words.strip} days={weekDays(state)} totals={sums ? sums.split(' · ') : []} lines={words.lines.slice(1).filter((x) => x !== sums)} race={main && wonAt(main)} />}
       </View>
-      {medal && <WallColors value={paint} onChange={setPaint} />}
+      {(won || !race) && <WallColors value={paint} onChange={setPaint} />}
       <Button title="Share" disabled={busy} onPress={() => { send(words.message); }} />
       {medal && hung(state).length > 1 && <Button quiet title="See all your medals together" onPress={() => router.push('/medal-wall')} />}
       <View>

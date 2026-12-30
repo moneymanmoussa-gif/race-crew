@@ -141,7 +141,7 @@ export function ActMedal({ act }: { act: Act }) {
       <RaceMedal {...medal} size={92} strap={0.26} label="" />
       <View style={s.flex}>
         <T kind="title" maxFontSizeMultiplier={1.2} numberOfLines={1} adjustsFontSizeToFit>{clock(medal.secs) || 'Finished'}</T>
-        <T kind="small">{format(parse(medal.date), { month: 'long', day: 'numeric', year: 'numeric' })}</T>
+        <T kind="small">{format(parse(medal.date), { month: 'short', day: 'numeric', year: 'numeric' })}</T>
       </View>
     </View>
   );

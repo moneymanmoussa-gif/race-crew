@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Share, View } from 'react-native';
 
-import { RaceMedal, wonAt } from '@/components/race-medal';
+import { RaceMedal, Swing, wonAt } from '@/components/race-medal';
 import { openShare } from '@/components/training';
 import { Bib, Button, Faces, FIXED, IconButton, s, Screen, success, T, Tiles, useColors } from '@/components/ui';
 import { dateRange, daysTo } from '@/lib/dates';
@@ -55,8 +55,8 @@ export default function Joined() {
         </View>
         <Button title="Bring your crew" onPress={invite} />
       </View>
-      <View style={[s.card, { backgroundColor: c.soft, flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 0 }]}>
-        <RaceMedal {...wonAt(race)} rank={1} size={104} strap={0.32} label="" />
+      <View style={[s.card, { backgroundColor: c.soft, flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 0, overflow: 'hidden' }]}>
+        <Swing by={7} style={{ marginTop: -4 }}><RaceMedal {...wonAt(race)} rank={1} size={104} strap={0.34} label="" /></Swing>
         <View style={s.flex}>
           <T kind="sub">Finish, and this is yours.</T>
           <T kind="small">It hangs on your medal wall for your friends to see.</T>

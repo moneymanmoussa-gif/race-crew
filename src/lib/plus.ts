@@ -5,11 +5,11 @@ import type { State } from './types';
 // The reasons and the numbers behind this are in docs/making-money.md.
 
 export type Perk = 'pace' | 'compare' | 'advanced' | 'trends';
-export const PERKS: { key: Perk; title: string; text: string; ios: string; web: string }[] = [
-  { key: 'pace', title: 'A pace for everything', text: 'Your goal time turns into a pace for each session, and where to be at every point on race day.', ios: 'stopwatch', web: 'timer' },
-  { key: 'compare', title: 'See who’s just ahead', text: 'Your times and training next to people a little faster than you, and the best in your kind of race.', ios: 'chart.bar.xaxis', web: 'leaderboard' },
-  { key: 'advanced', title: 'Advanced plans', text: 'The hardest level of every plan, for all seven kinds of race.', ios: 'flame.fill', web: 'local_fire_department' },
-  { key: 'trends', title: 'Half a year at a glance', text: 'Your last 26 weeks in one chart, so you can see it working.', ios: 'chart.line.uptrend.xyaxis', web: 'trending_up' },
+export const PERKS: { key: Perk; title: string; text: string }[] = [
+  { key: 'pace', title: 'A pace for everything', text: 'Your goal time turns into a pace for each session, and where to be at every point on race day.' },
+  { key: 'compare', title: 'See who’s just ahead', text: 'Your times and training next to people a little faster than you, and the best in your kind of race.' },
+  { key: 'advanced', title: 'Advanced plans', text: 'The hardest level of every plan, for all seven kinds of race.' },
+  { key: 'trends', title: 'Half a year at a glance', text: 'Your last 26 weeks in one chart, so you can see it working.' },
 ];
 
 export type Offer = 'year' | 'month';

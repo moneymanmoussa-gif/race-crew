@@ -1,5 +1,5 @@
-import { memo, useId, useMemo } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { memo, useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
+import { AccessibilityInfo, Animated, Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { ClipPath, Defs, G, Image, Path, Rect } from 'react-native-svg';
 
 import { box, o } from '@/lib/art/ink';
@@ -80,6 +80,21 @@ export const RaceMedal = memo(function RaceMedal({ id, photo, type, name, date, 
     </View>
   );
 });
+
+/** Lets something that hangs swing for a moment and come to rest, as a medal does when you let go. It stays still for people who asked their phone for less motion. */
+export function Swing({ by = 5, style, children }: { /** Degrees, and which way it starts */ by?: number; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const turn = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    let here = true;
+    AccessibilityInfo.isReduceMotionEnabled().catch(() => false).then((still) => {
+      if (!here) return;
+      if (still) turn.setValue(0);
+      else Animated.spring(turn, { toValue: 0, friction: 1.7, tension: 16, useNativeDriver: Platform.OS !== 'web' }).start();
+    });
+    return () => { here = false; turn.stopAnimation(); };
+  }, [turn]);
+  return <Animated.View style={[style, { transformOrigin: 'top', transform: [{ rotate: turn.interpolate({ inputRange: [-1, 1], outputRange: [`${-by}deg`, `${by}deg`] }) }] }]}>{children}</Animated.View>;
+}
 
 const KINDS = Object.keys(SHAPES) as RaceType[];
 /** The outlines that hanging medals are cut to. They go in the Defs of the same drawing. */

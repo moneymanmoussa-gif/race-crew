@@ -7,7 +7,7 @@ import { MoveList } from '@/components/moves';
 import { GoalTimeRow } from '@/components/goal-bits';
 import { openPlans } from '@/components/plan-bits';
 import { Close, GearSummary, RaceFacts } from '@/components/race-bits';
-import { RaceMedal, wonAt } from '@/components/race-medal';
+import { RaceMedal, Swing, wonAt } from '@/components/race-medal';
 import { openRaceWeek } from '@/components/race-week';
 import { openShare } from '@/components/training';
 import { useSafety } from '@/components/safety';
@@ -99,9 +99,9 @@ export default function RaceSheet() {
               <T color={FIXED.white}>{[dateRange(race), race.city, race.dist].filter(Boolean).join('\n')}</T>
             </View>
             {/* It hangs from the top of the page, past the button that closes it. */}
-            <View style={{ marginTop: -78, marginRight: -8, pointerEvents: 'none' }}>
+            <Swing style={{ marginTop: -82, marginRight: -8, pointerEvents: 'none' }}>
               <RaceMedal {...wonAt(race)} rank={medal?.rank ?? 1} size={wide ? 148 : 112} strap={wide ? 0.52 : 0.68} label={medal ? undefined : 'The medal we drew for this race'} />
-            </View>
+            </Swing>
           </View>
           <View style={[s.between, { alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
