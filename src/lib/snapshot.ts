@@ -91,6 +91,7 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     wished: x.wished,
     remind: s.remind,
     units: s.units,
+    invitedBy: s.invitedBy,
     startHidden: s.startHidden,
     links: s.links,
     seen: s.seen,

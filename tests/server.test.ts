@@ -1017,3 +1017,40 @@ test('only a small photo gets in, and a bad one can be reported', async () => {
   await go(a, 'set_face', { p_jpeg: JPEG(1) }); assert.deepEqual(await seen(pals[3]), {}, 'the same one stays hidden');
   await go(a, 'set_face', { p_jpeg: JPEG(2) }); assert.deepEqual(await seen(pals[3]), { [a]: JPEG(2) });
 });
+
+const lookUp = (uid: string | null, code: string) => go(uid, 'who_invited', { p_code: code });
+
+test('a friend code shows who sent it, and only the races they sent it with', async () => {
+  const host = await person('Maya'), id = randomUUID();
+  await db.query('insert into auth.users values ($1)', [id]); // signed in with Apple, and no profile yet
+  for (const race of [PHX, 'ma-ber', 'ha-den']) await join(host, race);
+  const code = (await snap(host)).me.code;
+  assert.deepEqual(await lookUp(id, ` ${code.toLowerCase().slice(0, 3)} ${code.slice(3)}`), { id: host, name: 'Maya', races: [] }, 'a code alone shows no races');
+  await go(host, 'invite_to_race', { p_race: PHX }); await tick(); await go(host, 'invite_to_race', { p_race: 'ha-den' }); await go(host, 'invite_to_race', { p_race: 'ha-den' });
+  assert.deepEqual((await lookUp(id, code)).races, ['ha-den', PHX], 'the newest first, and never Berlin');
+  // Leaving, or only being interested, ends it.
+  await go(host, 'leave_race', { p_race: 'ha-den' }); assert.deepEqual((await lookUp(id, code)).races, [PHX]);
+  await join(host, PHX, 0); assert.deepEqual((await lookUp(id, code)).races, []); await join(host, PHX, 1);
+  assert.equal(await lookUp(id, 'ZZZZZZ'), null); assert.equal(await lookUp(host, code), null, 'my own code is not an invitation');
+  // Signing up with it asks to be friends, and shows nothing more until they say yes.
+  await go(id, 'save_profile', { p_name: 'Sam', p_home: 'Denver', p_level: 0 });
+  assert.equal(await go(id, 'add_friend', { p_code: code }), 'asked');
+  assert.equal(find(await snap(id), host), undefined); assert.equal((await snap(host)).asks[0].name, 'Sam');
+  assert.deepEqual((await go(host, 'my_data')).races_invited_to.map((x: any) => x.race_id), [PHX, 'ha-den']);
+  assert.equal((await go(id, 'my_data')).codes_looked_up.looks, 5);
+  await go(host, 'set_block', { p_user: id, p_on: true }); assert.equal(await lookUp(id, code), null, 'a block looks the same as a wrong code');
+  await go(host, 'delete_account'); assert.equal((await db.query('select 1 from app.invites where user_id = $1', [host])).rows.length, 0);
+});
+
+test('nobody can invite to a private race this way, find people by guessing, or do any of it signed out', async () => {
+  const [host, pal, a] = [await person('Host'), await person('Pal'), await person('Guess')], race = `added-${randomUUID()}`;
+  await go(host, 'add_race', { p_id: race, p_type: 'half', p_name: 'Backyard Half', p_city: 'Denver', p_start: '2027-08-01', p_lat: 39, p_lon: -104, p_private: true, p_note: '', p_to: [] });
+  await assert.rejects(go(host, 'invite_to_race', { p_race: race }), /not_on_race/); await assert.rejects(go(pal, 'invite_to_race', { p_race: PHX }), /not_on_race/);
+  // Not even when it was public before
+  await join(host); await go(host, 'invite_to_race', { p_race: PHX }); await db.query('insert into app.invites values ($1, $2)', [host, race]);
+  const code = (await snap(host)).me.code; assert.deepEqual((await lookUp(a, code)).races, [PHX]);
+  for (let i = 0; i < 19; i++) await lookUp(a, `ZZZZZ${i}`);
+  await assert.rejects(lookUp(a, code), /slow_down/, 'twenty a day'); await assert.rejects(lookUp(a, code), /slow_down/);
+  await db.query('update app.code_looks set day = day - 1 where user_id = $1', [a]); assert.equal((await lookUp(a, code)).name, 'Host', 'and it starts over the next day');
+  for (const [fn, args] of [['who_invited', { p_code: code }], ['invite_to_race', { p_race: PHX }]] as const) await assert.rejects(go(null, fn, args), /permission denied/);
+});

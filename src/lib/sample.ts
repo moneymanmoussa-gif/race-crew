@@ -4,7 +4,7 @@ import { planWeek, sessionDate } from './plan';
 import { RACES } from './races';
 import { mainRace, me, workouts } from './select';
 import { kindOf } from './workout';
-import { EMPTY, type Act, type Activity, type Athlete, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
+import { EMPTY, type Act, type Activity, type Athlete, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Inviter, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
 
 // Made-up people for the demo, which is what runs when no server is set up. The real app never shows them.
 
@@ -249,3 +249,10 @@ export function demoActivity(s: State, now = new Date()): Omit<Activity, 'id' | 
   const secs = Math.round(mins * 60) + 17, meters = Math.round(next?.q.miles ? next.q.miles * 1609.344 * 1.02 : speed * secs);
   return { sport, start: `${today}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, meters: meters || null, secs };
 }
+
+/** A code to try in the demo */
+export const DEMO_CODE = 'MAYA24';
+export const demoInviter = (s: State, code: string): Inviter | null => {
+  const maya = code.replace(/[^a-z0-9]/gi, '').toUpperCase() === DEMO_CODE && s.people.find((p) => p.id === 'maya');
+  return maya ? { id: maya.id, name: maya.name, races: maya.races.filter((r) => r.stage > 0).slice(0, 1).map((r) => r.race) } : null;
+};

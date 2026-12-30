@@ -40,6 +40,7 @@ export function restore(raw: string | null, blank: State): State | null {
   s.mine = Object.fromEntries(Object.entries(s.mine).filter(([, m]) => isBag(m) && [0, 1, 2, 3].includes(m.stage) && isLevel(m.level)));
   s.done = Object.fromEntries(Object.entries(s.done).filter(([k, list]) => isDay(k.split('|')[1]) && Array.isArray(list)).map(([k, list]) => [k, list.filter(Number.isInteger)]));
   s.logs = Object.fromEntries(Object.entries(s.logs).filter(([k, w]) => isDay(k.split('|')[1]) && isBag(w)));
+  s.invitedBy = Object.fromEntries(Object.entries(s.invitedBy).filter(([, p]) => isBag(p) && typeof p.id === 'string' && typeof p.name === 'string'));
   if (!isLevel(s.level)) s.level = 0;
   if (s.units !== 'mi' && s.units !== 'km') s.units = 'mi';
   return s;

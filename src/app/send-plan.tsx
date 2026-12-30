@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Share, View } from 'react-native';
+import { View } from 'react-native';
 
 import { FriendPicker } from '@/components/friend-picker';
 import { Close } from '@/components/race-bits';
@@ -9,13 +9,14 @@ import { LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
 import { planWeek } from '@/lib/plan';
 import { findRace, firstName, friendsOf } from '@/lib/select';
+import { sendText } from '@/lib/send-text';
 import { planMessage } from '@/lib/social';
 import { useStore } from '@/lib/store';
 import { LEVELS } from '@/lib/types';
 
 export default function SendPlan() {
   const { race: id, to } = useLocalSearchParams<{ race: string; to?: string }>();
-  const { state, sendPlan, refresh } = useStore();
+  const { state, sendPlan, inviteTo, refresh } = useStore();
   // Someone may have said yes since the last look.
   useEffect(() => { if (LIVE) refresh(); }, [refresh]);
   const [picked, setPicked] = useState<string[]>(to ? [to] : []);
@@ -52,7 +53,7 @@ export default function SendPlan() {
         />
       )}
       {!friends.length && <Button title="Add a friend" onPress={() => router.replace('/add-friend')} />}
-      {!closed && <Button quiet title="Send it as a message" onPress={() => { Share.share({ message: planMessage(race, mine.level, state.code, state.units) }).catch(() => {}); }} />}
+      {!closed && <Button quiet title="Send it as a message" onPress={() => { sendText(planMessage(race, mine.level, state.code, state.units)).then((sent) => { if (sent) inviteTo(race); }); }} />}
       <T kind="small">{race.private ? `This race is private.${closed ? '' : ' Sending the plan invites them to it, and a message shows its name.'}` : 'A message works for friends who don’t have the app yet.'}</T>
     </Screen>
   );
