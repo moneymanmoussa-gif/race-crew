@@ -5,7 +5,7 @@ import type { Act, Challenge, Division, Entry, Extra, Level, Medal, Meet, Nudge,
 export type Snapshot = {
   me: { name: string; home: string; level: Level; nudges: boolean; compare: boolean; agreed?: string; main?: string | null; clubs?: string[]; wins: number; code: string; reviewer: boolean } | null;
   to_check: number;
-  private: { entries?: Record<string, { bib?: string; aim?: number }>; gear?: Record<string, boolean>; extraGear?: Record<string, string[]>; division?: Division } | null;
+  private: { entries?: Record<string, { bib?: string; aim?: number }>; gear?: Record<string, boolean>; extraGear?: Record<string, string[]>; division?: Division; cities?: string[] } | null;
   entries: Entry[];
   checkins: { race: string; week: string; session: number; log: Workout | null }[];
   extras: Extra[];
@@ -28,7 +28,7 @@ export type Snapshot = {
   feed: Act[];
   meets: Meet[];
   posts: { id: string; race: string; who: string; text: string; at: string }[];
-  races: { id: string; type: RaceType; name: string; label: string; city: string; start: string; lat: number; lon: number; mine: boolean; private: boolean; note: string | null; asked: string[] }[];
+  races: { id: string; type: RaceType; name: string; label: string; city: string; start: string; lat: number; lon: number; mine: boolean; private: boolean; note: string | null; asked: string[]; end: string | null; place: string | null; exact: boolean; dist: string | null; site: string | null; was: string | null }[];
   counts: Record<string, number>;
   blocked: { id: string; name: string }[];
 };
@@ -55,6 +55,7 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     comparable: x.me?.compare ?? false,
     main: x.me?.main ?? null,
     clubs: x.me?.clubs ?? [],
+    cities: x.private?.cities ?? [],
     mine,
     done,
     logs,
@@ -67,7 +68,7 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     cheered: x.cheered,
     people: x.people,
     posts: x.posts.map((p) => ({ ...p, who: p.who === uid ? ME : p.who })),
-    added: x.races.map((r): Race => ({ ...r, end: '', site: '', dist: r.private ? 'Private race' : r.mine ? 'Added by you' : 'Added by the community' })),
+    added: x.races.map((r): Race => ({ ...r, end: r.end ?? '', site: r.site ?? '', dist: r.dist ?? '' })),
     counts: x.counts,
     blocked: x.blocked,
     code: x.me?.code ?? '',
@@ -107,4 +108,5 @@ export const privatePart = (s: State): NonNullable<Snapshot['private']> => ({
   gear: Object.fromEntries(Object.entries(s.gear).filter(([, on]) => on)),
   extraGear: s.extraGear,
   division: s.division,
+  ...(s.cities.length && { cities: s.cities }),
 });

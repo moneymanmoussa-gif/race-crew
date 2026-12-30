@@ -21,21 +21,32 @@ export const upcoming = (s: State, filter: Filter = 'all', now?: Date) =>
     .sort(byDate);
 
 const STATES = Object.fromEntries(
-  'AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,DE Delaware,FL Florida,GA Georgia,HI Hawaii,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MS Mississippi,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York NYC,NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming,ON Ontario Canada,QC Quebec Canada,BC British Columbia Canada,AB Alberta Canada'
+  'AL Alabama,AK Alaska,AZ Arizona,AR Arkansas,CA California,CO Colorado,CT Connecticut,DE Delaware,FL Florida,GA Georgia,HI Hawaii,ID Idaho,IL Illinois,IN Indiana,IA Iowa,KS Kansas,KY Kentucky,LA Louisiana,ME Maine,MD Maryland,MA Massachusetts,MI Michigan,MN Minnesota,MS Mississippi,MO Missouri,MT Montana,NE Nebraska,NV Nevada,NH New Hampshire,NJ New Jersey,NM New Mexico,NY New York NYC,NC North Carolina,ND North Dakota,OH Ohio,OK Oklahoma,OR Oregon,PA Pennsylvania,RI Rhode Island,SC South Carolina,SD South Dakota,TN Tennessee,TX Texas,UT Utah,VT Vermont,VA Virginia,WA Washington,WV West Virginia,WI Wisconsin,WY Wyoming,ON Ontario Canada,QC Quebec Canada,BC British Columbia Canada,AB Alberta Canada,MB Manitoba Canada,NB New Brunswick Canada,NL Newfoundland Canada,NS Nova Scotia Canada,PE Prince Edward Island Canada,SK Saskatchewan Canada,DC District of Columbia'
     .split(',').map((x) => [x.slice(0, 2), x.slice(3)]),
 );
-const words = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[\s,/·-]+/).filter(Boolean);
+const words = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f'’‘]/g, '').toLowerCase().split(/[\s,/·-]+/).map((w) => w.replace(/\.$/, '')).filter(Boolean);
 /** Does every word typed start a word in this text? "texas mar" finds a Texas marathon and a Texas race in March. */
 export const wordMatch = (q: string, text: string) => { const all = words(text); return words(q).every((w) => all.some((x) => x.startsWith(w))); };
 const MONTHS = 'January February March April May June July August September October November December'.split(' ');
 export const searchRaces = (s: State, q: string, filter: Filter = 'all', now?: Date) =>
   upcoming(s, filter, now).filter((r) =>
     wordMatch(q, `${r.name} ${r.label} ${r.city} ${STATES[r.city.slice(-2)] ?? ''} ${TYPES[r.type].name} ${TYPES[r.type].short} ${MONTHS[+r.start.slice(5, 7) - 1]} ${courseOf(r) ?? ''}`));
-/** Home cities by name, state or country, the biggest first. */
+/** Short and long ways to write the start of a town's name, so "st paul" finds Saint Paul */
+const ALIKE: Record<string, string> = { st: 'saint', saint: 'st', mt: 'mount', mount: 'mt', ft: 'fort', fort: 'ft' };
+/** Every place with the words it can be found by. There are thousands, so it is made once, the first time someone looks. */
+const long = (all: string[]) => all.map((w) => (w.length === 2 && ALIKE[w]) || w).join(' ');
+let index: { name: string; own: string; text: string }[] | undefined;
+const cityIndex = () => (index ??= CITY_NAMES.map((name) => {
+  const all = words(`${name} ${BARE[name] ?? ''}`), apart = /['’]/.test(name) ? words(name.replace(/['’]/g, ' ')) : [];
+  return { name, own: long(words(name.split(',')[0])), text: ` ${[...all, ...apart, ...all.flatMap((w) => ALIKE[w] ?? []), ...words(STATES[(BARE[name] ?? name).slice(-2)] ?? '')].join(' ')}` };
+}));
+/** Cities and towns by name, state or country. A full name comes first, then names that start that way, and the ones most people mean before the rest. */
 export const findCities = (q: string, most = 8) => {
-  const start = words(q)[0] ?? '';
-  return CITY_NAMES.filter((n) => wordMatch(q, `${n} ${BARE[n] ?? ''} ${STATES[(BARE[n] ?? n).slice(-2)] ?? ''}`))
-    .sort((a, b) => Number(words(b)[0].startsWith(start)) - Number(words(a)[0].startsWith(start))).slice(0, most);
+  const typed = words(q);
+  if (!typed.length) return CITY_NAMES.slice(0, most);
+  const start = long(typed), hits = cityIndex().filter((x) => typed.every((w) => x.text.includes(` ${w}`)));
+  const rank = (own: string) => (own === start || start.startsWith(`${own} `) ? 0 : own.startsWith(start) ? 1 : own.startsWith(typed[0]) ? 2 : 3);
+  return hits.map((x) => [rank(x.own), x.name] as const).sort((a, b) => a[0] - b[0]).slice(0, most).map((x) => x[1]);
 };
 
 export const me = (s: State): Person => ({

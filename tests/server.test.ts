@@ -9,6 +9,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import { seedSql } from '../scripts/build-seed';
 import { monday } from '../src/lib/dates';
 import { CITY_NAMES } from '../src/lib/cities';
+import { shortName } from '../src/lib/new-race';
 import { CLUBS } from '../src/lib/clubs';
 import { GEAR } from '../src/lib/gear';
 import { TERMS } from '../src/lib/terms';
@@ -157,14 +158,14 @@ test('a report hides the post for you, and three reports hide it for everyone', 
 
 test('added races: shared, limited, and cleaned up', async () => {
   const [a, b] = [await person('Rae'), await person('Sol')];
-  const add = (o: object = {}) => go(a, 'add_race', { p_id: `added-${randomUUID()}`, p_type: 'half', p_name: 'Moab Trail Half Marathon', p_city: 'Denver', p_start: `${new Date().getFullYear() + 1}-06-05`, p_lat: 38, p_lon: -109, p_private: false, p_note: null, p_to: [], ...o });
+  const add = (o: object = {}, part: object = {}) => go(a, 'add_race', { p_id: `added-${randomUUID()}`, p_type: 'half', p_race: { name: 'Moab Trail Half Marathon', city: 'Denver', start: `${new Date().getFullYear() + 1}-06-05`, lat: 38, lon: -109, note: null, ...part }, p_private: false, p_to: [], ...o });
   const id = `added-${randomUUID()}`;
   await add({ p_id: id });
   const seen = (await snap(b)).races.find((r: any) => r.id === id);
   assert.equal(seen.label, 'Moab Trail Half');
   assert.equal(seen.mine, false);
   await assert.rejects(add({ p_id: 'hx-phx' }), /bad_id/);
-  await assert.rejects(add({ p_start: '2020-01-01' }), /bad_date/);
+  await assert.rejects(add({}, { start: '2020-01-01' }), /bad_date/);
   for (let i = 0; i < 4; i++) await add();
   await assert.rejects(add(), /slow_down/);
   await join(b, id);
@@ -634,7 +635,7 @@ test('good luck messages: friends only, in race week only, and only the racer re
   const [a, b, c, d] = [await person('Ana'), await person('Bo'), await person('Cy'), await person('Di')]; await befriend(a, b); await befriend(a, d);
   const today = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
   const soon = `added-${randomUUID()}`, far = `added-${randomUUID()}`;
-  for (const [id, n] of [[soon, 3], [far, 40]] as const) await go(a, 'add_race', { p_id: id, p_type: 'half', p_name: 'Lake Half', p_city: 'Denver', p_start: today(n), p_lat: 39, p_lon: -105, p_private: false, p_note: null, p_to: [] });
+  for (const [id, n] of [[soon, 3], [far, 40]] as const) await go(a, 'add_race', { p_id: id, p_type: 'half', p_race: { name: 'Lake Half', city: 'Denver', start: today(n), lat: 39, lon: -105, note: null }, p_private: false, p_to: [] });
   await join(c, soon);
   const wish = (uid: string | null, text = 'You’ve got this', race = soon, to = a) => go(uid, 'wish_luck', { p_to: to, p_race: race, p_text: text });
   await assert.rejects(wish(c), /not_friends/, 'sharing a race is not enough'); await assert.rejects(wish(b, 'Go', far), /not_race_week/); await assert.rejects(wish(a, 'Go', soon, b), /not_race_week/, 'Bo is not racing');
@@ -744,8 +745,8 @@ test('a private race stays between the people who were invited', async () => {
   const [host, pal, other, stranger] = [await person('Hana'), await person('Ivo'), await person('Jude'), await person('Kit')];
   for (const [x, y] of [[host, pal], [host, other], [pal, other]]) await db.query('insert into app.friends (from_user, to_user, state) values ($1, $2, 1)', [x, y]);
   const id = `added-${randomUUID()}`, start = `${new Date().getFullYear() + 1}-06-05`;
-  const add = (o: object = {}) => go(host, 'add_race', { p_id: id, p_type: 'half', p_name: 'Secret Canyon Half', p_city: 'Denver', p_start: start, p_lat: 38, p_lon: -109, p_private: true, p_note: ' Gate 4 at 6 am ', p_to: [pal], ...o });
-  await assert.rejects(add({ p_to: [stranger] }), /not_friends/); await assert.rejects(add({ p_note: 'what a cunt' }), /blocked_words/); await assert.rejects(add({ p_note: 'x'.repeat(301) }), /check constraint/);
+  const add = (o: object = {}, part: object = {}) => go(host, 'add_race', { p_id: id, p_type: 'half', p_race: { name: 'Secret Canyon Half', city: 'Denver', start: start, lat: 38, lon: -109, note: ' Gate 4 at 6 am ', ...part }, p_private: true, p_to: [pal], ...o });
+  await assert.rejects(add({ p_to: [stranger] }), /not_friends/); await assert.rejects(add({}, { note: 'what a cunt' }), /blocked_words/); await assert.rejects(add({}, { note: 'x'.repeat(301) }), /check constraint/);
   await add();
   /** Nothing about the race in what someone receives: not its name, its note or its id. `sent` is their own list of plans they sent, which has only ids. */
   const blind = async (who: string, why: string) => { const { sent, ...rest } = await snap(who); const all = JSON.stringify(rest); assert.ok(!JSON.stringify(sent).includes('Canyon')); for (const x of [id, 'Secret Canyon', 'Gate 4']) assert.ok(!all.includes(x), `${why}: ${x}`); };
@@ -796,7 +797,7 @@ test('a private race stays between the people who were invited', async () => {
 test('a private race goes with its host, or stays for whoever is on it', async () => {
   const [host, pal] = [await person('Lena'), await person('Milo')];
   await db.query('insert into app.friends (from_user, to_user, state) values ($1, $2, 1)', [host, pal]);
-  const add = async (to: string[]) => { const id = `added-${randomUUID()}`; await go(host, 'add_race', { p_id: id, p_type: 'ultra', p_name: 'Backyard Fifty', p_city: 'Denver', p_start: `${new Date().getFullYear() + 1}-06-05`, p_lat: 38, p_lon: -109, p_private: true, p_note: null, p_to: to }); return id; };
+  const add = async (to: string[]) => { const id = `added-${randomUUID()}`; await go(host, 'add_race', { p_id: id, p_type: 'ultra', p_race: { name: 'Backyard Fifty', city: 'Denver', start: `${new Date().getFullYear() + 1}-06-05`, lat: 38, lon: -109, note: null }, p_private: true, p_to: to }); return id; };
   const [one, two] = [await add([pal]), await add([pal])];
   await join(pal, one); await go(host, 'delete_account');
   const s = await snap(pal), ids = s.races.map((r: any) => r.id);
@@ -877,7 +878,7 @@ test('comparing: a stranger sees full weeks that are over, never notes, feelings
   await befriend(pro, pal);
   await join(pro, 'ma-chi', 2);
   const hidden = `added-${randomUUID()}`;
-  await go(pro, 'add_race', { p_id: hidden, p_type: 'half', p_name: 'Hidden Canyon Half', p_city: 'Denver', p_start: `${new Date().getFullYear() + 1}-06-05`, p_lat: 38, p_lon: -109, p_private: true, p_note: null, p_to: [] });
+  await go(pro, 'add_race', { p_id: hidden, p_type: 'half', p_race: { name: 'Hidden Canyon Half', city: 'Denver', start: `${new Date().getFullYear() + 1}-06-05`, lat: 38, lon: -109, note: null }, p_private: true, p_to: [] });
   await join(pro, hidden, 1);
   const add = (race: string, week: string, n: number) => db.query(`insert into app.checkins (user_id, race_id, week, session, meters, secs, feel, note, kind) values ($1, $2, $3, $4, 16000, 5400, 3, 'Secret note', 'run')`, [pro, race, week, n]);
   await add('ma-chi', WEEK, 0); await add('ma-chi', back(1), 1); await add('ma-chi', back(8), 2); await add('ma-chi', back(9), 0);
@@ -911,12 +912,13 @@ test('the word filter reads through dots, spaces and invisible letters, and chec
   await assert.rejects(save('Ann', word), /blocked_words/); await assert.rejects(save('Ann', 'see spam.example/x'), /bad_place/);
   await assert.rejects(save('\u200b\u200b'), /bad_name/); await assert.rejects(save('!!'), /bad_name/);
   for (const ok of ['Ann', 'J.R.', 'A J', '李', 'Zoë', 'Runner 5']) await save(ok);
-  await assert.rejects(go(a, 'add_race', { p_id: `added-${randomUUID()}`, p_type: 'half', p_name: 'Fun run', p_city: word, p_start: '2027-05-05', p_lat: 1, p_lon: 1, p_private: false, p_note: null, p_to: [] }), /blocked_words/);
+  await assert.rejects(go(a, 'add_race', { p_id: `added-${randomUUID()}`, p_type: 'half', p_race: { name: 'Fun run', city: word, start: '2027-05-05', lat: 1, lon: 1, note: null }, p_private: false, p_to: [] }), /blocked_words/);
   // Nothing the app offers itself may be turned down
-  const words = [...CITY_NAMES, ...RACES.flatMap((r) => [r.name, r.city]), ...CLUBS.map((c) => c.name), ...Object.values(GEAR).flat().flatMap((g) => [g.name, ...g.picks])];
+  const words = [...RACES.flatMap((r) => [r.name, r.city]), ...CLUBS.map((c) => c.name), ...Object.values(GEAR).flat().flatMap((g) => [g.name, ...g.picks])];
   const blocked: string[] = [];
   for (const w of new Set(words)) await db.query('select app.check_words($1)', [w]).catch(() => blocked.push(w));
-  for (const w of CITY_NAMES) await db.query('select app.check_place($1)', [w]).catch(() => blocked.push(w));
+  await db.exec("create function pg_temp.stopped(t text) returns boolean language plpgsql as $$ begin perform app.check_place(t); return false; exception when others then return true; end $$");
+  blocked.push(...(await db.query<{ x: string }>('select x from jsonb_array_elements_text($1::jsonb) x where pg_temp.stopped(x)', [JSON.stringify(CITY_NAMES)])).rows.map((r) => r.x));
   assert.deepEqual(blocked, []);
 });
 
@@ -1044,7 +1046,7 @@ test('a friend code shows who sent it, and only the races they sent it with', as
 
 test('nobody can invite to a private race this way, find people by guessing, or do any of it signed out', async () => {
   const [host, pal, a] = [await person('Host'), await person('Pal'), await person('Guess')], race = `added-${randomUUID()}`;
-  await go(host, 'add_race', { p_id: race, p_type: 'half', p_name: 'Backyard Half', p_city: 'Denver', p_start: '2027-08-01', p_lat: 39, p_lon: -104, p_private: true, p_note: '', p_to: [] });
+  await go(host, 'add_race', { p_id: race, p_type: 'half', p_race: { name: 'Backyard Half', city: 'Denver', start: '2027-08-01', lat: 39, lon: -104, note: '' }, p_private: true, p_to: [] });
   await assert.rejects(go(host, 'invite_to_race', { p_race: race }), /not_on_race/); await assert.rejects(go(pal, 'invite_to_race', { p_race: PHX }), /not_on_race/);
   // Not even when it was public before
   await join(host); await go(host, 'invite_to_race', { p_race: PHX }); await db.query('insert into app.invites values ($1, $2)', [host, race]);
@@ -1053,4 +1055,50 @@ test('nobody can invite to a private race this way, find people by guessing, or 
   await assert.rejects(lookUp(a, code), /slow_down/, 'twenty a day'); await assert.rejects(lookUp(a, code), /slow_down/);
   await db.query('update app.code_looks set day = day - 1 where user_id = $1', [a]); assert.equal((await lookUp(a, code)).name, 'Host', 'and it starts over the next day');
   for (const [fn, args] of [['who_invited', { p_code: code }], ['invite_to_race', { p_race: PHX }]] as const) await assert.rejects(go(null, fn, args), /permission denied/);
+});
+
+test('a race someone adds keeps its spot, last day, distance and website, and only they can change it', async () => {
+  const [host, pal, other] = [await person('Uma'), await person('Vic'), await person('Wes')], id = `added-${randomUUID()}`, year = new Date().getFullYear() + 1;
+  await db.query('insert into app.friends (from_user, to_user, state) values ($1, $2, 1)', [host, pal]);
+  const full = { name: ' Mesa Trail Half ', city: 'Boulder, CO', start: `${year}-06-05`, end: `${year}-06-06`, lat: 39.99821, lon: -105.28112, exact: true, place: ' Chautauqua Park ', dist: '13.1 miles', site: 'mesatrail.example/half', note: 'Park early' };
+  const add = (part: object, p_id = `added-${randomUUID()}`, p_private = false) => go(host, 'add_race', { p_id, p_type: 'half', p_race: { ...full, ...part }, p_private, p_to: p_private ? [pal] : [] });
+  for (const [part, why] of [[{ end: `${year}-06-04` }, /bad_end/], [{ end: `${year}-07-04` }, /bad_end/], [{ site: 'javascript:alert(1)' }, /bad_site/], [{ site: 'https://mesatrail.example' }, /bad_site/], [{ site: 'mesatrail.example/a b' }, /bad_site/], [{ start: null }, /bad_date/],
+    [{ place: 'shit park' }, /blocked_words/], [{ dist: 'shit' }, /blocked_words/], [{ site: 'shit.example' }, /blocked_words/], [{ city: 'see spam.example/x' }, /bad_place/], [{ place: 'x'.repeat(61) }, /check constraint/], [{ dist: 'x'.repeat(25) }, /check constraint/], [{ name: '  ' }, /null value/], [{ lat: 95 }, /check constraint/]] as const)
+    await assert.rejects(add(part), why, JSON.stringify(part));
+  await add({}, id, true);
+  const seen = async (who: string) => (await snap(who)).races.find((r: any) => r.id === id);
+  const got = await seen(host);
+  assert.deepEqual([got.name, got.label, got.city, got.start, got.end, got.lat, got.lon, got.exact, got.place, got.dist, got.site, got.note, got.was], ['Mesa Trail Half', 'Mesa Trail Half', 'Boulder, CO', `${year}-06-05`, `${year}-06-06`, 39.99821, -105.28112, true, 'Chautauqua Park', '13.1 miles', 'mesatrail.example/half', 'Park early', null]);
+  // What the app makes of it, and back
+  const kept = applySnapshot(EMPTY, await snap(host), host).added.find((r) => r.id === id)!;
+  assert.deepEqual([kept.end, kept.site, kept.dist, kept.exact, kept.place], [`${year}-06-06`, 'mesatrail.example/half', '13.1 miles', true, 'Chautauqua Park']);
+  assert.equal(await seen(other), undefined, 'still private');
+  // Changing it
+  const change = (who: string | null, part: object, race = id) => go(who, 'change_race', { p_race: race, p_new: { ...full, ...part } });
+  await join(pal, id);
+  for (const who of [pal, other]) await assert.rejects(change(who, { name: 'Mine now' }), /host_only/);
+  await assert.rejects(change(null, {}), /permission denied/); await assert.rejects(change(host, {}, PHX), /host_only/, 'not a race from our own list');
+  await assert.rejects(change(host, { note: 'shit' }), /blocked_words/); await assert.rejects(change(host, { start: '2020-01-01', end: null }), /bad_date/);
+  await change(host, { start: `${year}-06-12`, end: '', place: '', site: null, exact: false });
+  const now = await seen(pal);
+  assert.deepEqual([now.start, now.end, now.was, now.place, now.site, now.exact, now.mine], [`${year}-06-12`, null, `${year}-06-05`, null, null, false, false], 'the crew sees what it was');
+  await change(host, { start: `${year}-06-12`, end: null, name: 'Mesa Trail Half 2' }); assert.deepEqual([(await seen(pal)).was, (await seen(pal)).name], [`${year}-06-05`, 'Mesa Trail Half 2'], 'and still does after another change');
+  await change(host, { start: `${year}-06-05` }); assert.equal((await seen(pal)).was, null, 'changed back');
+  // The short name on the map is the same as the one the phone makes
+  for (const name of ['Mine Road Half Marathon', 'Backyard Canyon Half', 'Sixteen Letters!', 'Llanfairpwllgwyngyll Run', 'A B', 'Mesa Trail Half']) { await change(host, { name, start: `${year}-06-05` }); assert.equal((await seen(pal)).label, shortName(name), name); }
+  // Over: a day of grace, then it stays as it was
+  await db.query('update app.races set start_date = current_date - 5, end_date = current_date - 3 where id = $1', [id]); await assert.rejects(change(host, {}), /race_over/);
+  await db.query('update app.races set private = false, end_date = current_date + 1 where id = $1', [id]); assert.ok(await seen(other), 'a race of several days is listed until its last one');
+  // Reports keep what was written
+  await go(other, 'report', { p_kind: 'race', p_target: id, p_reason: 'Spam' });
+  const [{ evidence }] = (await db.query<any>('select evidence from app.reports where target = $1', [id])).rows;
+  for (const x of ['Mesa Trail Half', 'Chautauqua Park', 'mesatrail.example/half', 'Park early']) assert.ok(evidence.includes(x), x);
+});
+
+test('cities on my map come back on another phone, and nobody else gets them', async () => {
+  const [a, b] = [await person('Xan'), await person('Yui')];
+  await db.query('insert into app.friends (from_user, to_user, state) values ($1, $2, 1)', [a, b]);
+  await go(a, 'save_private', { p_data: privatePart({ ...EMPTY, cities: ['Moab, UT', 'Duluth, MN'] }) });
+  assert.deepEqual(applySnapshot(EMPTY, await snap(a), a).cities, ['Moab, UT', 'Duluth, MN']);
+  assert.ok(!JSON.stringify(await snap(b)).includes('Duluth'));
 });

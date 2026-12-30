@@ -27,6 +27,8 @@ Working on this with someone else? The rules both of you and your Claudes follow
 - Medal ranks: `src/lib/medals.ts`, with sources in `docs/medal-standards.md`
 - Profile pictures: `src/lib/faces.tsx` keeps them on the phone, `supabase/migrations/0015_pictures.sql` decides who sees them
 - Signing up: `src/app/welcome.tsx`. The age is only checked on the phone. `supabase/migrations/0016_invites.sql` decides what a friend code shows
+- Cities: `src/lib/cities.ts` is built by `scripts/build-cities.mjs`, with sources in `docs/race-sources.md`. `src/lib/places.ts` decides what is around a city
+- Adding and changing a race: `src/app/add-race.tsx` and `src/lib/new-race.ts`. `supabase/migrations/0017_better_races.sql` decides who can
 - Medal wall, the picture with every medal on it: `src/lib/wall.ts` decides what hangs where, `src/components/medal-wall.tsx` draws it
 - What is on a medal: `src/lib/art`. `places.ts` says which drawing a place gets and `scenes.ts` holds the drawings, all our own. A race in a new city needs that city in `places.ts`, and a test says so
 - Photos of real medals: `src/lib/photo-store.ts`. They stay on the phone and are never sent to the server

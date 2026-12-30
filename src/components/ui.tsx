@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BARE } from '@/lib/cities';
 import { useFace } from '@/lib/faces';
 import { profileRank, RANKS } from '@/lib/medals';
+import { bigNear } from '@/lib/places';
 import { findCities, ME } from '@/lib/select';
 import type { Medal, Person, Rank } from '@/lib/types';
 
@@ -258,7 +259,8 @@ export function CityField({ label, value, onChange }: { label: string; value: st
   const c = useColors();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
-  const hits = findCities(q);
+  // Before anything is typed, the places around the one that is picked are the likeliest.
+  const hits = !open ? [] : q.trim() ? findCities(q) : bigNear(value, 6);
   return (
     <View style={{ gap: 6 }}>
       <T kind="bold" style={{ fontSize: 15 }}>{label}</T>
@@ -268,11 +270,11 @@ export function CityField({ label, value, onChange }: { label: string; value: st
       </Pressable>
       {open && (
         <View style={[s.card, { backgroundColor: c.soft, paddingVertical: 8 }]}>
-          <Field placeholder="City, state or country" value={q} onChangeText={setQ} autoFocus autoCorrect={false} />
+          <Field placeholder="City or town, state or country" value={q} onChangeText={setQ} autoFocus autoCorrect={false} />
           {hits.map((n, i) => (
             <Row key={n} first={!i} title={n} sub={BARE[n]} onPress={() => { onChange(n); setOpen(false); setQ(''); }} right={null} />
           ))}
-          {!hits.length && <T kind="small" style={{ paddingVertical: 12 }}>That city is not on the list yet. Pick the nearest one.</T>}
+          {!hits.length && <T kind="small" style={{ paddingVertical: 12 }}>We don’t have that one. Check the spelling, or pick the nearest town.</T>}
         </View>
       )}
     </View>

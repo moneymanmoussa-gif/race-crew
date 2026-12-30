@@ -9,8 +9,8 @@ export function kmBetween([a, b]: readonly [number, number], [c, d]: readonly [n
 }
 /** From someone's home city to a race. Null when we do not know the city. */
 export function kmFrom(home: string, race: Race) {
-  // The bib of a race someone added sits a little off its city, so measure from the city itself.
-  const at = (race.id.startsWith('added-') && CITIES[race.city]) || ([race.lat, race.lon] as const);
+  // Without an exact spot, all we know about a race someone added is its city.
+  const at = (race.id.startsWith('added-') && !race.exact && CITIES[race.city]) || ([race.lat, race.lon] as const);
   return CITIES[home] ? kmBetween(CITIES[home], at) : null;
 }
 
