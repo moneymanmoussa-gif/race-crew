@@ -6,7 +6,7 @@ import { Button, s, Screen, T } from '@/components/ui';
 import { PACKAGES } from '@/lib/licenses';
 
 const THANKS = [
-  ['Letters', 'Barlow Condensed by Jeremy Tribby and the Barlow Project Authors, under the SIL Open Font License 1.1 (openfontlicense.org). Symbols by Apple on iPhone, and Material Symbols by Google elsewhere, under the Apache License 2.0.'],
+  ['Letters', 'Barlow Condensed by Jeremy Tribby and the Barlow Project Authors. On the medals also Alfa Slab One by the Alfa Slab One Project Authors, Rye and Limelight by Sorkin Type Co, Cinzel by the Cinzel Project Authors, and Lilita One by Juan Montoreano. All under the SIL Open Font License 1.1 (openfontlicense.org). Symbols by Apple on iPhone, and Material Symbols by Google elsewhere, under the Apache License 2.0.'],
   ['Maps', 'Apple Maps on iPhone. City positions and the map on shared pictures come from Natural Earth, which is in the public domain.'],
   ['Word filter', 'Starts from the List of Dirty, Naughty, Obscene, and Otherwise Bad Words by Shutterstock and contributors, under the Creative Commons Attribution 4.0 license.'],
 ] as const;

@@ -7,7 +7,7 @@ import { GearUsed, Seal } from '@/components/medals';
 import { PlusCard, useLocked } from '@/components/plus-bits';
 import { Close, DateTile } from '@/components/race-bits';
 import { useSafety } from '@/components/safety';
-import { Avatar, Button, Chips, Icon, Row, s, Screen, T, tap, useColors } from '@/components/ui';
+import { Avatar, Button, Chips, FIXED, Icon, Row, s, Screen, T, tap, useColors } from '@/components/ui';
 import { getAthlete } from '@/lib/athletes';
 import { explain, LIVE } from '@/lib/backend';
 import { byWeek, inWords, lines, mark, myPieces, sharedTypes, standsOut, theirPieces, timeGap, WEEKS, type Piece } from '@/lib/compare';
@@ -55,15 +55,23 @@ export default function Compare() {
   const a = myPieces(state), b = theirPieces(state, who), rows = lines(a, b, state.units), main = mainRace(state, me(state)), next = findRace(state, who.main ?? '');
   const out = standsOut(rows, name, state.units);
   return (
-    <Screen sheet onRefresh={load}>
-      <View style={s.between}>
-        <Avatar person={who} size={56} />
-        <View style={s.flex}>
-          <T kind="heading">You and {name}</T>
-          <T kind="small">{[who.friend && 'Friend', who.home].filter(Boolean).join(' · ')}</T>
-        </View>
-        <Close />
-      </View>
+    <Screen
+      sheet onRefresh={load}
+      header={
+        <>
+          <View style={s.between}>
+            <T kind="bold" color={FIXED.white}>{[who.friend ? 'Friend' : '', who.home].filter(Boolean).join(' · ')}</T>
+            <Close />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <View style={{ flexDirection: 'row' }}>
+              <Avatar person={me(state)} size={72} />
+              <View style={{ marginLeft: -18 }}><Avatar person={who} size={72} /></View>
+            </View>
+            <T kind="hero" color={FIXED.white} numberOfLines={2} style={[s.flex, { fontSize: 40, lineHeight: 40 }]}>You and {name}</T>
+          </View>
+        </>
+      }>
 
       <View style={{ gap: 12 }}>
         <T kind="heading">Race times</T>

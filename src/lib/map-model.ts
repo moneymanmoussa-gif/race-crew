@@ -15,6 +15,8 @@ export type Pin = {
   title: string;
   /** Read aloud in place of the title */
   label?: string;
+  /** Pictures of the people it names, if they have one */
+  faces?: string[];
   type?: RaceType;
   /** Where a tap goes */
   target: string;
@@ -33,8 +35,8 @@ export const USA: Region = { latitude: 38.5, longitude: -96.5, latitudeDelta: 34
 const at = (lat: number, lon: number): LatLon => ({ latitude: lat, longitude: lon });
 export const homeOf = (p: Person) => at(...(CITIES[p.home] ?? CITIES.Denver));
 
-/** Every race bib and name tag for the map, most important first. */
-export function pinsFor(s: State, filter: Filter, focus: Focus): Pin[] {
+/** Every race bib and name tag for the map, most important first. `faces` has the pictures of people who have one. */
+export function pinsFor(s: State, filter: Filter, focus: Focus, faces: Record<string, string> = {}): Pin[] {
   const people = mapPeople(s);
   const person = people.find((p) => p.id === focus.person);
   const focused = !!focus.race || !!person;
@@ -53,14 +55,16 @@ export function pinsFor(s: State, filter: Filter, focus: Focus): Pin[] {
     const chars = Math.max(r.label.length * 8.6, TYPES[r.type].short.length * 7 + 14);
     pins.push({
       key: r.id, kind: 'race', at: at(r.lat, r.lon), title: r.label, type: r.type, target: r.id, count, mine,
-      faded: !on, priority: (focused && on ? 1000 : 0) + (mine ? 500 : 0) + count * 10 - (on ? 0 : 900),
+      faded: !on, priority: (focused && on ? 1000 : 0) + (mine ? 500 : 0) + Math.min(count, 20) * 10 - (on ? 0 : 900),
       width: Math.max(66, chars + 18), height: 50,
     });
   }
 
   const homes = new Map<string, Person[]>();
   for (const p of people) homes.set(p.home, [...(homes.get(p.home) ?? []), p]);
-  for (const [city, all] of homes) {
+  // My own races come first, then me and my friends, then the other races. Past eight cities, friends would leave no room for those.
+  const cities = [...homes].sort((a, b) => b[1].length - a[1].length);
+  for (const [n, [city, all]] of cities.entries()) {
     const who = focus.race
       ? all.filter((p) => p.races.some((x) => x.race === focus.race))
       : person
@@ -69,12 +73,12 @@ export function pinsFor(s: State, filter: Filter, focus: Focus): Pin[] {
     if (!who.length && !focused) continue;
     const list = who.length ? who : all;
     const title = list.slice(0, 2).map(firstName).join(', ') + (list.length > 2 ? ` +${list.length - 2}` : '');
-    const mine = list.some((p) => p.id === ME);
+    const mine = list.some((p) => p.id === ME), seen = list.slice(0, 2).flatMap((p) => faces[p.id] ?? []);
     pins.push({
-      key: city, kind: 'people', at: homeOf(list[0]), title, target: (list.find((p) => p.id !== ME) ?? list[0]).id,
+      faces: seen, key: city, kind: 'people', at: homeOf(list[0]), title, target: (list.find((p) => p.id !== ME) ?? list[0]).id,
       count: list.length, mine, faded: !who.length,
-      priority: (focused && who.length ? 900 : 0) + (mine ? 450 : 0) + 16 + list.length * 9 - (who.length ? 0 : 900),
-      width: title.length * 7.6 + 22, height: 24,
+      priority: (focused && who.length ? 900 : 0) + (mine ? 450 : n < 8 ? 300 : 16) + list.length * 9 - (who.length ? 0 : 900),
+      width: title.length * 7.6 + 22 + seen.length * 19, height: seen.length ? 30 : 24,
     });
   }
   if (filter === 'clubs' && !focused)
@@ -127,8 +131,9 @@ export function project(p: LatLon, region: Region, w: number) {
 }
 
 export type Shape = 'full' | 'dot' | 'hidden';
-/** `dy` moves a name tag up or down, in points, to find it a clear spot beside its city. */
-export type Placement = { shape: Shape; dy: number };
+/** `dy` moves a name tag up or down, in points, to find it a clear spot beside its city. A face alone can move sideways too, by `dx`. */
+export type Placement = { shape: Shape; dy: number; dx?: number };
+const BESIDE = [[0, 0], [0, -16], [0, 16], [-22, 0], [22, 0], [-22, -16], [22, -16], [-22, 16], [22, 16], [0, -32], [0, 32], [-34, 0], [34, 0], [-34, -18], [34, -18], [-34, 18], [34, 18]] as const;
 /** Decide which pins get a full label at this zoom so that labels never overlap. */
 export function declutter(pins: Pin[], region: Region, w: number): Record<string, Placement> {
   const placed: [number, number, number, number][] = [];
@@ -139,18 +144,21 @@ export function declutter(pins: Pin[], region: Region, w: number): Record<string
     const { x, y } = project(pin.at, region, w);
     const box = (dy: number): [number, number, number, number] =>
       pin.kind === 'race' ? [x - pin.width / 2, y - pin.height, pin.width, pin.height] : [x - pin.width / 2, y + dy - pin.height / 2, pin.width, pin.height];
-    const dy = pin.faded ? undefined : (pin.kind === 'race' ? [0] : [0, -14, 14, -28, 28]).find((d) => !clash(box(d), 1));
+    const dy = pin.faded ? undefined : (pin.kind === 'race' ? [0] : [0, -1, 1, -2, 2].map((n) => Math.round(n * pin.height * 0.585))).find((d) => !clash(box(d), 1));
     if (dy !== undefined) {
       placed.push(box(dy));
       out[pin.key] = { shape: 'full', dy };
       continue;
     }
-    const s = pin.kind === 'race' ? 22 : 12;
-    const dot: [number, number, number, number] = [x - s / 2, y - s / 2, s, s];
-    if (clash(dot, 0) && !pin.mine && !(pin.priority > 800)) out[pin.key] = { shape: 'hidden', dy: 0 };
+    // A friend with a picture keeps it when there is no room for the name, a little to the side if need be.
+    const face = pin.kind === 'people' && !!pin.faces?.length && !pin.faded, s = pin.kind === 'race' ? 22 : face ? 28 : 12;
+    const dot = ([right, down]: readonly [number, number]): [number, number, number, number] => [x + right - s / 2, y + down - s / 2, s, s];
+    const spot = (face ? BESIDE : BESIDE.slice(0, 1)).find((d) => !clash(dot(d), 0));
+    if (!spot && !pin.mine && !(pin.priority > 800)) out[pin.key] = { shape: 'hidden', dy: 0 };
     else {
-      placed.push(dot);
-      out[pin.key] = { shape: 'dot', dy: 0 };
+      const [dx, down] = spot ?? BESIDE[0];
+      placed.push(dot([dx, down]));
+      out[pin.key] = { shape: 'dot', dy: down, dx };
     }
   }
   return out;

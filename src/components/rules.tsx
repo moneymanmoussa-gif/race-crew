@@ -22,14 +22,14 @@ const RULES = [
   ['Look after each other.', 'Do not push anyone to train through an injury.'],
 ];
 const SEEN = [
-  ['Your friends', 'People you said yes to see you on their map: first name, home city and all your races. They also see your workouts from the last eight weeks, in and outside your plan, with the distance, time, feeling and note if you add them, your week goal, weeks you take off, challenges you’ve won, the gear you say you use, and the medals and finish times you choose to show. A good luck message only goes to the friend you send it to. A comment is seen by the person you write to and friends you both have.'],
+  ['Your friends', 'People you said yes to see you on their map: first name, home city and all your races. Only they see your picture, if you add one. They also see your workouts from the last eight weeks, in and outside your plan, with the distance, time, feeling and note if you add them, your week goal, weeks you take off, challenges you’ve won, the gear you say you use, and the medals and finish times you choose to show. A good luck message only goes to the friend you send it to. A comment is seen by the person you write to and friends you both have.'],
   ['A meetup', 'Only the friends you ask see the time, place and note. Everyone going sees each other’s first names.'],
   ['Your crew', 'People on the same race see your first name, home city, how committed you are, which sessions you did this week but not how they went, your week goal, the gear you use for that kind of race, and the medals and finish times you choose to show.'],
   ['A challenge', 'Everyone in a challenge with you sees your first name and your total, even if you’re not friends. They don’t see the workouts behind it.'],
   ['Everyone else', 'You are just a number in the race’s total. They can’t see you on the map or look you up.'],
   ['If you let others compare', 'This is off until you turn it on, and it’s for people 18 and over. Anyone in the app can then see your first name, home city, shown medals and times, whether you compare with men’s or women’s times, your gear, the race you’re training for, and the sessions, distances and times from your last eight full weeks. They never see this week, your notes, how it felt or private races.'],
   ['Result checks', 'For a gold or elite medal, the people who run Race Crew see the result link, full name, bib number and age on race day you send. Your full name and birth date are erased once it’s decided. Everyone else only sees a verified tick.'],
-  ['Only you', 'Your packing list, bib numbers (unless you send one for a result check), medals you keep to yourself, and whose times you compare with, unless you let others compare with you.'],
+  ['Only you', 'Your packing list, bib numbers (unless you send one for a result check), medals you keep to yourself, photos of your medals, which stay on your phone, and whose times you compare with, unless you let others compare with you.'],
   ['Your location', 'We never read it. You pick a city yourself.'],
 ];
 

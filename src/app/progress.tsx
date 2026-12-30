@@ -3,15 +3,15 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { WeekChart } from '@/components/chart';
-import { Medal } from '@/components/medals';
 import { openPlus, useLocked } from '@/components/plus-bits';
 import { Close } from '@/components/race-bits';
+import { RaceMedal } from '@/components/race-medal';
 import { openExtra, openWorkouts } from '@/components/training';
 import { Button, Chips, Row, s, Screen, Switch, T } from '@/components/ui';
 import { format, monday, parse } from '@/lib/dates';
 import { clock, typeRank } from '@/lib/medals';
 import { bests, looks, say, sum, trend, weeksBack, type Look } from '@/lib/progress';
-import { ME } from '@/lib/select';
+import { findRace, ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { TYPES } from '@/lib/types';
 import { totalsLine } from '@/lib/workout';
@@ -66,7 +66,7 @@ export default function Progress() {
           <T kind="heading">Best times</T>
           {top.map(({ type, medal, line: gained }, i) => (
             <Row
-              key={type} first={!i} title={TYPES[type].name} left={<Medal type={type} rank={typeRank(type, state.medals)} size={40} />}
+              key={type} first={!i} title={TYPES[type].name} left={<RaceMedal {...medal} city={findRace(state, medal.race ?? '')?.city} rank={typeRank(type, state.medals)} size={54} strap={0.14} label="" />}
               sub={[`${medal.name}, ${format(parse(medal.date), { month: 'short', year: 'numeric' })}`, gained].filter(Boolean).join('\n')} right={<T kind="sub">{clock(medal.secs)}</T>}
               onPress={() => router.push({ pathname: '/log', params: { person: ME } })}
             />

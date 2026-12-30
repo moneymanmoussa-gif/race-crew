@@ -1,16 +1,19 @@
 import * as Crypto from 'expo-crypto';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { DateField } from '@/components/date-field';
-import { checkLine, Medal } from '@/components/medals';
+import { checkLine } from '@/components/medals';
 import { Close } from '@/components/race-bits';
+import { RaceMedal } from '@/components/race-medal';
 import { openShare } from '@/components/training';
 import { Button, Check, Chips, Field, Row, s, Screen, success, T } from '@/components/ui';
-import { ask } from '@/lib/ask';
+import { ask, tell } from '@/lib/ask';
 import { dateRange, iso, midnight, parse } from '@/lib/dates';
+import { usePhotos, useSetPhoto } from '@/lib/medal-photos';
 import { canCheck, clock, RANKS, rankFor, STANDARDS, tooFast, toSecs } from '@/lib/medals';
+import { getPhoto } from '@/lib/photo';
 import { findRace } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { TYPES, type Division, type RaceType } from '@/lib/types';
@@ -33,6 +36,10 @@ export default function MedalForm() {
     old ? ([state.division, 'm', 'w', ''] as const).find((d) => rankFor(old.type, d, old.secs) === old.goal) ?? '' : state.division);
   const [shown, setShown] = useState(old?.shown ?? !race?.private);
   const [busy, setBusy] = useState(false);
+  const photos = usePhotos(), setPhoto = useSetPhoto();
+  /** A photo for a medal that is not saved yet, as base64 */
+  const [fresh, setFresh] = useState('');
+  const photo = old ? photos[old.id] : fresh && `data:image/jpeg;base64,${fresh}`;
 
   const secs = toSecs(time);
   const bad = secs !== null && (Number.isNaN(secs) ? 'Minutes and seconds go up to 59.' : tooFast(type, secs) ? 'That looks too fast for this race. Check the numbers.' : '');
@@ -53,13 +60,29 @@ export default function MedalForm() {
     const sent = await saveMedal({ id, type, name: name.trim(), date, secs: good, goal, shown, race: race?.id ?? old?.race ?? null });
     setBusy(false);
     if (!sent) return;
+    if (fresh) await setPhoto(id, fresh);
     success();
     if (needsCheck && !same) router.replace({ pathname: '/check', params: { id } });
     // Just finished it: show the medal off right away.
     else if (raceId && !old && !race?.private) router.replace({ pathname: '/share', params: { medal: id, done: '1' } });
     else router.back();
   };
-  const remove = () => ask('Remove this medal?', 'It leaves your race log and your profile.', [{ text: 'Remove', danger: true, onPress: () => { deleteMedal(old!); router.back(); } }]);
+  const remove = () => ask('Remove this medal?', 'It leaves your race log and your profile.', [{ text: 'Remove', danger: true, onPress: () => { deleteMedal(old!); setPhoto(old!.id, ''); router.back(); } }]);
+  const use = (jpeg: string) => { if (old) setPhoto(old.id, jpeg); else setFresh(jpeg); };
+  const take = async (from: 'library' | 'camera') => {
+    try {
+      const jpeg = await getPhoto(from, 'medal');
+      if (jpeg) { use(jpeg); success(); }
+    } catch (e) {
+      console.warn('Could not use that photo', e);
+      tell('That photo didn’t work', 'Please try another one.');
+    }
+  };
+  const pickPhoto = () => {
+    // A browser offers the camera by itself.
+    if (Platform.OS === 'web') { take('library'); return; }
+    ask('A photo of the real medal', 'Lay it flat in good light, and fill the square with it.', [{ text: 'Take a photo', onPress: () => { take('camera'); } }, { text: 'Choose a photo', onPress: () => { take('library'); } }]);
+  };
 
   return (
     <Screen sheet>
@@ -68,12 +91,17 @@ export default function MedalForm() {
         <Close />
       </View>
       <View style={{ alignItems: 'center', gap: 8 }}>
-        <Medal type={type} rank={rank} size={120} />
+        <RaceMedal photo={photo || undefined} type={type} name={name} date={date} city={race?.city} rank={rank} size={168} strap={0.36} style={{ marginTop: -8 }} />
         <T kind="heading">{RANKS[rank]}{needsCheck ? ', once it’s checked' : ''}</T>
         {same && !!checkLine(old) && !needsCheck && <T kind="small">{checkLine(old)}</T>}
         {needsCheck && <T style={{ textAlign: 'center' }}>{same && old.note ? `${checkLine(old)}. ` : ''}We match gold and elite times to the official result. Until then it hangs as silver.</T>}
         {same && old.verified && <T kind="small" style={{ textAlign: 'center' }}>If you change the race or the time, it needs a new check.</T>}
       </View>
+      <View style={s.pair}>
+        <Button quiet style={s.flex} title={photo ? 'Change the photo' : 'Use a photo of the real medal'} onPress={pickPhoto} />
+        {!!photo && <Button quiet style={s.flex} title="Use the drawing" onPress={() => use('')} />}
+      </View>
+      {!!photo && <T kind="small">The photo stays on your phone. Your friends see the drawing, unless you send them a picture with it on.</T>}
       {race || old?.race ? <T style={{ textAlign: 'center' }}>{name}{race ? `, ${dateRange(race)}` : ''}</T> : (
         <>
           <Field label="Race name" value={name} onChangeText={setName} maxLength={50} returnKeyType="done" placeholder="Chicago Marathon" />

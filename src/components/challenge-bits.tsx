@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { endOf, invites, isOver, MEASURES, myChallenges, scoreText, standings, status, winsLine } from '@/lib/challenge';
+import { endOf, isOver, MEASURES, myChallenges, scoreText, standings, status, winsLine } from '@/lib/challenge';
 import { format, iso, parse } from '@/lib/dates';
 import { findPerson, firstName, listNames, ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
@@ -97,11 +97,6 @@ export function InviteCard({ challenge: c }: { challenge: Challenge }) {
     </View>
   );
 }
-
-export const Invites = () => {
-  const { state } = useStore();
-  return <>{invites(state).map((c) => <InviteCard key={c.id} challenge={c} />)}</>;
-};
 
 export function Challenges() {
   const { state } = useStore();

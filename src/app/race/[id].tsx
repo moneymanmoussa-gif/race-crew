@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { addMedal, MedalRow } from '@/components/medals';
 import { MoveList } from '@/components/moves';
 import { GoalTimeRow } from '@/components/goal-bits';
 import { openPlans } from '@/components/plan-bits';
 import { Close, GearSummary, RaceFacts } from '@/components/race-bits';
+import { RaceMedal, Swing, wonAt } from '@/components/race-medal';
 import { openRaceWeek } from '@/components/race-week';
 import { openShare } from '@/components/training';
 import { useSafety } from '@/components/safety';
@@ -26,14 +27,14 @@ export default function RaceSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, setFocus, setStage, setEntry, leave, declineRace, refresh } = useStore();
   const { reportIt } = useSafety();
-  const c = useColors();
+  const c = useColors(), { width, fontScale } = useWindowDimensions();
   const race = findRace(state, id);
   useEffect(() => {
     setFocus({ race: id });
     refresh();
     return () => setFocus({});
   }, [id, setFocus, refresh]);
-  if (!race) return <Screen sheet><T>This race is no longer on the map.</T></Screen>;
+  if (!race) return <Screen sheet><View style={s.between}><T kind="title">Race</T><Close /></View><T>This race is no longer on the map.</T></Screen>;
 
   const mine = state.mine[race.id];
   const crew = crewOf(state, race.id);
@@ -43,6 +44,9 @@ export default function RaceSheet() {
   const shown = crew.slice(0, 30), more = total - shown.length;
   const n = daysTo(race);
   const past = isPast(race);
+  // The name stands next to the medal, so its longest word decides how big it can be. A letter is a little over 0.4 wide.
+  const wide = width >= 360, room = Math.min(width, 640) - (wide ? 182 : 146), word = Math.max(...race.name.split(/[ -]/).map((x) => x.length));
+  const size = Math.floor(Math.min(race.name.length > 22 || !wide ? 38 : 52, room / (word * 0.43 * Math.min(1.2, fontScale))));
   // Only whoever added a private race can bring in more people.
   const canInvite = !race.private || race.mine, asked = !mine && race.private && state.raceAsks.some((x) => x.race === race.id);
   const medal = state.medals.find((m) => m.race === race.id);
@@ -83,23 +87,29 @@ export default function RaceSheet() {
       sheet tone={mine?.stage ? FIXED.red : FIXED.blue}
       header={
         <>
-          <View style={s.between}>
+          <View style={[s.between, { zIndex: 1 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Icon ios={kind.ios} web={kind.web} color={FIXED.white} />
               <T kind="bold" color={FIXED.white}>{race.private ? `Private · ${kind.name}` : kind.name}</T>
             </View>
             <Close />
           </View>
-          <View style={{ gap: 8 }}>
-            <T kind="hero" color={FIXED.white} numberOfLines={3} style={race.name.length > 22 ? { fontSize: 40, lineHeight: 40 } : undefined}>{race.name}</T>
-            <T color={FIXED.white}>{dateRange(race)} · {race.city}{home ? `\n${home}` : ''}</T>
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={[s.flex, { gap: 10 }]}>
+              <T kind="hero" color={FIXED.white} numberOfLines={4} style={{ fontSize: size, lineHeight: size }}>{race.name}</T>
+              <T color={FIXED.white}>{[dateRange(race), race.city, race.dist].filter(Boolean).join('\n')}</T>
+            </View>
+            {/* It hangs from the top of the page, past the button that closes it. */}
+            <Swing style={{ marginTop: -82, marginRight: -8, pointerEvents: 'none' }}>
+              <RaceMedal {...wonAt(race)} id={medal?.id} rank={medal?.rank ?? 1} size={wide ? 148 : 112} strap={wide ? 0.52 : 0.68} label={medal ? undefined : 'The medal we drew for this race'} />
+            </Swing>
           </View>
-          <View style={[s.between, { alignItems: 'flex-end' }]}>
+          <View style={[s.between, { alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
               <T kind="hero" color={FIXED.white}>{n > 1 ? n : toGo(race)}</T>
               {n > 1 && <T kind="bold" color={FIXED.white}>days to go</T>}
             </View>
-            {!!race.dist && <T color={FIXED.white} style={[s.flex, { textAlign: 'right' }]}>{race.dist}</T>}
+            {!!home && <T color={FIXED.white}>{home}</T>}
           </View>
           {!!names && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -128,7 +138,7 @@ export default function RaceSheet() {
                   accessibilityHint={locked ? 'Opens after race day' : undefined} onPress={() => { tap(); join(i as Stage); }}
                   style={{ flex: 1, minHeight: 46, gap: 8 }}>
                   <View style={{ height: 6, borderRadius: 3, backgroundColor: on ? FIXED.red : c.rule }} />
-                  <T kind="small" color={on ? c.ink : c.dim} style={{ fontSize: 13, fontWeight: '600' }}>{label}</T>
+                  <T kind="small" maxFontSizeMultiplier={1.3} numberOfLines={1} adjustsFontSizeToFit color={on ? c.ink : c.dim} style={{ fontSize: 13, fontWeight: '600' }}>{label}</T>
                 </Pressable>
               );
             })}
@@ -169,7 +179,7 @@ export default function RaceSheet() {
       {race.type === 'hyrox' && <MoveList title="The 8 stations" note="You run 1 km before each one. Weights are for women, then men, in the Open division. Check the rulebook for your race." moves={STATIONS.map(([amount, name, weight]) => ({ name, amount: weight ? `${amount} · ${weight}` : amount }))} />}
       <GearSummary race={race} />
       <T kind="small">{whoSees(state, race)}</T>
-      {!race.id.startsWith('added-') && <T kind="small">Race names belong to their organizers. Race Crew isn’t connected to them or endorsed by them, and joining here doesn’t enter you in the race.</T>}
+      {!race.id.startsWith('added-') && <T kind="small">Race names belong to their organizers. Race Crew isn’t connected to them or endorsed by them, and joining here doesn’t enter you in the race. The medal is our own drawing, not the one you get at the finish.</T>}
       {!!race.site && <Button quiet title={`Open ${race.site}`} onPress={() => { Linking.openURL(`https://${race.site}`).catch(() => {}); }} />}
       {mine && <Button quiet title="Leave this race" onPress={() => { if (race.id.startsWith('added-')) router.back(); leave(race.id); }} />}
       {LIVE && race.id.startsWith('added-') && !race.mine && <Button quiet title="Report this race" onPress={() => reportIt('race', race.id)} />}

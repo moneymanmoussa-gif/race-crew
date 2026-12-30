@@ -38,7 +38,7 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "expo-router",
+      ["expo-router", { "sitemap": false }],
       "expo-font",
       [
         "expo-notifications",
@@ -55,7 +55,15 @@
         }
       ],
       "@react-native-community/datetimepicker",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Race Crew uses the photos you pick for your profile picture and your medals. It can’t see your other photos.",
+          "cameraPermission": "Race Crew uses the camera when you take a profile picture or a photo of a medal.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

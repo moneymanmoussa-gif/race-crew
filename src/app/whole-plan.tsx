@@ -4,9 +4,10 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { openPlans, ReadyCard, Sources } from '@/components/plan-bits';
 import { Close } from '@/components/race-bits';
+import { MedalCard } from '@/components/race-medal';
 import { openSession } from '@/components/training';
 import { Button, Check, FIXED, Icon, Row, s, Screen, T, tap, useColors } from '@/components/ui';
-import { dateRange, format, monday, parse } from '@/lib/dates';
+import { dateRange, format, isPast, monday, parse } from '@/lib/dates';
 import { BUILT_ON } from '@/lib/library';
 import { weekTotal, wholePlan } from '@/lib/plan';
 import { findRace, goalOn, me } from '@/lib/select';
@@ -81,6 +82,7 @@ export default function WholePlan() {
           );
         })}
       </View>
+      {!isPast(race) && <MedalCard race={race} title={`Race day, ${format(parse(race.start), { month: 'long', day: 'numeric' })}`} text="This is what all those weeks are for." />}
       <View style={{ gap: 10 }}>
         <Sources title="What this plan is built on" note="We wrote the plan. These are where its numbers and ideas come from." keys={BUILT_ON[race.type]} />
         <Button quiet title="Plans from other coaches" onPress={() => openPlans(race.type)} />

@@ -7,6 +7,7 @@ import { useStore } from '@/lib/store';
 import type { Race } from '@/lib/types';
 import { openPerson } from './friend-bits';
 import { addMedal } from './medals';
+import { RaceMedal, wonAt } from './race-medal';
 import { Avatar, Button, Row, s, T, useColors } from './ui';
 
 export const openRaceWeek = (race: string) => router.push({ pathname: '/race-week', params: { race } });
@@ -39,9 +40,13 @@ function HowDidItGo({ race }: { race: Race }) {
   const missed = () => ask('You didn’t race?', `${race.name} goes back to Interested. Your training stays.`, [{ text: 'I didn’t race', onPress: () => { setStage(race.id, 0); } }]);
   return (
     <View style={[s.card, { backgroundColor: c.soft, gap: 12 }]}>
-      <View>
-        <T kind="heading">How did {race.name} go?</T>
-        <T>Add your time and hang the medal on your profile.</T>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <View style={s.flex}>
+          <T kind="heading">How did {race.name} go?</T>
+          <T>Add your time and hang this on your profile.</T>
+        </View>
+        {/* It hangs from the edge of the card. */}
+        <RaceMedal {...wonAt(race)} rank={1} size={84} strap={0.24} label="" style={{ marginTop: -14 }} />
       </View>
       <View style={s.pair}>
         <Button style={s.flex} title="I finished" onPress={() => { setStage(race.id, 3); addMedal(race.id); }} />

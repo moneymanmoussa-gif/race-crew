@@ -1,13 +1,14 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
-  Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
+  Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
   type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BARE } from '@/lib/cities';
+import { useFace } from '@/lib/faces';
 import { profileRank, RANKS } from '@/lib/medals';
 import { findCities, ME } from '@/lib/select';
 import type { Medal, Person, Rank } from '@/lib/types';
@@ -99,9 +100,17 @@ export function Chip({ label, on, raised, onPress }: { label: string; on: boolea
 export function Chips<K extends string>({ items, value, onChange, raised }: {
   items: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; raised?: boolean;
 }) {
+  const bar = useRef<ComponentRef<typeof ScrollView>>(null), at = useRef<Record<string, number>>({});
+  // The picked one stays in view, with the one before it still showing. It may have been picked on another screen.
+  const show = useCallback((animated: boolean) => bar.current?.scrollTo({ x: Math.max(0, (at.current[value] ?? 0) - 72), animated }), [value]);
+  useEffect(() => { show(true); }, [show]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipBar} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
-      {items.map(([k, label]) => <Chip key={k} label={label} on={k === value} raised={raised} onPress={() => onChange(k)} />)}
+    <ScrollView ref={bar} onLayout={() => show(false)} horizontal showsHorizontalScrollIndicator={false} style={s.chipBar} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
+      {items.map(([k, label]) => (
+        <View key={k} onLayout={(e) => { at.current[k] = e.nativeEvent.layout.x; if (k === value) show(false); }}>
+          <Chip label={label} on={k === value} raised={raised} onPress={() => onChange(k)} />
+        </View>
+      ))}
     </ScrollView>
   );
 }
@@ -152,16 +161,42 @@ export function Faces({ people, on, size = 30, most = 4 }: { people: (Pick<Perso
   );
 }
 
-/** Silver, gold and elite athletes get a ring in that metal, wherever they appear. */
+/** The search field, the same everywhere: round, with a magnifying glass. */
+export function Search({ value, onChange, placeholder }: { value: string; onChange: (text: string) => void; placeholder: string }) {
+  const c = useColors();
+  return (
+    <View style={[s.search, { backgroundColor: c.bg }]}>
+      <Icon ios="magnifyingglass" web="search" color={c.dim} />
+      <TextInput
+        maxFontSizeMultiplier={1.5} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.dim} accessibilityLabel={placeholder}
+        autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" style={[s.searchText, { color: c.ink }]}
+      />
+    </View>
+  );
+}
+
+/** A small picture in front of a row, so a list of places to go is quicker to scan. */
+export function Mark({ ios, web }: { ios: string; web: string }) {
+  const c = useColors();
+  return <View style={[s.mark, { backgroundColor: c.soft }]}><Icon ios={ios} web={web} size={21} color={c.blue} /></View>;
+}
+
+/** Each person keeps their own color behind the initials. White is easy to read on all of them. Red is always me, and blue is the top of a page. */
+const TINTS = ['#0b6b78', '#5b3fd6', '#8a2672', '#1d6b45', '#a3440b', '#7a5a00', '#0b1333'];
+const tint = (id: string) => TINTS[[...id].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 9973, 7) % TINTS.length];
+
+/** Someone's picture, or their initials. Silver, gold and elite athletes get a ring in that metal, wherever they appear. */
 export function Avatar({ person, size = 38 }: { person: Pick<Person, 'id' | 'name'> & { medals?: Medal[] }; size?: number }) {
-  const rank = profileRank(person.medals ?? []);
+  const rank = profileRank(person.medals ?? []), face = useFace(person.id);
   const initials = person.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   const metal = METALS[rank];
   return (
     <View
       accessible accessibilityLabel={rank > 1 ? `${RANKS[rank]} athlete` : undefined}
-      style={[s.avatar, { width: size, height: size, backgroundColor: person.id === ME ? FIXED.red : FIXED.ink }, rank > 1 && { borderWidth: size * 0.08, borderColor: rank === 4 ? metal.edge : metal.fill }]}>
-      <Text allowFontScaling={false} style={{ fontFamily: CONDENSED, fontSize: size * (rank > 1 ? 0.4 : 0.44), color: FIXED.white }}>{initials}</Text>
+      style={[s.avatar, { width: size, height: size, backgroundColor: person.id === ME ? FIXED.red : tint(person.id) }, rank > 1 && { borderWidth: size * 0.08, borderColor: rank === 4 ? metal.edge : metal.fill }]}>
+      {face
+        ? <Image source={{ uri: face }} style={[StyleSheet.absoluteFill, { borderRadius: size }]} />
+        : <Text allowFontScaling={false} style={{ fontFamily: CONDENSED, fontSize: size * (rank > 1 ? 0.4 : 0.44), color: FIXED.white }}>{initials}</Text>}
       {rank > 2 && size >= 34 && (
         <View style={{ position: 'absolute', right: -size * 0.16, bottom: -size * 0.12, width: size * 0.42, height: size * 0.42, borderRadius: size, backgroundColor: metal.fill, borderWidth: 1, borderColor: metal.edge, alignItems: 'center', justifyContent: 'center' }}>
           <Icon ios={rank === 4 ? 'crown.fill' : 'star.fill'} web={rank === 4 ? 'crown' : 'star'} size={size * 0.25} color={metal.on} />
@@ -171,8 +206,8 @@ export function Avatar({ person, size = 38 }: { person: Pick<Person, 'id' | 'nam
   );
 }
 
-export function Row({ title, sub, left, right, onPress, first, checked }: {
-  title: string; sub?: string; left?: ReactNode; right?: ReactNode; onPress?: () => void; first?: boolean; checked?: boolean;
+export function Row({ title, sub, below, left, right, onPress, first, checked }: {
+  title: string; sub?: string; /** Under the text */ below?: ReactNode; left?: ReactNode; right?: ReactNode; onPress?: () => void; first?: boolean; checked?: boolean;
 }) {
   const c = useColors();
   const inner = (
@@ -181,6 +216,7 @@ export function Row({ title, sub, left, right, onPress, first, checked }: {
       <View style={s.flex}>
         <T kind="bold">{title}</T>
         {!!sub && <T kind="small">{sub}</T>}
+        {below}
       </View>
       {right === undefined && onPress && checked === undefined ? <Icon ios="chevron.right" web="chevron_right" size={16} color={c.dim} /> : right}
     </>
@@ -252,9 +288,15 @@ export function IconButton({ ios, web, label, on, onPress }: { ios: string; web:
   );
 }
 
-/** `rank` turns the top strip into the metal you earned. `tone` is for a strip that has to stand out from red. */
-export function Bib({ race, name, foot, size = 76, rank = 0, tone }: { race: string; name: string; foot: string; size?: number; rank?: Rank; tone?: string }) {
-  const metal = METALS[rank > 1 ? rank : 0];
+/** `rank` turns the top strip into the metal you earned. `tone` is for a strip that has to stand out from red. `left` sits beside the name, like a picture. */
+export function Bib({ race, name, foot, size = 76, rank = 0, tone, left }: { race: string; name: string; foot: string; size?: number; rank?: Rank; tone?: string; left?: ReactNode }) {
+  const metal = METALS[rank > 1 ? rank : 0], align = left ? 'left' as const : 'center' as const;
+  const words = (
+    <>
+      <Text allowFontScaling={false} style={[s.bibName, { fontSize: size, lineHeight: size * 1.1, marginTop: size < 76 && !left ? 8 : 0 }, !!left && { paddingHorizontal: 0 }]} numberOfLines={1} adjustsFontSizeToFit>{name}</Text>
+      <Text maxFontSizeMultiplier={1.6} style={[type.bold, { color: FIXED.ink, textAlign: align }, !left && { paddingBottom: 12, paddingHorizontal: 12 }]}>{foot}</Text>
+    </>
+  );
   return (
     <View style={s.bib}>
       <View style={[s.bibTop, { backgroundColor: tone ?? metal.fill }]}>
@@ -262,8 +304,7 @@ export function Bib({ race, name, foot, size = 76, rank = 0, tone }: { race: str
         <Text maxFontSizeMultiplier={1.4} style={[type.bold, { color: metal.on, fontWeight: '700', flexShrink: 1, textAlign: 'center' }]} numberOfLines={2}>{race}</Text>
         <View style={[s.hole, !!tone && { backgroundColor: FIXED.white }]} />
       </View>
-      <Text allowFontScaling={false} style={[s.bibName, { fontSize: size, lineHeight: size * 1.1, marginTop: size < 76 ? 8 : 0 }]} numberOfLines={1} adjustsFontSizeToFit>{name}</Text>
-      <Text maxFontSizeMultiplier={1.6} style={[type.bold, { color: FIXED.ink, paddingBottom: 12, paddingHorizontal: 12, textAlign: 'center' }]}>{foot}</Text>
+      {left ? <View style={{ alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 16, padding: 16 }}>{left}<View style={s.flex}>{words}</View></View> : words}
     </View>
   );
 }
@@ -313,6 +354,10 @@ export const s = StyleSheet.create({
   field: { gap: 6, flex: 1 },
   input: { minHeight: 48, borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 13, fontSize: 16 },
   card: { borderRadius: 16, padding: 14 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 24, paddingHorizontal: 15 },
+  // The browser preview draws its own box around a field. The round one is enough.
+  searchText: { flex: 1, minHeight: 48, fontSize: 16, outlineStyle: 'solid', outlineWidth: 0 },
+  mark: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   bib: { backgroundColor: FIXED.white, borderRadius: 10, overflow: 'hidden', alignItems: 'center', boxShadow: '0 5px 0 rgba(11,19,51,0.35)' },
   bibTop: { backgroundColor: FIXED.red, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 11, minHeight: 38, gap: 8 },
   hole: { width: 10, height: 10, borderRadius: 5, backgroundColor: FIXED.ink },

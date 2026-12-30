@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Modal, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppleButton } from '@/components/apple-button';
 import { Pitch } from '@/components/pitch';
@@ -11,6 +12,7 @@ import { tell } from '@/lib/ask';
 import { setFirstName } from '@/lib/first-name';
 
 export default function SignIn() {
+  const inset = useSafeAreaInsets();
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [rules, setRules] = useState(false);
@@ -34,7 +36,8 @@ export default function SignIn() {
   return (
     <Screen
       header={
-        <View style={{ paddingTop: 12, paddingBottom: 8 }}><Pitch /></View>
+        // The ribbons hang from the very top, behind the clock.
+        <View style={{ marginTop: -(inset.top + 16), paddingBottom: 8 }}><Pitch above={inset.top} /></View>
       }>
       <Row first title="I’m 18 or older, and I agree to the terms of use and community rules" left={<Check on={agreed} />} checked={agreed} onPress={() => setAgreed(!agreed)} />
       <AppleButton onPress={start} />

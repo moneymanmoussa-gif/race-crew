@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { ClubsView } from '@/components/club-bits';
 import { RaceRow } from '@/components/race-bits';
-import { Button, Chip, Chips, Field, IconButton, s, Screen, Switch, T } from '@/components/ui';
+import { Button, Chip, Chips, FIXED, IconButton, s, Screen, Search, Switch, T } from '@/components/ui';
 import { format, parse } from '@/lib/dates';
 import { byDistance, farAway } from '@/lib/near';
 import { searchRaces } from '@/lib/select';
@@ -12,7 +12,7 @@ import { useStore } from '@/lib/store';
 import { FILTERS, type Race } from '@/lib/types';
 
 /** Rows drawn before "Show more", so the list opens fast with a long calendar. */
-const PAGE = 40;
+const PAGE = 30;
 const VIEWS = [['races', 'Races'], ['clubs', 'Run clubs']] as const;
 
 export default function RacesScreen() {
@@ -39,16 +39,17 @@ export default function RacesScreen() {
   const groups = new Map<string, typeof rows>();
   for (const r of rows.slice(0, shown)) groups.set(r.group, [...(groups.get(r.group) ?? []), r]);
   return (
-    <Screen>
-      <View style={s.between}>
-        <T kind="title">Races</T>
-        <IconButton ios="plus" web="add" label="Add a race" onPress={() => router.push('/add-race')} />
-      </View>
+    <Screen
+      header={
+        <>
+          <View style={s.between}>
+            <T kind="title" color={FIXED.white}>Races</T>
+            <IconButton ios="plus" web="add" label="Add a race" onPress={() => router.push('/add-race')} />
+          </View>
+          <Search value={q} onChange={(t) => { setQ(t); setShown(PAGE); }} placeholder="Find a race, city, state or month" />
+        </>
+      }>
       {top}
-      <Field
-        value={q} onChangeText={(t) => { setQ(t); setShown(PAGE); }} placeholder="Find a race, city, state or month" autoCorrect={false}
-        clearButtonMode="while-editing" returnKeyType="search"
-      />
       <Chips items={FILTERS} value={filter} onChange={(k) => { setFilter(k); setShown(PAGE); }} />
       {[...groups].map(([title, list], n) => (
         <View key={title}>

@@ -2,7 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
-import { FiveButton, openPerson } from '@/components/friend-bits';
+import { ActMedal, FiveButton, openPerson } from '@/components/friend-bits';
 import { Close } from '@/components/race-bits';
 import { useSafety } from '@/components/safety';
 import { Avatar, Button, Field, IconButton, Row, s, Screen, T, useColors } from '@/components/ui';
@@ -10,7 +10,7 @@ import { ask } from '@/lib/ask';
 import { LIVE } from '@/lib/backend';
 import { timeAgo } from '@/lib/dates';
 import { findPerson, firstName, ME } from '@/lib/select';
-import { describe, fivesLine } from '@/lib/social';
+import { describe, fivesLine, medalOf } from '@/lib/social';
 import { useStore } from '@/lib/store';
 import { commentsOn } from '@/lib/together';
 
@@ -49,10 +49,11 @@ export default function Talk() {
         <View style={s.flex}>
           <T kind="heading">{words.title}</T>
           {!!words.note && <T>“{words.note}”</T>}
-          <T color={c.dim}>{words.sub}</T>
+          <T color={c.dim}>{medalOf(state, act) ? timeAgo(act.at) : words.sub}</T>
         </View>
         <Close />
       </View>
+      <ActMedal act={act} />
       {(!mine || !!fives) && (
         <View style={s.between}>
           <T kind="small" style={s.flex}>{fives || 'No high fives yet'}</T>

@@ -1,19 +1,21 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RaceMap } from '@/components/race-map';
-import { Button, Chips, Icon, Row, s, T, TAB_BAR, tap, useColors } from '@/components/ui';
+import { RaceMedal, wonAt } from '@/components/race-medal';
+import { Button, Chips, Icon, Row, s, Search, T, TAB_BAR, tap, useColors } from '@/components/ui';
 import { cityLabel, clubsByCity, searchClubs } from '@/lib/club';
 import { CLUBS } from '@/lib/clubs';
 import { daysTo, format, parse } from '@/lib/dates';
+import { useFace } from '@/lib/faces';
 import type { Pin } from '@/lib/map-model';
 import { farAway, kmFrom } from '@/lib/near';
-import { committed, friendsOf, headcount, mapPeople, nameList, nextRace, searchRaces, upcoming, wordMatch } from '@/lib/select';
+import { committed, friendsOf, headcount, mapPeople, ME, nameList, nextRace, searchRaces, upcoming, wordMatch } from '@/lib/select';
 import { startSteps } from '@/lib/start';
 import { useStore } from '@/lib/store';
-import { FILTERS, type Filter, type Person } from '@/lib/types';
+import { FILTERS, TYPES, type Filter, type Person } from '@/lib/types';
 
 const openRace = (id: string) => router.navigate({ pathname: '/race/[id]', params: { id } });
 const openClub = (id: string) => router.navigate({ pathname: '/club/[id]', params: { id } });
@@ -31,7 +33,7 @@ export default function MapScreen() {
   const inset = useSafeAreaInsets();
   const [q, setQ] = useState('');
   const next = nextRace(state);
-  const steps = startSteps(state);
+  const steps = startSteps(state, undefined, !!useFace(ME));
   const pill = [s.shadow, { backgroundColor: c.bg, alignSelf: 'center' as const }];
   // With run clubs on the map, the card at the bottom is about those.
   const near = filter === 'clubs' ? clubsByCity(CLUBS, state.home)[0] : undefined;
@@ -45,7 +47,7 @@ export default function MapScreen() {
   const hits = find
     ? [...[
         ...people.filter((p) => wordMatch(find, p.name)).map(person),
-        ...searchRaces(state, find).map((r) => ({ key: r.id, title: r.name, sub: `${format(parse(r.start))} · ${r.city}`, go: () => openRace(r.id) })),
+        ...searchRaces(state, find).map((r) => ({ key: r.id, title: r.name, sub: `${TYPES[r.type].name} · ${format(parse(r.start))} · ${r.city}`, go: () => openRace(r.id) })),
         ...people.filter((p) => !wordMatch(find, p.name) && wordMatch(find, p.home)).map(person),
       ].slice(0, 5 - Math.min(2, clubs.length)), ...clubs].slice(0, 5)
     : [];
@@ -61,13 +63,7 @@ export default function MapScreen() {
     <View style={s.flex}>
       <RaceMap onPin={onPin} />
       <View style={[m.top, { paddingTop: inset.top + 8 }]} pointerEvents="box-none">
-        <View style={[m.search, s.shadow, { backgroundColor: c.bg }]}>
-          <Icon ios="magnifyingglass" web="search" color={c.dim} />
-          <TextInput
-            maxFontSizeMultiplier={1.5} value={q} onChangeText={setQ} placeholder="Find a race, club, city or friend" placeholderTextColor={c.dim} accessibilityLabel="Find a race, club, city or friend"
-            autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" style={[m.input, { color: c.ink }]}
-          />
-        </View>
+        <View style={[s.shadow, { borderRadius: 24 }]}><Search value={q} onChange={setQ} placeholder="Find a race, club, city or friend" /></View>
         {!!find && (
           <View style={[m.hits, s.shadow, { backgroundColor: c.bg }]}>
             {hits.map((h, i) => (
@@ -104,7 +100,7 @@ export default function MapScreen() {
             <T kind="small">{nearest && nearest.km < Infinity ? `Nearest to you: ${nearest.race.name}, ${farAway(nearest.km, state.units).toLowerCase()}${nearest.km < 16 ? '' : ' away'}.` : 'Tap a bib on the map and say you’re in.'}</T>
           </View>
         )}
-        <Icon ios="chevron.right" web="chevron_right" size={16} color={c.dim} />
+        {next && !near ? <RaceMedal {...wonAt(next)} rank={1} size={64} strap={0.2} label="" style={{ marginTop: -12, marginBottom: -4 }} /> : <Icon ios="chevron.right" web="chevron_right" size={16} color={c.dim} />}
       </Pressable>
       </View>
     </View>
@@ -113,8 +109,6 @@ export default function MapScreen() {
 
 const m = StyleSheet.create({
   top: { position: 'absolute', left: 0, right: 0, top: 0, paddingHorizontal: 16, gap: 8 },
-  search: { height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 15 },
-  input: { flex: 1, height: 48, fontSize: 16, minWidth: 0 },
   hits: { borderRadius: 18, paddingHorizontal: 15 },
   bottom: { position: 'absolute', left: 16, right: 16, gap: 10 },
   next: { borderRadius: 20, paddingHorizontal: 16, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 14 },

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 
 import { AskCard, FriendButton, openPerson, shareCode } from '@/components/friend-bits';
 import { Close } from '@/components/race-bits';
-import { Avatar, Bib, Button, Field, Row, s, Screen, T } from '@/components/ui';
+import { Avatar, Bib, Button, Field, FIXED, Row, s, Screen, T } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { myRaces } from '@/lib/select';
 import { useStore } from '@/lib/store';
@@ -24,14 +24,19 @@ export default function AddFriend() {
   const maybe = state.people.filter((p) => !p.friend && !state.asks.some((a) => a.id === p.id))
     .map((person) => ({ person, races: shared(person.id) })).filter((x) => x.races.length).slice(0, 12);
   return (
-    <Screen sheet>
-      <View style={s.between}>
-        <T kind="title">Add a friend</T>
-        <Close />
-      </View>
-      {state.asks.map((a) => <AskCard key={a.id} ask={a} />)}
-      <Bib race="Your friend code" name={state.code || '…'} foot="Friends type this in to find you" />
+    <Screen
+      sheet
+      header={
+        <>
+          <View style={s.between}>
+            <T kind="title" color={FIXED.white}>Add a friend</T>
+            <Close />
+          </View>
+          <Bib race="Your friend code" name={state.code || '…'} foot="Friends type this in to find you" />
+        </>
+      }>
       <Button title="Send my code" disabled={!state.code} onPress={() => shareCode(state.code)} />
+      {state.asks.map((a) => <AskCard key={a.id} ask={a} />)}
       <View style={{ gap: 6 }}>
         <T kind="heading">Got a friend’s code?</T>
         <View style={s.pair}>

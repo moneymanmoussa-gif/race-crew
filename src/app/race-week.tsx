@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { GoalTimeRow, RacePlan, short } from '@/components/goal-bits';
 import { Close, RaceFacts } from '@/components/race-bits';
+import { MedalCard } from '@/components/race-medal';
 import { useSafety } from '@/components/safety';
 import { Avatar, Bib, Button, Check, IconButton, Row, s, Screen, T, useColors } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
@@ -31,6 +32,7 @@ export default function RaceWeek() {
         <Close />
       </View>
       <Bib race={race.name} name={mine.bib || name} foot={[mine.bib && name, dateRange(race)].filter(Boolean).join(' · ')} />
+      {!isPast(race) && <MedalCard race={race} title="It’s waiting at the finish." text="Add your time afterwards, and it hangs on your medal wall." />}
       <View>
         <T kind="heading">From your friends</T>
         {wishes.map((w, i) => (

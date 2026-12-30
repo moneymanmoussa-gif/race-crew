@@ -4,12 +4,12 @@ import { arc, mercator, type LatLon } from './map-model';
 import { best, clock, STANDARDS, typeRank } from './medals';
 import { lastWeeks, mainRace, me, myCommitted, streak, weekOf, workouts } from './select';
 import type { Medal, Race, Rank, State } from './types';
-import { totalsLine } from './workout';
+import { kindOf, totalsLine, type Kind } from './workout';
 
 /** What goes on a picture, and the message that travels with it. Friends' names never do. */
 export type Words = { strip: string; big: string; lines: string[]; message: string; rank: Rank };
 
-const withCode = (message: string, code: string) => (code ? `${message} My Race Crew friend code is ${code}.` : message);
+export const withCode = (message: string, code: string) => (code ? `${message} My Race Crew friend code is ${code}.` : message);
 
 export function raceWords(s: State, race: Race, code = '', now?: Date): Words {
   const paid = (s.mine[race.id]?.stage ?? 0) > 1, past = isPast(race, now);
@@ -33,6 +33,13 @@ export function medalWords(s: State, medal: Medal, showTime: boolean, code = '')
     lines: [format(parse(medal.date), { month: 'long', day: 'numeric', year: 'numeric' }), pb ? 'Personal best' : ''].filter(Boolean),
     message: withCode(`I finished ${medal.name}${time ? ` in ${time}` : ''}!`, code),
   };
+}
+
+/** What I did on each day of this week, Monday first */
+export function weekDays(s: State, now?: Date): Kind[][] {
+  const start = parse(monday(now)), days: Kind[][] = Array.from({ length: 7 }, () => []);
+  for (const w of workouts(s, me(s)).filter((w) => w.week === monday(now))) days[Math.max(0, Math.min(6, Math.round((+parse(w.day) - +start) / 864e5)))].push(kindOf(w.title));
+  return days;
 }
 
 /** Null when nothing is done yet this week. */

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, useWindowDimensions } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
+import { useFaces } from '@/lib/faces';
 import { declutter, focusPoints, linesFor, pinsFor, USA, type Pin, type Region } from '@/lib/map-model';
 import { useStore } from '@/lib/store';
 import { PinView } from './pin';
@@ -17,7 +18,8 @@ export function RaceMap({ onPin }: RaceMapProps) {
   const map = useRef<MapView>(null);
   const [region, setRegion] = useState<Region>(USA);
 
-  const pins = useMemo(() => pinsFor(state, filter, focus), [state, filter, focus]);
+  const { faces } = useFaces();
+  const pins = useMemo(() => pinsFor(state, filter, focus, faces), [state, filter, focus, faces]);
   const lines = useMemo(() => linesFor(state, filter, focus), [state, filter, focus]);
   const shapes = useMemo(() => declutter(pins, region, width), [pins, region, width]);
 
@@ -42,13 +44,13 @@ export function RaceMap({ onPin }: RaceMapProps) {
         />
       ))}
       {pins.map((pin) => {
-        const { shape, dy } = shapes[pin.key];
+        const { shape, dy, dx = 0 } = shapes[pin.key];
         if (shape === 'hidden') return null;
         const bib = pin.kind === 'race' && shape === 'full';
         return (
           <Marker
             key={`${pin.key}-${shape}-${pin.mine}-${pin.faded}-${pin.title}`} coordinate={pin.at} anchor={{ x: 0.5, y: bib ? 1 : 0.5 }}
-            centerOffset={{ x: 0, y: bib ? -pin.height / 2 : dy }} zIndex={shape === 'dot' ? 1 : pin.priority + 1000}
+            centerOffset={{ x: dx, y: bib ? -pin.height / 2 : dy }} zIndex={shape === 'dot' ? 1 : pin.priority + 1000}
             accessibilityLabel={pin.label ?? pin.title} tracksViewChanges={Platform.OS === 'ios'} onPress={() => onPin(pin)}>
             <PinView pin={pin} shape={shape} />
           </Marker>

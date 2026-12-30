@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, Share, View } from 'react-native';
 
+import { MedalCard } from '@/components/race-medal';
 import { openShare } from '@/components/training';
 import { Bib, Button, Faces, FIXED, IconButton, s, Screen, success, T, Tiles } from '@/components/ui';
 import { dateRange, daysTo } from '@/lib/dates';
@@ -53,6 +54,7 @@ export default function Joined() {
         </View>
         <Button title="Bring your crew" onPress={invite} />
       </View>
+      <MedalCard race={race} title="Finish, and this is yours." text="It hangs on your medal wall for your friends to see." />
       <Tiles
         items={[
           { ios: 'checklist', web: 'checklist', label: 'My plan', onPress: () => router.dismissTo({ pathname: '/train', params: { race: race.id } }) },

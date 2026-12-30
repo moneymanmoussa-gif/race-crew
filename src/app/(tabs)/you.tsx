@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, Share, View } from 'react-native';
+import { Linking, Pressable, Share, View } from 'react-native';
 
 import { Wins } from '@/components/challenge-bits';
 import { CompareSwitch, openAthletes } from '@/components/compare-bits';
@@ -10,14 +10,15 @@ import { Cabinet, GearUsed } from '@/components/medals';
 import { PlusRow } from '@/components/plus-bits';
 import { GearSummary, RaceRow, SampleNote } from '@/components/race-bits';
 import { openConnect, openProgress, openSeason } from '@/components/training';
-import { Bib, Button, Chips, CityField, Field, Row, Screen, T, useColors } from '@/components/ui';
+import { Avatar, Bib, Button, Chips, CityField, Field, FIXED, Icon, Mark, Row, Screen, T, tap, useColors } from '@/components/ui';
 import { ask, tell } from '@/lib/ask';
 import { explain, LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
+import { useFace } from '@/lib/faces';
 import { SUPPORT } from '@/lib/legal';
 import { profileRank } from '@/lib/medals';
 import { weeksBack } from '@/lib/progress';
-import { friendsOf, lastWeeks, listNames, mainRace, me, myRaces, nextRace, streak } from '@/lib/select';
+import { friendsOf, lastWeeks, listNames, mainRace, ME, me, myRaces, nextRace, streak } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import type { Source } from '@/lib/types';
 import { APPS, kindOf } from '@/lib/workout';
@@ -47,6 +48,22 @@ function Numbers() {
       </View>
       <T kind="small">In the last eight weeks</T>
     </View>
+  );
+}
+
+/** My picture, and the way to change it */
+function MyFace() {
+  const { state } = useStore();
+  const face = useFace(ME);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={face ? 'Change your picture' : 'Add a picture'} onPress={() => { tap(); router.push('/picture'); }} style={({ pressed }) => pressed && { opacity: 0.7 }}>
+      <Avatar person={me(state)} size={80} />
+      {!face && (
+        <View style={{ position: 'absolute', left: -5, bottom: -5, width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: FIXED.white, backgroundColor: FIXED.blue, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon ios="camera.fill" web="photo_camera" size={15} color={FIXED.white} />
+        </View>
+      )}
+    </Pressable>
   );
 }
 
@@ -80,17 +97,22 @@ export default function YouScreen() {
   return (
     <Screen
       onRefresh={LIVE ? refresh : undefined}
-      header={<Bib race={next?.name ?? 'No race yet'} name={bib || name} rank={profileRank(self.medals)} foot={[bib && name, state.home, next && toGo(next)].filter(Boolean).join(' · ')} />}>
+      header={
+        <Bib
+          race={next?.name ?? 'No race yet'} name={bib || name} size={Math.min(60, 540 / (bib || name).length)} rank={profileRank(self.medals)}
+          foot={[bib && name, state.home, next && toGo(next)].filter(Boolean).join(' · ')} left={<MyFace />}
+        />
+      }>
       {state.reviewer && <Row first title="Results to check" sub={state.toCheck ? `${state.toCheck} waiting for you` : 'Nothing waiting'} onPress={() => router.push('/review')} />}
       <Numbers />
       <PlusRow />
       <Cabinet person={self} />
       <Wins person={self} />
       <View>
-        <Row first title="My progress" sub="Your weeks and best times" onPress={openProgress} />
-        <Row title="My season" sub={main ? `Training for ${main.name}` : 'Your races, and the one to train for'} onPress={openSeason} />
-        {!LIVE && <Row title="Connect Garmin or Strava" sub={links.length ? `${listNames(links)} connected` : 'So your workouts add themselves'} onPress={openConnect} />}
-        <Row title="Compare" sub="With friends, people just ahead of you and top athletes" onPress={() => openAthletes()} />
+        <Row first left={<Mark ios="chart.line.uptrend.xyaxis" web="trending_up" />} title="My progress" sub="Your weeks and best times" onPress={openProgress} />
+        <Row left={<Mark ios="calendar" web="calendar_month" />} title="My season" sub={main ? `Training for ${main.name}` : 'Your races, and the one to train for'} onPress={openSeason} />
+        {!LIVE && <Row left={<Mark ios="arrow.triangle.2.circlepath" web="sync" />} title="Connect Garmin or Strava" sub={links.length ? `${listNames(links)} connected` : 'So your workouts add themselves'} onPress={openConnect} />}
+        <Row left={<Mark ios="arrow.left.arrow.right" web="compare_arrows" />} title="Compare" sub="With friends, people just ahead of you and top athletes" onPress={() => openAthletes()} />
       </View>
       <View>
         <T kind="heading">My races</T>
@@ -103,8 +125,8 @@ export default function YouScreen() {
       {next && <GearSummary race={next} />}
       <View>
         <T kind="heading">Friends</T>
-        <Row first title={`Your friend code: ${state.code}`} sub="Send it to someone so they can add you" onPress={() => shareCode(state.code)} />
-        <Row title="Add a friend" sub={friends === 1 ? '1 friend so far' : `${friends} friends so far`} onPress={() => router.push('/add-friend')} />
+        <Row first left={<Mark ios="square.and.arrow.up" web="ios_share" />} title={`Your friend code: ${state.code}`} sub="Send it to someone so they can add you" onPress={() => shareCode(state.code)} />
+        <Row left={<Mark ios="person.badge.plus" web="person_add" />} title="Add a friend" sub={friends === 1 ? '1 friend so far' : `${friends} friends so far`} onPress={() => router.push('/add-friend')} />
       </View>
       <T kind="heading">Your details</T>
       <Field label="Your name" value={draft} onChangeText={setDraft} onBlur={saveName} maxLength={24} autoComplete="given-name" returnKeyType="done" />

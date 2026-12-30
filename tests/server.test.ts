@@ -51,7 +51,7 @@ test('nobody gets in without signing in, and tables cannot be read directly', as
   await assert.rejects(go(null, 'snapshot', { p_week: WEEK }), /permission denied/);
   await assert.rejects(go(null, 'delete_account'), /permission denied/);
   for (const role of ['anon', 'authenticated'])
-    for (const t of ['profiles', 'entries', 'posts', 'reports', 'private_data', 'races', 'friends', 'plans', 'gear_picks', 'high_fives', 'medals', 'claims', 'reviewers', 'rests', 'nudges', 'extras', 'challenges', 'players', 'wishes', 'comments', 'meets', 'meet_guests'])
+    for (const t of ['profiles', 'entries', 'posts', 'reports', 'private_data', 'faces', 'races', 'friends', 'plans', 'gear_picks', 'high_fives', 'medals', 'claims', 'reviewers', 'rests', 'nudges', 'extras', 'challenges', 'players', 'wishes', 'comments', 'meets', 'meet_guests'])
       await assert.rejects(db.transaction(async (tx) => { await tx.exec(`set local role ${role}`); await tx.query(`select * from app.${t}`); }), /permission denied/, `${role} ${t}`);
 });
 
@@ -977,3 +977,43 @@ test('a copy of my data has everything of mine and nothing of anyone else', asyn
   assert.deepEqual(tables.filter((t) => !leftOut.includes(t) && !body.includes(`${t} `)), []);
 });
 
+const JPEG = (n: number) => `/9j/${'A'.repeat(200 + n)}`;
+const seen = async (uid: string, have = {}) => { const x = await go(uid, 'faces', { p_have: have }); return Object.fromEntries(x.fresh.map((f: any) => [f.id, f.jpeg])); };
+
+test('a profile picture is for friends only', async () => {
+  const [a, pal, crew, stranger] = [await person('Pic'), await person('Pal'), await person('Mate'), await person('Nobody')];
+  await join(a); await join(crew); await befriend(a, pal);
+  await go(a, 'set_face', { p_jpeg: JPEG(1) });
+  assert.deepEqual([await seen(a), await seen(pal), await seen(crew), await seen(stranger)], [{ [a]: JPEG(1) }, { [a]: JPEG(1) }, {}, {}]);
+  assert.ok(!JSON.stringify(await snap(crew)).includes(JPEG(1)), 'a race crew never gets it');
+  // Someone I only asked, and who has not said yes, does not see it either.
+  await go(a, 'add_friend', { p_code: (await snap(stranger)).me.code });
+  assert.deepEqual(await seen(stranger), {});
+  // Only what the phone does not have yet is sent again.
+  const first = await go(pal, 'faces', { p_have: {} }), have = Object.fromEntries(first.fresh.map((f: any) => [f.id, f.at]));
+  assert.deepEqual(await go(pal, 'faces', { p_have: have }), { keep: [a], fresh: [] });
+  await tick(); await go(a, 'set_face', { p_jpeg: JPEG(2) });
+  assert.deepEqual(await seen(pal, have), { [a]: JPEG(2) });
+  // Taking it down, unfriending and blocking all end it.
+  await go(a, 'set_face', { p_jpeg: '' }); assert.deepEqual(await go(pal, 'faces', { p_have: have }), { keep: [], fresh: [] });
+  await go(a, 'set_face', { p_jpeg: JPEG(3) }); await go(pal, 'set_block', { p_user: a, p_on: true }); assert.deepEqual(await seen(pal), {});
+  assert.equal((await go(a, 'my_data')).picture, JPEG(3), 'it is in the copy of my data');
+  await go(a, 'delete_account'); assert.equal((await db.query('select 1 from app.faces where user_id = $1', [a])).rows.length, 0);
+});
+
+test('only a small photo gets in, and a bad one can be reported', async () => {
+  const [a, ...pals] = [await person('Shown'), await person('One'), await person('Two'), await person('Three'), await person('Four')];
+  for (const bad of ['hello', 'iVBORw0KGgo', `/9j/${'A'.repeat(90000)}`, '/9j/<script>', `data:image/jpeg;base64,${JPEG(1)}`]) await assert.rejects(go(a, 'set_face', { p_jpeg: bad }), /bad_picture/, bad.slice(0, 30));
+  await assert.rejects(go(null, 'set_face', { p_jpeg: JPEG(1) }), /permission denied/); await assert.rejects(go(null, 'faces', { p_have: {} }), /permission denied/);
+  await go(a, 'set_face', { p_jpeg: JPEG(1) });
+  const report = (who: string) => go(who, 'report', { p_kind: 'picture', p_target: a, p_reason: 'Their picture' });
+  await assert.rejects(report(pals[0]), /gone/, 'a stranger cannot even learn that there is one');
+  for (const p of pals) await befriend(p, a);
+  await report(pals[0]);
+  assert.deepEqual([await seen(pals[0]), await seen(pals[1])], [{}, { [a]: JPEG(1) }], 'gone for whoever reported it, right away');
+  assert.equal((await db.query<{ evidence: string }>(`select evidence from app.reports where kind = 'picture' and target = $1`, [a])).rows[0].evidence, `data:image/jpeg;base64,${JPEG(1)}`);
+  await report(pals[1]); await report(pals[2]);
+  assert.deepEqual([await seen(pals[3]), await seen(a)], [{}, { [a]: JPEG(1) }], 'three reports hide it from everyone else');
+  await go(a, 'set_face', { p_jpeg: JPEG(1) }); assert.deepEqual(await seen(pals[3]), {}, 'the same one stays hidden');
+  await go(a, 'set_face', { p_jpeg: JPEG(2) }); assert.deepEqual(await seen(pals[3]), { [a]: JPEG(2) });
+});
