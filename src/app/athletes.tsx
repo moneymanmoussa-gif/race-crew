@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { CompareSwitch, openCompare } from '@/components/compare-bits';
 import { addMedal, Seal } from '@/components/medals';
+import { PlusCard, useLocked } from '@/components/plus-bits';
 import { Close } from '@/components/race-bits';
 import { Avatar, Button, Chips, Row, s, Screen, T, useColors } from '@/components/ui';
 import { getAthletes, type Lists } from '@/lib/athletes';
@@ -22,7 +23,7 @@ const finishes = (n: number) => `${n} ${n === 1 ? 'finish' : 'finishes'}`;
 export default function Athletes() {
   const { type: from } = useLocalSearchParams<{ type?: RaceType }>();
   const { state } = useStore();
-  const c = useColors();
+  const c = useColors(), locked = useLocked();
   const [type, setType] = useState<RaceType>(() => (from && TYPES[from] ? from : mainRace(state, me(state))?.type ?? state.medals[0]?.type ?? 'marathon'));
   const [field, setField] = useState<Division>('');
   const [lists, setLists] = useState<Lists>();
@@ -87,15 +88,16 @@ export default function Athletes() {
       </View>
 
       {!!error && <T kind="bold">{error}</T>}
-      {!lists && !error && <T kind="small">Looking for people…</T>}
-      {!!lists && !!at && (
+      {!lists && !error && !locked && <T kind="small">Looking for people…</T>}
+      {locked && <PlusCard perk="compare" />}
+      {!locked && !!lists && !!at && (
         <View>
           <T kind="heading">{at.goal ? 'Already hit your goal' : 'Just ahead of you'}</T>
           {near.map((x, i) => line(x, i, gap(x.secs)))}
           {!near.length && <T kind="small">Nobody yet. People show up here once they let others compare.</T>}
         </View>
       )}
-      {!!lists && (
+      {!locked && !!lists && (
         <View>
           <T kind="heading">{timed ? 'Top athletes' : 'Most checked finishes'}</T>
           {lists.top.map((x, i) => line(x, i, `${x.race}, ${x.date.slice(0, 4)}`))}

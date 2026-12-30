@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { ClubsView } from '@/components/club-bits';
 import { RaceRow } from '@/components/race-bits';
-import { Button, Chips, Field, s, Screen, T } from '@/components/ui';
+import { Button, Chip, Chips, Field, IconButton, s, Screen, Switch, T } from '@/components/ui';
 import { format, parse } from '@/lib/dates';
 import { byDistance, farAway } from '@/lib/near';
 import { searchRaces } from '@/lib/select';
@@ -30,7 +30,7 @@ export default function RacesScreen() {
     router.setParams({ near: '', clubs: '' });
   }, [near, clubs, setFilter]);
   // The map shows whichever of the two is open here.
-  const top = <Chips items={VIEWS} value={filter === 'clubs' ? 'clubs' : 'races'} onChange={(v) => { setFilter(v === 'clubs' ? 'clubs' : 'all'); setQ(''); setShown(PAGE); }} />;
+  const top = <Switch items={VIEWS} value={filter === 'clubs' ? 'clubs' : 'races'} onChange={(v) => { setFilter(v === 'clubs' ? 'clubs' : 'all'); setQ(''); setShown(PAGE); }} />;
   if (filter === 'clubs') return <ClubsView top={top} q={q} setQ={setQ} />;
   const all = searchRaces(state, q, filter);
   const rows: { race: Race; group: string; away?: string }[] = sort === 'near'
@@ -42,7 +42,7 @@ export default function RacesScreen() {
     <Screen>
       <View style={s.between}>
         <T kind="title">Races</T>
-        <Button quiet title="Add a race" onPress={() => router.push('/add-race')} />
+        <IconButton ios="plus" web="add" label="Add a race" onPress={() => router.push('/add-race')} />
       </View>
       {top}
       <Field
@@ -50,10 +50,12 @@ export default function RacesScreen() {
         clearButtonMode="while-editing" returnKeyType="search"
       />
       <Chips items={FILTERS} value={filter} onChange={(k) => { setFilter(k); setShown(PAGE); }} />
-      <Chips items={[['date', 'Soonest first'], ['near', `Nearest to ${state.home}`]] as const} value={sort} onChange={(k) => { setSort(k); setShown(PAGE); }} />
-      {[...groups].map(([title, list]) => (
+      {[...groups].map(([title, list], n) => (
         <View key={title}>
-          <T kind="sub">{title}</T>
+          <View style={s.between}>
+            <T kind="heading" style={s.flex}>{title}</T>
+            {!n && <Chip label={sort === 'near' ? 'Nearest first' : 'Soonest first'} on={false} onPress={() => { setSort(sort === 'near' ? 'date' : 'near'); setShown(PAGE); }} />}
+          </View>
           {list.map((r, i) => <RaceRow key={r.race.id} race={r.race} away={r.away} first={!i} />)}
         </View>
       ))}

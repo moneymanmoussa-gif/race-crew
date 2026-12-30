@@ -7,6 +7,7 @@ import { aimLine, canAim, paceNotes, racePlan, sessionPace } from '@/lib/pace';
 import type { Session } from '@/lib/plan';
 import { useStore } from '@/lib/store';
 import type { Race } from '@/lib/types';
+import { useLocked } from './plus-bits';
 import { Row, T } from './ui';
 
 export const openGoalTime = (race: string) => router.push({ pathname: '/goal-time', params: { race } });
@@ -29,8 +30,8 @@ export function GoalTimeRow({ race }: { race: Race }) {
 
 /** How fast to do a session of my plan */
 export function usePace(race: Race | undefined) {
-  const { state } = useStore();
-  return (q: Session) => (race && state.mine[race.id]?.stage ? sessionPace(race, q.title, q.detail, state.mine[race.id].aim ?? null, state.medals, state.units) : '');
+  const { state } = useStore(), locked = useLocked();
+  return (q: Session) => (!locked && race && state.mine[race.id]?.stage ? sessionPace(race, q.title, q.detail, state.mine[race.id].aim ?? null, state.medals, state.units) : '');
 }
 
 /** Where to be when, for one goal time. */

@@ -4,9 +4,10 @@ import { View } from 'react-native';
 
 import { WeekChart } from '@/components/chart';
 import { Medal } from '@/components/medals';
+import { openPlus, useLocked } from '@/components/plus-bits';
 import { Close } from '@/components/race-bits';
 import { openExtra, openWorkouts } from '@/components/training';
-import { Button, Chips, Row, s, Screen, T } from '@/components/ui';
+import { Button, Chips, Row, s, Screen, Switch, T } from '@/components/ui';
 import { format, monday, parse } from '@/lib/dates';
 import { clock, typeRank } from '@/lib/medals';
 import { bests, looks, say, sum, trend, weeksBack, type Look } from '@/lib/progress';
@@ -23,7 +24,8 @@ export default function Progress() {
   const { state } = useStore();
   const [look, setLook] = useState<Look>('count');
   const [pick, setPick] = useState(() => monday());
-  const weeks = weeksBack(state), kinds = looks(weeks);
+  const [long, setLong] = useState(false), locked = useLocked(), span = long && !locked ? 26 : 12;
+  const weeks = weeksBack(state, span), kinds = looks(weeks);
   // A kind can go away when its only workout is removed.
   const shown = kinds.some(([k]) => k === look) ? look : 'count';
   const at = weeks.find((w) => w.week === pick) ?? weeks.at(-1)!;
@@ -37,6 +39,7 @@ export default function Progress() {
       </View>
       {all.length ? (
         <>
+          <Switch items={[['12', '12 weeks'], ['26', 'Half a year']] as const} value={span === 26 ? '26' : '12'} onChange={(k) => { if (k === '26' && locked) openPlus('trends'); else setLong(k === '26'); }} />
           {kinds.length > 1 && <Chips items={kinds} value={shown} onChange={setLook} />}
           <View>
             <T kind="bold">{at.week === monday() ? 'This week' : `Week of ${format(parse(at.week))}`}</T>
@@ -46,7 +49,7 @@ export default function Progress() {
           </View>
           {!!line && <T>{line}</T>}
           <View>
-            <T kind="heading">Last 12 weeks</T>
+            <T kind="heading">Last {span} weeks</T>
             <T>{[say('count', all.length, state.units), totalsLine(all, state.units)].filter(Boolean).join(' · ').split(' · ').map(whole).join(' · ')}</T>
             {kinds.length === 1 && <T kind="small">Add a distance or time to a workout to see more here.</T>}
           </View>

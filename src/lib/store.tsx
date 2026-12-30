@@ -7,12 +7,13 @@ import { revokeApple } from './apple';
 import { tell } from './ask';
 import { db, explain, LIVE, rpc } from './backend';
 import { receive } from './connect';
-import { monday } from './dates';
+import { iso, midnight, monday } from './dates';
 import { TERMS } from './terms';
 import type { Focus } from './map-model';
 import { hangs } from './medals';
 import { allowReminders, clearReminders } from './remind';
 import { restore } from './restore';
+import type { Offer } from './plus';
 import { demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, threadKey, type Snapshot } from './snapshot';
@@ -45,6 +46,8 @@ function useStoreValue() {
   const [unreachable, setUnreachable] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [focus, setFocus] = useState<Focus>({});
+  /** A race I just picked in the first steps, to celebrate once the map is up */
+  const [party, setParty] = useState<string | null>(null);
 
   const now = useRef({ state, uid });
   now.current = { state, uid };
@@ -329,6 +332,12 @@ function useStoreValue() {
           () => rpc('set_pick', { p_type: type, p_slot: slot, p_item: next }),
         );
       },
+      /** Only in the demo until payments are set up, see docs/making-money.md. */
+      startPlus: async (offer: Offer, remind: boolean) => {
+        const ok = remind && (await allowReminders());
+        setState((s) => ({ ...s, plus: `${offer}|${iso(midnight())}`, plusRemind: ok }));
+      },
+      endPlus: () => setState((s) => ({ ...s, plus: null, plusRemind: false })),
       hideStart: () => setState((s) => ({ ...s, startHidden: true })),
       setDivision: (division: Division) => {
         setState((s) => ({ ...s, division }));
@@ -458,7 +467,7 @@ function useStoreValue() {
     };
   }, [savePrivate, send]);
 
-  return { state, uid, ready, unreachable, refresh, filter, setFilter, focus, setFocus, ...actions };
+  return { state, uid, ready, unreachable, refresh, filter, setFilter, focus, setFocus, party, setParty, ...actions };
 }
 
 const Store = createContext<ReturnType<typeof useStoreValue> | null>(null);

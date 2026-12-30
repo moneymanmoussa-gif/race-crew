@@ -7,10 +7,12 @@ import { GoalTimeRow, usePace } from '@/components/goal-bits';
 import { NoRace } from '@/components/no-race';
 import { openAthletes } from '@/components/compare-bits';
 import { openPlans, ReadyCard } from '@/components/plan-bits';
+import { openPlus, useLocked } from '@/components/plus-bits';
 import { TodaysMeets } from '@/components/meet-bits';
 import { MyRaceCards } from '@/components/race-week';
-import { DoneRow, GoalBar, GoalPicker, NudgeButton, NudgeCard, openExtra, openProgress, openSeason, openSession, openShare, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
+import { DoneRow, GoalPicker, NudgeButton, NudgeCard, openExtra, openProgress, openSeason, openSession, openShare, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
 import { Button, Chips, FIXED, Row, s, Screen, success, T, useColors } from '@/components/ui';
+import { WeekStrip } from '@/components/week-strip';
 import { LIVE } from '@/lib/backend';
 import { inWords } from '@/lib/compare';
 import { format, iso, isPast, midnight, monday, parse, toGo } from '@/lib/dates';
@@ -20,7 +22,7 @@ import { alsoDid, committed, doneThisWeek, lastWeeks, listNames, mainRace, me, M
 import { inUnits } from '@/lib/sessions';
 import { useStore } from '@/lib/store';
 import { LEVELS, type Level } from '@/lib/types';
-import { totalsLine } from '@/lib/workout';
+import { kindOf, totalsLine } from '@/lib/workout';
 
 /** This week's workouts outside the plan, and a way to add one. */
 function Extras({ empty }: { empty?: boolean }) {
@@ -51,8 +53,8 @@ export default function TrainScreen() {
   const main = mainRace(state, me(state));
   const race = mine.find((r) => r.id === pick) ?? main ?? mine.find((r) => !isPast(r)) ?? mine[0];
   const toggle = useToggle(race);
-  const paceOf = usePace(race);
-  if (!race) return <NoRace title="Train"><Extras empty /></NoRace>;
+  const paceOf = usePace(race), locked = useLocked();
+  if (!race) return <NoRace title="Train" week><Extras empty /></NoRace>;
   const chooser = mine.length > 1 && <Chips items={mine.map((r) => [r.id, r.label] as const)} value={race.id} onChange={setPick} />;
   if (isPast(race))
     return (
@@ -151,7 +153,7 @@ export default function TrainScreen() {
           <T kind="heading">This week</T>
           <T kind="bold" color={x >= goal ? c.red : c.dim}>{x >= goal ? `Goal hit, ${x} done` : `${x} of ${goal} done`}</T>
         </View>
-        <GoalBar done={x} goal={goal} />
+        <WeekStrip today={(new Date().getDay() + 6) % 7} days={Array.from({ length: 7 }, (_, d) => { const at = parse(start); at.setDate(at.getDate() + d); const i = dates.indexOf(iso(at)); return i < 0 ? null : { kind: kindOf(week.sessions[i].title), done: done.includes(i) }; })} />
         {!!total && <T kind="bold">{total}</T>}
         {!!streakLine(weeks) && <T kind="small">{streakLine(weeks)}</T>}
         {x >= goal && <Button quiet title="Share my week" onPress={() => openShare()} />}
@@ -194,7 +196,7 @@ export default function TrainScreen() {
         <GoalPicker race={race} planned={week.sessions.length} />
         <View style={{ gap: 8 }}>
           <T kind="bold">Plan</T>
-          <Chips items={[['0', LEVELS[0]], ['1', LEVELS[1]], ['2', LEVELS[2]]] as const} value={String(level) as '0'} onChange={(v) => { setLevel(race.id, Number(v) as Level); }} />
+          <Chips items={[['0', LEVELS[0]], ['1', LEVELS[1]], ['2', LEVELS[2]]] as const} value={String(level) as '0'} onChange={(v) => { if (v === '2' && locked) openPlus('advanced'); else setLevel(race.id, Number(v) as Level); }} />
           {level === 2 && <T kind="small">For people who already train most days of the week. If that isn’t you yet, start with Intermediate.</T>}
         </View>
         <Row first title="Plans from other coaches" sub={`Public ${inWords(race.type)} plans, with links`} onPress={() => openPlans(race.type)} />

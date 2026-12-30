@@ -95,6 +95,8 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     links: s.links,
     seen: s.seen,
     agreed: x.me?.agreed ?? null,
+    plus: s.plus,
+    plusRemind: s.plusRemind,
   };
 }
 

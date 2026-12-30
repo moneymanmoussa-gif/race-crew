@@ -12,6 +12,7 @@ import type { Level, Nudge, Person, Race, Workout } from '@/lib/types';
 import { brief, kindOf, via } from '@/lib/workout';
 import type { Session } from '@/lib/plan';
 import { Avatar, Button, Check, FIXED, Icon, IconButton, Row, s, success, T, tap, useColors } from './ui';
+import { KIND_ICONS } from './week-strip';
 
 export const openSession = (race: Race, level: Level, week: string, i: number) =>
   router.push({ pathname: '/session', params: { race: race.id, level: String(level), week, i: String(i) } });
@@ -36,8 +37,6 @@ export function useToggle(race: Race | undefined) {
     else toggleSession(race.id, i);
   };
 }
-
-const KIND_ICONS = { run: ['figure.run', 'directions_run'], ride: ['figure.outdoor.cycle', 'directions_bike'], swim: ['figure.pool.swim', 'pool'], gym: ['dumbbell.fill', 'fitness_center'], race: ['flag.checkered', 'flag'] } as const;
 
 /** One workout in a list, with what was said about it. */
 export function DoneRow({ item, first, onPress }: { item: Done; first?: boolean; onPress?: () => void }) {

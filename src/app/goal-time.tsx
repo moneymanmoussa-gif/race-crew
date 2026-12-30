@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { RacePlan, short } from '@/components/goal-bits';
+import { PlusCard, useLocked } from '@/components/plus-bits';
 import { Close } from '@/components/race-bits';
 import { Button, Field, Row, s, Screen, success, T, useColors } from '@/components/ui';
 import { article, clock, rankFor, toSecs } from '@/lib/medals';
@@ -15,7 +16,7 @@ import { useStore } from '@/lib/store';
 export default function GoalTime() {
   const { race: id } = useLocalSearchParams<{ race: string }>();
   const { state, setEntry } = useStore();
-  const c = useColors();
+  const c = useColors(), locked = useLocked();
   const race = findRace(state, id), mine = race && state.mine[race.id];
   const boxes = (secs: number): [string, string] => [String(Math.floor(secs / 3600)), String(Math.floor(secs / 60) % 60).padStart(2, '0')];
   const [[h, m], set] = useState<[string, string]>(() => (mine?.aim ? boxes(mine.aim) : ['', '']));
@@ -55,7 +56,7 @@ export default function GoalTime() {
       {guess && hint !== aim && (
         <View style={[s.card, { backgroundColor: c.soft, gap: 12 }]}>
           <T>{guess.from.type === race.type ? `Your best here is ${clock(guess.from.secs)}, from ${guess.from.name}.` : `Your ${clock(guess.from.secs)} at ${guess.from.name} points to about ${short(hint!)}.`}</T>
-          <Button quiet title={`Use ${short(hint!)}`} style={{ backgroundColor: c.bg }} onPress={() => set(boxes(hint!))} />
+          <Button quiet title={`Use ${short(hint!)}`} onPress={() => set(boxes(hint!))} />
         </View>
       )}
       {!!aim && (
@@ -65,11 +66,12 @@ export default function GoalTime() {
             {rank > 1 && <T>That would be {article(rank)} medal.</T>}
           </View>
           {guess && aim < guess.secs * 0.95 && <T kind="bold">That’s a lot faster than your races so far. Your easy runs stay at a pace you can hold now.</T>}
-          <View>
+          {locked && <PlusCard perk="pace" text="Where to be at every point on race day, and how fast to do each session until then." />}
+          {!locked && <View>
             <T kind="heading">On race day</T>
             <RacePlan race={race} aim={aim} />
-          </View>
-          {!!training.length && (
+          </View>}
+          {!locked && !!training.length && (
             <View>
               <T kind="heading">In training</T>
               {training.map((q, i) => <Row key={q.title} first={!i} title={q.title} sub={q.pace} />)}

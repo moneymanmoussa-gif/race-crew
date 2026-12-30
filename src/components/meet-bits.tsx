@@ -29,7 +29,7 @@ export function MeetAsks() {
             </View>
             <View style={s.pair}>
               <Button style={s.flex} title="I’m going" onPress={() => { answerMeet(m.id, true); success(); }} />
-              <Button style={[s.flex, { backgroundColor: c.bg }]} quiet title="Can’t make it" onPress={() => { answerMeet(m.id, false); }} />
+              <Button style={s.flex} quiet title="Can’t make it" onPress={() => { answerMeet(m.id, false); }} />
             </View>
             <T kind="small">Everyone going sees your name.</T>
           </View>

@@ -79,7 +79,7 @@ function ClaimCard({ claim: x, decide }: { claim: Claim; decide: (claim: Claim, 
       <Button quiet title={`Open ${x.link.replace(/^https?:\/\/(www\.)?/i, '').split(/[/?#]/)[0]}`} style={{ backgroundColor: c.bg }} onPress={() => { Linking.openURL(x.link).catch(() => {}); }} />
       <View style={s.pair}>
         <Button style={s.flex} title="It all matches" disabled={busy} onPress={() => { run(true, null); }} />
-        <Button style={[s.flex, { backgroundColor: c.bg }]} quiet title="Doesn’t match" disabled={busy} onPress={() => ask('What doesn’t match?', 'They see this reason and can send it again.', REASONS.map((text) => ({ text, onPress: () => { run(false, text); } })))} />
+        <Button style={s.flex} quiet title="Doesn’t match" disabled={busy} onPress={() => ask('What doesn’t match?', 'They see this reason and can send it again.', REASONS.map((text) => ({ text, onPress: () => { run(false, text); } })))} />
       </View>
     </View>
   );

@@ -56,7 +56,7 @@ export function AskCard({ ask }: { ask: { id: string; name: string; home: string
       </View>
       <View style={s.pair}>
         <Button style={s.flex} title={`Add ${name}`} onPress={() => { answerFriend(ask.id, true); success(); }} />
-        <Button style={[s.flex, { backgroundColor: c.bg }]} quiet title="Not now" onPress={() => { answerFriend(ask.id, false); }} />
+        <Button style={s.flex} quiet title="Not now" onPress={() => { answerFriend(ask.id, false); }} />
       </View>
     </View>
   );
@@ -74,9 +74,9 @@ export function RaceAsks() {
       {!!race.note && <T>{race.note}</T>}
       <View style={s.pair}>
         <Button style={s.flex} title="I’m in" onPress={() => { setStage(race.id, 1); success(); }} />
-        <Button style={[s.flex, { backgroundColor: c.bg }]} quiet title="No thanks" onPress={() => { declineRace(race.id); }} />
+        <Button style={s.flex} quiet title="No thanks" onPress={() => { declineRace(race.id); }} />
       </View>
-      <Button style={{ backgroundColor: c.bg }} quiet title="See the race" onPress={() => router.push({ pathname: '/race/[id]', params: { id: race.id } })} />
+      <Button quiet title="See the race" onPress={() => router.push({ pathname: '/race/[id]', params: { id: race.id } })} />
     </View>
   ));
 }

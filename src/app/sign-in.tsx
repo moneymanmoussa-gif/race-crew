@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { Modal, View } from 'react-native';
 
 import { AppleButton } from '@/components/apple-button';
+import { Pitch } from '@/components/pitch';
 import { Rules } from '@/components/rules';
-import { Bib, Button, Check, FIXED, Row, Screen, T } from '@/components/ui';
+import { Button, Check, Row, Screen } from '@/components/ui';
 import { isAdult } from '@/lib/age';
 import { signInWithApple } from '@/lib/apple';
 import { tell } from '@/lib/ask';
@@ -33,13 +34,7 @@ export default function SignIn() {
   return (
     <Screen
       header={
-        <>
-          <View>
-            <T kind="title" color={FIXED.white}>Race Crew</T>
-            <T color={FIXED.onBlue}>Pick a race, commit with your crew, and train for it together.</T>
-          </View>
-          <Bib race="Your first race" name="You" foot="On the map" />
-        </>
+        <View style={{ paddingTop: 12, paddingBottom: 8 }}><Pitch /></View>
       }>
       <Row first title="I’m 18 or older, and I agree to the terms of use and community rules" left={<Check on={agreed} />} checked={agreed} onPress={() => setAgreed(!agreed)} />
       <AppleButton onPress={start} />

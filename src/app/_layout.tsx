@@ -1,4 +1,4 @@
-import { BarlowCondensed_700Bold, useFonts } from '@expo-google-fonts/barlow-condensed';
+import { BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold_Italic, useFonts } from '@expo-google-fonts/barlow-condensed';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -28,7 +28,7 @@ export default function RootLayout() {
 function Root() {
   const scheme = useColorScheme();
   const { ready, state, uid, unreachable } = useStore();
-  const [fonts, fontError] = useFonts({ BarlowCondensed_700Bold });
+  const [fonts, fontError] = useFonts({ BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold_Italic });
   const show = ready && (fonts || !!fontError);
   useEffect(() => {
     if (show) SplashScreen.hideAsync();
@@ -81,6 +81,9 @@ function Root() {
           <Stack.Screen name="good-luck" options={{ presentation: 'modal' }} />
           <Stack.Screen name="extra" options={{ presentation: 'modal' }} />
           <Stack.Screen name="connect" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="joined" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plus" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="credits" options={{ presentation: 'modal' }} />
           <Stack.Screen name="challenge" options={{ presentation: 'modal' }} />
           <Stack.Screen name="new-challenge" options={{ presentation: 'modal' }} />
           <Stack.Screen name="rules" options={{ presentation: 'modal' }} />

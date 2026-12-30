@@ -10,7 +10,7 @@ import { Close, GearSummary, RaceFacts } from '@/components/race-bits';
 import { openRaceWeek } from '@/components/race-week';
 import { openShare } from '@/components/training';
 import { useSafety } from '@/components/safety';
-import { Avatar, Button, Field, FIXED, Row, s, Screen, success, T, tap, useColors } from '@/components/ui';
+import { Avatar, Button, Faces, Field, FIXED, Icon, Row, s, Screen, success, T, tap, Tiles, useColors, type Tile } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { dateRange, daysTo, format, isPast, parse, toGo } from '@/lib/dates';
 import { inWords } from '@/lib/compare';
@@ -18,7 +18,7 @@ import { STATIONS } from '@/lib/moves';
 import { fromHome } from '@/lib/near';
 import { planWeek, wholePlan } from '@/lib/plan';
 import { whoSees } from '@/lib/private';
-import { committed, crewOf, findRace, headcount, inRaceWeek, ME } from '@/lib/select';
+import { committed, crewOf, findRace, headcount, inRaceWeek, ME, nameList } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES, TYPES, type Stage } from '@/lib/types';
 
@@ -54,8 +54,10 @@ export default function RaceSheet() {
     : week.left === 1 ? 'It’s race week, so there’s no time left to train for this one.'
     : `You’d join the ${whole} at week ${week.number}.`;
   const join = (stage: Stage) => {
+    const isNew = !mine?.stage && stage > 0 && stage < 3 && !past;
     setStage(race.id, stage);
     success();
+    if (isNew) router.push({ pathname: '/joined', params: { race: race.id } });
     if (stage === 3 && !medal) addMedal(race.id);
   };
   // Close the sheet first so the tab underneath is what you land on.
@@ -64,24 +66,49 @@ export default function RaceSheet() {
     router.dismissTo(tab === 'train' ? { pathname: '/train', params: { race: race.id } } : { pathname: '/friends', params: { crew: race.id } });
   };
 
-  return (
-    <Screen sheet>
-      <View style={[s.between, { alignItems: 'flex-start' }]}>
-        <View style={s.flex}>
-          <T kind="heading">{race.name}</T>
-          <T color={c.dim}>{dateRange(race)} · {race.city}</T>
-          {!!home && <T kind="small">{home}</T>}
-        </View>
-        <Close />
-      </View>
-      <View style={s.between}>
-        <View>
-          <T kind="huge" color={mine ? c.red : c.ink}>{n > 1 ? n : toGo(race)}</T>
-          {n > 1 && <T kind="small">days to go</T>}
-        </View>
-        <T style={[s.flex, { textAlign: 'right' }]}>{race.dist}</T>
-      </View>
+  const kind = TYPES[race.type], names = nameList(committed(state, race.id).filter((m) => m.person.id !== ME), Math.max(0, headcount(state, race.id) - (mine?.stage ? 1 : 0)));
+  const faces = committed(state, race.id).map((m) => m.person).filter((p) => p.id !== ME);
+  const tiles: Tile[] = mine ? [
+    ...(!past ? [{ ios: 'checklist', web: 'checklist', label: 'Plan', onPress: () => goTo('train') }] : []),
+    { ios: 'person.2.fill', web: 'group', label: 'Crew', onPress: () => goTo('crew') },
+    ...(mine.stage > 0 && !past && canInvite ? [race.private && race.mine
+      ? { ios: 'person.badge.plus', web: 'person_add', label: 'Invite', onPress: () => router.push({ pathname: '/invite-race', params: { race: race.id } }) }
+      : { ios: 'person.badge.plus', web: 'person_add', label: 'Invite', onPress: () => router.push({ pathname: '/send-plan', params: { race: race.id } }) }] : []),
+    ...(mine.stage > 0 ? [{ ios: 'photo', web: 'image', label: 'Picture', onPress: () => openShare(medal ? { medal: medal.id } : { race: race.id }) }] : []),
+  ] : [];
 
+  return (
+    <Screen
+      // Red is mine and blue is not, the same as on the map.
+      sheet tone={mine?.stage ? FIXED.red : FIXED.blue}
+      header={
+        <>
+          <View style={s.between}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Icon ios={kind.ios} web={kind.web} color={FIXED.white} />
+              <T kind="bold" color={FIXED.white}>{race.private ? `Private · ${kind.name}` : kind.name}</T>
+            </View>
+            <Close />
+          </View>
+          <View style={{ gap: 8 }}>
+            <T kind="hero" color={FIXED.white} numberOfLines={3} style={race.name.length > 22 ? { fontSize: 40, lineHeight: 40 } : undefined}>{race.name}</T>
+            <T color={FIXED.white}>{dateRange(race)} · {race.city}{home ? `\n${home}` : ''}</T>
+          </View>
+          <View style={[s.between, { alignItems: 'flex-end' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+              <T kind="hero" color={FIXED.white}>{n > 1 ? n : toGo(race)}</T>
+              {n > 1 && <T kind="bold" color={FIXED.white}>days to go</T>}
+            </View>
+            {!!race.dist && <T color={FIXED.white} style={[s.flex, { textAlign: 'right' }]}>{race.dist}</T>}
+          </View>
+          {!!names && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              {!!faces.length && <Faces people={faces} on={mine?.stage ? FIXED.red : FIXED.blue} />}
+              <T kind="bold" color={FIXED.white} style={s.flex}>{names} {/^1 person$|^[^, ]+$/.test(names) ? 'is' : 'are'} in</T>
+            </View>
+          )}
+        </>
+      }>
       {!!race.note && (
         <View>
           <T kind="sub">Details</T>
@@ -113,14 +140,8 @@ export default function RaceSheet() {
             ? <MedalRow first medal={medal} all={state.medals} onPress={() => addMedal(race.id)} />
             : <Button title="Add your time and medal" onPress={() => addMedal(race.id)} />)}
           {inRaceWeek(race) && mine.stage > 0 && <Button title="Get race ready" onPress={() => openRaceWeek(race.id)} />}
-          <View style={s.pair}>
-            {!past && <Button style={s.flex} quiet={inRaceWeek(race)} title="Training plan" onPress={() => goTo('train')} />}
-            <Button style={s.flex} quiet title="Crew" onPress={() => goTo('crew')} />
-          </View>
+          <Tiles items={tiles} />
           <GoalTimeRow race={race} />
-          {race.private && race.mine && !past && <Button title="Invite friends" onPress={() => router.push({ pathname: '/invite-race', params: { race: race.id } })} />}
-          {mine.stage > 0 && !past && canInvite && <Button quiet title="Send my plan to friends" onPress={() => router.push({ pathname: '/send-plan', params: { race: race.id } })} />}
-          {mine.stage > 0 && <Button quiet title="Share a picture" onPress={() => openShare(medal ? { medal: medal.id } : { race: race.id })} />}
         </>
       ) : (
         <View style={{ gap: 10 }}>
@@ -147,9 +168,8 @@ export default function RaceSheet() {
       <RaceFacts race={race} />
       {race.type === 'hyrox' && <MoveList title="The 8 stations" note="You run 1 km before each one. Weights are for women, then men, in the Open division. Check the rulebook for your race." moves={STATIONS.map(([amount, name, weight]) => ({ name, amount: weight ? `${amount} · ${weight}` : amount }))} />}
       <GearSummary race={race} />
-      <T kind="small">
-        {whoSees(state, race)}
-      </T>
+      <T kind="small">{whoSees(state, race)}</T>
+      {!race.id.startsWith('added-') && <T kind="small">Race names belong to their organizers. Race Crew isn’t connected to them or endorsed by them, and joining here doesn’t enter you in the race.</T>}
       {!!race.site && <Button quiet title={`Open ${race.site}`} onPress={() => { Linking.openURL(`https://${race.site}`).catch(() => {}); }} />}
       {mine && <Button quiet title="Leave this race" onPress={() => { if (race.id.startsWith('added-')) router.back(); leave(race.id); }} />}
       {LIVE && race.id.startsWith('added-') && !race.mine && <Button quiet title="Report this race" onPress={() => reportIt('race', race.id)} />}

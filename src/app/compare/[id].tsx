@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PairBars } from '@/components/compare-bits';
 import { GearUsed, Seal } from '@/components/medals';
+import { PlusCard, useLocked } from '@/components/plus-bits';
 import { Close, DateTile } from '@/components/race-bits';
 import { useSafety } from '@/components/safety';
 import { Avatar, Button, Chips, Icon, Row, s, Screen, T, tap, useColors } from '@/components/ui';
@@ -22,7 +23,7 @@ export default function Compare() {
   const { id, type: asked } = useLocalSearchParams<{ id: string; type?: RaceType }>();
   const { state } = useStore();
   const { reportIt, block } = useSafety();
-  const c = useColors();
+  const c = useColors(), locked = useLocked();
   const [who, setWho] = useState<Athlete>();
   const [error, setError] = useState('');
   const [pick, setPick] = useState<RaceType | undefined>(asked);
@@ -36,6 +37,7 @@ export default function Compare() {
     }
   }, [id]);
   useEffect(() => { load(); }, [load]);
+  if (locked && who && !who.friend) return <Screen sheet><View style={s.between}><T kind="title" style={s.flex}>Compare</T><Close /></View><PlusCard perk="compare" /></Screen>;
   if (!who)
     return (
       <Screen sheet onRefresh={load}>

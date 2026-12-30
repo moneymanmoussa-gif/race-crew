@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { openGoalTime, usePace } from '@/components/goal-bits';
 import { MoveList } from '@/components/moves';
 import { Sources, StepList } from '@/components/plan-bits';
+import { openPlus, useLocked } from '@/components/plus-bits';
 import { Close } from '@/components/race-bits';
 import { HowItWent, openWorkout, useToggle } from '@/components/training';
 import { Avatar, Button, Row, s, Screen, T, useColors } from '@/components/ui';
@@ -21,7 +22,7 @@ export default function SessionScreen() {
   const { race: id, level: l, week, i: n } = useLocalSearchParams<{ race: string; level: string; week: string; i: string }>();
   const { state } = useStore();
   const race = findRace(state, id);
-  const toggle = useToggle(race), paceOf = usePace(race);
+  const toggle = useToggle(race), paceOf = usePace(race), locked = useLocked();
   const c = useColors();
   const level = Math.min(2, Number(l) || 0) as Level, i = Number(n);
   const session = race && planWeek(race, level, parse(week)).sessions[i];
@@ -52,6 +53,7 @@ export default function SessionScreen() {
         {!!pace && <T kind="bold" color={c.blue}>{pace}</T>}
       </View>
       {couldPace && <Button quiet title="Set a goal time to get a pace" onPress={() => openGoalTime(race.id)} />}
+      {locked && !!mine?.stage && !!mine.aim && !!sessionPace(race, session.title, session.detail, mine.aim, state.medals, state.units) && <Button quiet title="See your pace for this with Plus" onPress={() => openPlus('pace')} />}
       {open && <Button quiet={on} title={on ? 'Done. Tap to undo' : 'I did it'} onPress={() => toggle(i)} />}
       {did && <HowItWent title={session.title} log={state.logs[`${race.id}|${week}|${i}`]} onPress={() => openWorkout(race.id, week, i)} />}
       {guide && (

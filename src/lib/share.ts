@@ -21,6 +21,10 @@ export function raceWords(s: State, race: Race, code = '', now?: Date): Words {
   };
 }
 
+/** Asks friends along, with the way to find me */
+export const crewWords = (race: Race, code: string) =>
+  `I’m in for ${race.name}, ${dateRange(race)}, ${race.city}. Come train for it with me on Race Crew?${code ? ` My friend code is ${code}.` : ''}`;
+
 export function medalWords(s: State, medal: Medal, showTime: boolean, code = ''): Words {
   const time = showTime ? clock(medal.secs) : '';
   const pb = !!time && s.medals.filter((m) => m.type === medal.type && m.secs).length > 1 && best(medal.type, s.medals)?.id === medal.id;

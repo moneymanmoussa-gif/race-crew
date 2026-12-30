@@ -45,7 +45,7 @@ function HowDidItGo({ race }: { race: Race }) {
       </View>
       <View style={s.pair}>
         <Button style={s.flex} title="I finished" onPress={() => { setStage(race.id, 3); addMedal(race.id); }} />
-        <Button style={[s.flex, { backgroundColor: c.bg }]} quiet title="I didn’t race" onPress={missed} />
+        <Button style={s.flex} quiet title="I didn’t race" onPress={missed} />
       </View>
     </View>
   );

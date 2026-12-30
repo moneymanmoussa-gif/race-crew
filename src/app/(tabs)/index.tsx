@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -21,7 +21,12 @@ const CHIPS: [Filter, string][] = [FILTERS[0], FILTERS[1], ['clubs', 'Run clubs'
 const openPerson = (id: string) => router.navigate({ pathname: '/person/[id]', params: { id } });
 
 export default function MapScreen() {
-  const { state, filter, setFilter } = useStore();
+  const { state, filter, setFilter, party, setParty } = useStore();
+  useEffect(() => {
+    if (!party || !state.mine[party]) return;
+    setParty(null);
+    router.push({ pathname: '/joined', params: { race: party } });
+  }, [party, setParty, state.mine]);
   const c = useColors();
   const inset = useSafeAreaInsets();
   const [q, setQ] = useState('');

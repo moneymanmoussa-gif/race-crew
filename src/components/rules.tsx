@@ -1,9 +1,18 @@
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
+import { openPage, pageUrl, type Page } from '@/lib/legal';
 import { Button, IconButton, s, Screen, T } from './ui';
 
-const PRIVACY = process.env.EXPO_PUBLIC_PRIVACY_URL;
-
+/** The parts of site/terms.html people should not have to look for */
+const TERMS = [
+  ['For adults', 'Race Crew is for people 18 and over.'],
+  ['Not medical advice', 'Plans, paces and tips are general information, not from your doctor or coach. Check with a doctor before you start, above all with a health condition, an injury or a pregnancy. Stop if something hurts. Training and racing carry risks, and you take part at your own risk.'],
+  ['Not the race', 'Picking a race here doesn’t enter you in it. Dates and details come from public listings and can be wrong, so check with the organizer. Race names belong to their owners. Race Crew isn’t connected to them or endorsed by them.'],
+  ['Meeting people', 'We don’t check who people are. Meet in public places and tell someone where you’re going.'],
+  ['What you write', 'It stays yours. You let us show it to the people described below, and we can take it down if it breaks the rules.'],
+  ['Race Crew Plus', 'The app is free. Plus is an optional subscription that renews until you cancel it in your Apple account settings.'],
+];
+const PAGES: [Page, string][] = [['terms', 'Terms of use'], ['privacy', 'Privacy policy'], ['health-data', 'Health data policy'], ['support', 'Get help']];
 const RULES = [
   ['Be kind.', 'No hate, threats, bullying or harassment.'],
   ['Keep it clean.', 'No sexual content, and nothing that shows or shares anyone without their consent.'],
@@ -27,14 +36,15 @@ export function Rules({ onClose }: { onClose: () => void }) {
   return (
     <Screen sheet>
       <View style={s.between}>
-        <T kind="title" style={s.flex}>Rules and privacy</T>
+        <T kind="title" style={s.flex}>Terms, rules and privacy</T>
         <IconButton ios="xmark" web="close" label="Close" onPress={onClose} />
       </View>
+      <Section title="The short version of the terms" rows={TERMS} />
       <Section title="Community rules" rows={RULES} />
       <T>We do not tolerate abuse. Break these rules and your posts can be removed and your account closed. To report something, tap a person or the dots beside a post or comment. We review reports within 24 hours.</T>
       <Section title="Who sees what" rows={SEEN} />
       <T>You can delete your account at any time from the You tab. Reports are kept, and a race you added stays, without your name, if other people are on it.</T>
-      {!!PRIVACY && <Button quiet title="Read the full privacy policy" onPress={() => { Linking.openURL(PRIVACY).catch(() => {}); }} />}
+      {PAGES.map(([page, title]) => !!pageUrl(page) && <Button key={page} quiet title={title} onPress={() => openPage(page)} />)}
     </Screen>
   );
 }

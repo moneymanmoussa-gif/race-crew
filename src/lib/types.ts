@@ -226,6 +226,10 @@ export type State = {
   seen: string[];
   /** The version of the terms I agreed to. Null when there is nothing to ask, like in the demo. */
   agreed: string | null;
+  /** Race Crew Plus, as the offer and the day it started, see plus.ts. Only in the demo until payments are set up. */
+  plus: string | null;
+  /** Remind me before the free week ends */
+  plusRemind: boolean;
 };
 
 /** Someone in a list of people to compare with, with their best race of that kind. */
@@ -300,6 +304,8 @@ export const EMPTY: State = {
   links: {},
   seen: [],
   agreed: null,
+  plus: null,
+  plusRemind: false,
 };
 
 export const LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;
