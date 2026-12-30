@@ -4,38 +4,33 @@ import { View } from 'react-native';
 import { ask } from '@/lib/ask';
 import { findPerson, firstName, ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
-import { goingLine, hour, isToday, meetAsks, meetTitle, meetWaiting, myMeets, when } from '@/lib/together';
+import { goingLine, hour, isToday, meetTitle, meetWaiting, myMeets, when } from '@/lib/together';
 import type { Meet } from '@/lib/types';
 import { Bib, Button, s, success, T, useColors } from './ui';
 
 /** A friend asks me to train with them, shown as a race bib. */
-export function MeetAsks() {
+export function MeetAskCard({ meet: m }: { meet: Meet }) {
   const { state, answerMeet } = useStore();
   const c = useColors();
+  const host = findPerson(state, m.host);
+  if (!host) return null;
   return (
-    <>
-      {meetAsks(state).map((m) => {
-        const host = findPerson(state, m.host)!;
-        return (
-          <View key={m.id} style={[s.card, { backgroundColor: c.soft, gap: 14 }]}>
-            <View>
-              <T kind="bold">{firstName(host)} invited you to a {meetTitle(m).toLowerCase()}</T>
-              {m.size > 1 && <T>{goingLine(m)}.</T>}
-            </View>
-            <Bib race={`${meetTitle(m)} with ${firstName(host)}`} name={hour(m.time)} size={40} foot={when(m).split(' at ')[0]} />
-            <View>
-              <T kind="bold">{m.place}</T>
-              {!!m.note && <T>“{m.note}”</T>}
-            </View>
-            <View style={s.pair}>
-              <Button style={s.flex} title="I’m going" onPress={() => { answerMeet(m.id, true); success(); }} />
-              <Button style={s.flex} quiet title="Can’t make it" onPress={() => { answerMeet(m.id, false); }} />
-            </View>
-            <T kind="small">Everyone going sees your name.</T>
-          </View>
-        );
-      })}
-    </>
+    <View style={[s.card, { backgroundColor: c.soft, gap: 14 }]}>
+      <View>
+        <T kind="bold">{firstName(host)} invited you to a {meetTitle(m).toLowerCase()}</T>
+        {m.size > 1 && <T>{goingLine(m)}.</T>}
+      </View>
+      <Bib race={`${meetTitle(m)} with ${firstName(host)}`} name={hour(m.time)} size={40} foot={when(m).split(' at ')[0]} />
+      <View>
+        <T kind="bold">{m.place}</T>
+        {!!m.note && <T>“{m.note}”</T>}
+      </View>
+      <View style={s.pair}>
+        <Button style={s.flex} title="I’m going" onPress={() => { answerMeet(m.id, true); success(); }} />
+        <Button style={s.flex} quiet title="Can’t make it" onPress={() => { answerMeet(m.id, false); }} />
+      </View>
+      <T kind="small">Everyone going sees your name.</T>
+    </View>
   );
 }
 

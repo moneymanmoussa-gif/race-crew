@@ -43,6 +43,8 @@ export function restore(raw: string | null, blank: State): State | null {
   s.days = Object.fromEntries(Object.entries(s.days).filter(([, d]) => isBag(d)).map(([k, d]) => [k, { week: good(d.week), from: good(d.from) }]));
   s.done = Object.fromEntries(Object.entries(s.done).filter(([k, list]) => isDay(k.split('|')[1]) && Array.isArray(list)).map(([k, list]) => [k, list.filter(Number.isInteger)]));
   s.logs = Object.fromEntries(Object.entries(s.logs).filter(([k, w]) => isDay(k.split('|')[1]) && isBag(w)));
+  s.invitedBy = Object.fromEntries(Object.entries(s.invitedBy).filter(([, p]) => isBag(p) && typeof p.id === 'string' && typeof p.name === 'string'));
+  s.cities = s.cities.filter((x) => typeof x === 'string');
   if (!isLevel(s.level)) s.level = 0;
   if (s.units !== 'mi' && s.units !== 'km') s.units = 'mi';
   return s;

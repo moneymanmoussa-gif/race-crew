@@ -27,7 +27,7 @@ import { RACES } from '../src/lib/races';
 import { raceAsks, toInvite, whoSees } from '../src/lib/private';
 import { demoAthlete, demoAthletes, demoState } from '../src/lib/sample';
 import { article, best, canCheck, clock, hangs, isResultLink, profileRank, readDate, typeDate, rankFor, RANKS, STANDARDS, tooFast, toSecs, typeRank } from '../src/lib/medals';
-import { canShareRace, drawing, medalWords, raceWords, weekWords } from '../src/lib/share';
+import { canShareRace, drawing, medalWords, raceWords, weekDays, weekWords } from '../src/lib/share';
 import { startSteps } from '../src/lib/start';
 import { bests, looks, say, scale, sum, trend, weeksBack } from '../src/lib/progress';
 import { monthMarks, seasonOf, tooClose, weeksApart } from '../src/lib/season';
@@ -36,7 +36,7 @@ import { remindersFor } from '../src/lib/reminders';
 import { findCities, searchRaces, wordMatch, friendsRacing, inRaceWeek, justRaced, myRaceWeek, packed, raceWhen, workouts, allPeople, alsoDid, committed, crewOf, doneThisWeek, extrasThisWeek, friendsOf, headcount, hitGoal, lastWeeks, listNames, me as self, ME, myNudges, nameList, nextRace, nudgeRace, nudgeState, streak, progress, upcoming, usedBy, weekKey, weekOf } from '../src/lib/select';
 import { mainRace } from '../src/lib/select';
 import { endOf, invites, isOver, MEASURES, myChallenges, myScore, nextMonday, scoreText, standings, status } from '../src/lib/challenge';
-import { describe, fivesLine, NUDGES, nudgeWorked, planMessage } from '../src/lib/social';
+import { describe, fivesLine, NUDGES, nudgeWorked, planMessage, medalOf } from '../src/lib/social';
 import { goingLine, hour, meetAsks, meetWaiting, myMeets, newComment, newComments, when } from '../src/lib/together';
 import { EMPTY, TYPES, type Act, type Athlete, type Challenge, type Medal, type Meet, type Race, type RaceType, type State } from '../src/lib/types';
 
@@ -296,7 +296,7 @@ test('race facts are sensible and follow miles or km', () => {
 });
 test('home cities can be found by name, state and country', () => {
   assert.ok(CITY_NAMES.length > 1000 && CITY_NAMES.every((n) => n.length <= 40 && Math.abs(CITIES[n][0]) < 80 && Math.abs(CITIES[n][1]) <= 180));
-  assert.deepEqual(findCities('portland'), ['Portland', 'Portland, ME']); assert.deepEqual(findCities('austin tx'), ['Austin']);
+  assert.deepEqual(findCities('portland', 2), ['Portland', 'Portland, ME']); assert.deepEqual(findCities('austin tx'), ['Austin']);
   assert.equal(findCities('sao paulo')[0], 'São Paulo, Brazil'); assert.ok(findCities('colorado').includes('Denver'));
   assert.equal(findCities('').length, 8); assert.deepEqual(findCities('zzz'), []);
   for (const n of Object.keys(BARE)) assert.ok(CITIES[n], n);
@@ -722,6 +722,26 @@ test('a week picture counts plan sessions and extra workouts', () => {
   s.mine['ma-chi'].goal = 2;
   s.mine['ma-nyc'] = { stage: 1, level: 0, goal: null, bib: '' };
   assert.ok(weekWords(s, '', now)!.lines.includes('Week goal hit'), 'the goal of the race it names, not of every race');
+});
+
+test('a week picture hangs every workout under its own day', () => {
+  const now = new Date(2027, 6, 7), s = sharer(), extra = (id: string, day: string, kind: 'run' | 'swim' | 'gym') => ({ id, day, kind, log: { meters: null, secs: 1800, feel: null, note: null } });
+  assert.deepEqual(weekDays(s, now), [[], [], [], [], [], [], []]);
+  s.extras = [extra('a', '2027-07-05', 'run'), extra('b', '2027-07-06', 'swim'), extra('c', '2027-07-06', 'gym'), extra('d', '2027-07-11', 'run'), extra('e', '2027-07-04', 'run'), extra('f', '2027-07-12', 'run')];
+  assert.deepEqual(weekDays(s, now).map((d) => [...d].sort()), [['run'], ['gym', 'swim'], [], [], [], [], ['run']], 'last week and next week stay out');
+  assert.equal(weekDays(s, now).flat().length, Number(weekWords(s, '', now)!.big));
+  // The week the clocks change is an hour short, and Sunday is still Sunday.
+  s.extras = [extra('g', '2027-03-14', 'run'), extra('h', '2027-03-08', 'gym')];
+  assert.deepEqual(weekDays(s, new Date(2027, 2, 14)), [['gym'], [], [], [], [], [], ['run']]);
+});
+
+test('a medal in the feed knows its time, and one we no longer have still shows', () => {
+  const s = demoState(), act = (item: string) => ({ who: 'ben', item, at: '2026-12-29T10:00:00Z', fives: [], comments: [] });
+  const known = medalOf(s, act('medal|marathon|4|New York City Marathon'))!;
+  assert.deepEqual([known.name, known.rank, known.secs], ['New York City Marathon', 4, 9742]);
+  const gone = medalOf(s, act('medal|half|1|A|Strange|Name'))!;
+  assert.deepEqual([gone.name, gone.secs, gone.date], ['A|Strange|Name', null, '2026-12-29']);
+  for (const item of ['race|ma-bos|1', 'medal|cycling|2|Tour', 'medal|half|9|Half', 'win|x|count|3']) assert.equal(medalOf(s, act(item)), null, item);
 });
 
 test('the map on a picture holds the whole line, for every race and from both sides of the world', () => {

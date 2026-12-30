@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
+import { shortName } from './new-race';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
@@ -12,13 +13,15 @@ import { moveSession, resetDays } from './days';
 import { TERMS } from './terms';
 import type { Focus } from './map-model';
 import { hangs } from './medals';
+import { MOST_CITIES } from './places';
+import { dropPhotos } from './photo-store';
 import { allowReminders, clearReminders } from './remind';
 import { restore } from './restore';
 import type { Offer } from './plus';
-import { demoState } from './sample';
+import { demoInviter, demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, threadKey, type Snapshot } from './snapshot';
-import { EMPTY, type Activity, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Source, type Stage, type State, type Units, type Workout } from './types';
+import { EMPTY, type Activity, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Inviter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Source, type Stage, type State, type Units, type Workout } from './types';
 import { isEmpty } from './workout';
 
 const CACHE = 'race-crew/v7/';
@@ -36,6 +39,9 @@ const log = (s: State, prefix: string, item?: string, w?: Workout): State => ({
 
 /** The feed with nothing someone did or wrote */
 const without = (s: State, id: string) => s.feed.filter((f) => f.who !== id).map((f) => ({ ...f, comments: f.comments.filter((k) => k.who !== id) }));
+
+/** The parts of an added race its owner can change, as the server takes them */
+const raceParts = (r: Pick<Race, 'name' | 'city' | 'start' | 'end' | 'lat' | 'lon' | 'exact' | 'place' | 'dist' | 'site' | 'note'>) => ({ name: r.name, city: r.city, start: r.start, end: r.end || null, lat: r.lat, lon: r.lon, exact: !!r.exact, place: r.place ?? null, dist: r.dist, site: r.site, note: r.note ?? null });
 
 type Profile = { name: string; home: string; level: Level };
 
@@ -304,15 +310,28 @@ function useStoreValue() {
         return act((s) => ({ ...s, posts: [{ id, race, who: ME, text, at: new Date().toISOString() }, ...s.posts] }), () => rpc('add_post', { p_id: id, p_race: race, p_body: text }), true);
       },
       deletePost: (id: string) => act((s) => ({ ...s, posts: s.posts.filter((p) => p.id !== id) }), () => rpc('delete_post', { p_id: id })),
+      /** Put a city on my map, or take it off. */
+      setCity: (city: string, on: boolean) => {
+        setState((s) => ({ ...s, cities: [...(on ? [city] : []), ...s.cities.filter((x) => x !== city)].slice(0, MOST_CITIES) }));
+        savePrivate();
+      },
       /** `to` is who to invite, for a private race. */
       addRace: (race: Omit<Race, 'id'>, to: string[] = []) => {
         const id = `added-${Crypto.randomUUID()}`;
         const sent = act(
           (s) => ({ ...s, added: [...s.added, { ...race, id, asked: to }], mine: { ...s.mine, [id]: { stage: 1, level: s.level, goal: null, bib: '' } } }),
-          () => rpc('add_race', { p_id: id, p_type: race.type, p_name: race.name, p_city: race.city, p_start: race.start, p_lat: race.lat, p_lon: race.lon, p_private: !!race.private, p_note: race.note ?? null, p_to: to }),
+          () => rpc('add_race', { p_id: id, p_type: race.type, p_race: raceParts(race), p_private: !!race.private, p_to: to }),
           true,
         );
         return { id, sent };
+      },
+      /** Change a race I added. Everyone on it sees the change, and what the date was. */
+      changeRace: (id: string, to: Parameters<typeof raceParts>[0]) => {
+        const race = raceParts(to);
+        return act(
+          (s) => ({ ...s, added: s.added.map((r) => (r.id === id ? { ...r, ...race, end: race.end ?? '', was: race.start === r.start ? r.was : race.start === r.was ? null : r.start, label: shortName(race.name) } : r)) }),
+          () => rpc('change_race', { p_race: id, p_new: race }), true,
+        );
       },
       inviteRace: (id: string, to: string[]) =>
         act((s) => ({ ...s, added: s.added.map((r) => (r.id === id ? { ...r, asked: [...(r.asked ?? []), ...to] } : r)) }), () => rpc('invite_race', { p_race: id, p_to: to }), true),
@@ -320,13 +339,14 @@ function useStoreValue() {
         act((s) => ({ ...s, raceAsks: s.raceAsks.filter((x) => x.race !== id), added: s.added.filter((r) => r.id !== id) }), () => rpc('decline_race', { p_race: id }), true),
       /** Let everyone see a private race I added. */
       openRace: (id: string) =>
-        act((s) => ({ ...s, added: s.added.map((r) => (r.id === id ? { ...r, private: false, asked: [], dist: 'Added by you' } : r)) }), () => rpc('open_race', { p_race: id }), true),
-      report: async (kind: 'post' | 'person' | 'race' | 'comment', target: string, reason: string) => {
+        act((s) => ({ ...s, added: s.added.map((r) => (r.id === id ? { ...r, private: false, asked: [] } : r)) }), () => rpc('open_race', { p_race: id }), true),
+      report: async (kind: 'post' | 'person' | 'race' | 'comment' | 'picture', target: string, reason: string) => {
         const ok = await act(
           (s) => (kind === 'post' ? { ...s, posts: s.posts.filter((p) => p.id !== target) } : kind === 'comment' ? { ...s, feed: s.feed.map((f) => ({ ...f, comments: f.comments.filter((k) => k.id !== target) })) } : s),
           () => rpc('report', { p_kind: kind, p_target: target, p_reason: reason }), true,
         );
         if (ok) tell('Thanks for telling us', 'We review reports within 24 hours.');
+        return ok;
       },
       setBlock: (id: string, name: string, on: boolean) =>
         act(
@@ -390,6 +410,22 @@ function useStoreValue() {
         const ok = await send(async () => { got = await rpc<string>('add_friend', { p_code: code }); }, now.current.state, true, 'Not added');
         if (ok) tell(got === 'friends' ? 'You’re friends now' : 'Request sent', got === 'friends' ? undefined : 'You’ll see each other once they say yes.');
         return ok;
+      },
+      /** Whose friend code is this? Null when it is nobody's. */
+      whoInvited: async (code: string): Promise<Inviter | null> => (LIVE ? rpc<Inviter | null>('who_invited', { p_code: code }) : demoInviter(now.current.state, code)),
+      /** I signed up with this friend's code. Remember who it was on their races, and ask to be friends. */
+      acceptInvite: (from: Inviter, code: string) => {
+        setState((s) => ({ ...s, invitedBy: { ...s.invitedBy, ...Object.fromEntries(from.races.map((id) => [id, { id: from.id, name: from.name }])) } }));
+        // Signing up must not stop here if they are gone by now.
+        return send(() => rpc('add_friend', { p_code: code }).catch((e) => console.warn('Could not add who invited me', e)), now.current.state, true);
+      },
+      /** I sent my friend code with this race, so whoever signs up with it may see that I am on it. */
+      inviteTo: (race: Race) => { if (LIVE && !race.private) line.current = line.current.then(() => rpc('invite_to_race', { p_race: race.id })).then(() => {}, (e) => console.warn('Could not save the invitation', e)); },
+      /** Someone too young was signing up. Nothing is kept, not even the sign-in. */
+      turnAway: async () => {
+        if (!LIVE) return;
+        await rpc('delete_account').catch((e) => console.warn('Could not remove the sign-in', e));
+        await db?.auth.signOut({ scope: 'local' });
       },
       askFriend: (id: string) => act((s) => ({ ...s, asked: [...s.asked, id] }), () => rpc('ask_friend', { p_user: id }), true),
       answerFriend: (id: string, yes: boolean) =>
@@ -477,6 +513,7 @@ function useStoreValue() {
         clearReminders();
         await db?.auth.signOut({ scope: 'local' });
         if (id) await AsyncStorage.removeItem(CACHE + id);
+        if (id) await dropPhotos(id).catch(() => {});
         tell('Account deleted', 'Your profile, races, check-ins and posts are gone.');
       },
     };

@@ -2,7 +2,7 @@
 
 ## Done
 
-- **The live database** is the Supabase project `race-crew` (`pcvpsdezmhnqcmkelamo`, US East, free plan). Every file in `supabase/migrations` up to `0014` has been run on it, so never edit those. Put new changes in a new file. (`0002_seed.sql` is the exception: it is safe to run again after changing the race list.)
+- **The live database** is the Supabase project `race-crew` (`pcvpsdezmhnqcmkelamo`, US East, free plan). Every file in `supabase/migrations` up to `0017` has been run on it, so never edit those. Put new changes in a new file. (`0002_seed.sql` is the exception: it is safe to run again after changing the race list.)
 - **iPhone builds use it.** Its address and publishable key are in `eas.json`. Both are safe to ship in the app. Never put a secret key there.
 
 On your own computer the app still runs as a demo with made-up people. To use the live database there, copy `.env.example` to `.env` and fill in the same two values.
@@ -35,6 +35,11 @@ delete from app.wishes where from_user = 'PERSON-ID';
 -- Remove a workout note
 update app.checkins set note = null where user_id = 'PERSON-ID' and note is not null;
 update app.extras set note = null where user_id = 'PERSON-ID' and note is not null;
+
+-- Look at a reported picture: copy its evidence, which starts with data:image, into the address bar of a browser.
+-- Then take the picture down, or put a wrongly reported one back. Three reports hide it automatically.
+delete from app.faces where user_id = 'PERSON-ID';
+update app.faces set hidden = false where user_id = 'PERSON-ID';
 
 -- Close someone's account
 delete from auth.users where id = 'PERSON-ID';

@@ -9,6 +9,7 @@ import { openAthletes } from '@/components/compare-bits';
 import { ComebackCard, openPlans, ReadyCard } from '@/components/plan-bits';
 import { openPlus, useLocked } from '@/components/plus-bits';
 import { TodaysMeets } from '@/components/meet-bits';
+import { TopMedal } from '@/components/race-medal';
 import { MyRaceCards } from '@/components/race-week';
 import { DoneRow, GoalPicker, NudgeButton, NudgeCard, openExtra, openProgress, openSeason, openSession, openShare, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
 import { Button, Chips, FIXED, Row, s, Screen, success, T, useColors } from '@/components/ui';
@@ -83,7 +84,7 @@ export default function TrainScreen() {
   const now = open.find((p) => p.date === today)?.i ?? -1, next = open.find((p) => p.date > today);
   const did = plan.find((p) => p.date === today && done.includes(p.i))?.i ?? -1;
   const logOf = (i: number) => state.logs[`${weekKey(race.id)}|${i}`];
-  const total = totalsLine(workouts(state, self).filter((w) => w.week === start && (w.extra || w.race.id === race.id)), state.units);
+  const time = totalsLine(workouts(state, self).filter((w) => w.week === start && (w.extra || w.race.id === race.id)), state.units), total = time && `${time} so far`;
   const friends = committed(state, race.id).filter((m) => m.person.friend);
   // What to keep in a busy week, less what is done already
   const key = keySessions(week), keep = [...new Set(week.sessions.filter((q, i) => q.key && !done.includes(i)).map((q) => q.title))];
@@ -93,18 +94,21 @@ export default function TrainScreen() {
       onRefresh={LIVE ? refresh : undefined}
       header={
         <>
-          <View>
-            <T kind="title" color={FIXED.white}>{week.waiting ? 'Getting ready' : week.left === 1 ? 'Race week' : `Week ${week.number} of ${week.length}`}</T>
-            <T color={FIXED.onBlue}>{race.name} · {toGo(race)}</T>
+          <View style={{ flexDirection: 'row', gap: 14 }}>
+            <View style={[s.flex, { gap: 8 }]}>
+              <View>
+                <T kind="title" color={FIXED.white}>{week.waiting ? 'Getting ready' : week.left === 1 ? 'Race week' : `Week ${week.number} of ${week.length}`}</T>
+                <T color={FIXED.onBlue}>{race.name}, {toGo(race)}</T>
+              </View>
+              <T color={FIXED.white}>{week.note}</T>
+              {!!weekTotal(week, state.units) && <T color={FIXED.onBlue}>{weekTotal(week, state.units)}</T>}
+            </View>
+            <TopMedal race={race} />
           </View>
           <View style={{ flexDirection: 'row', gap: 3 }} accessible accessibilityLabel={week.waiting ? 'Plan not started' : `Week ${week.number} of ${week.length}`}>
             {Array.from({ length: week.length }, (_, i) => (
               <View key={i} style={{ flex: 1, height: 26, borderRadius: 3, backgroundColor: week.waiting || i >= week.number ? '#ffffff44' : i === week.number - 1 ? '#ff6a4a' : FIXED.white }} />
             ))}
-          </View>
-          <View>
-            <T color={FIXED.white}>{week.note}</T>
-            {!!weekTotal(week, state.units) && <T color={FIXED.onBlue}>{weekTotal(week, state.units)}</T>}
           </View>
           <Button quiet title="See the whole plan" onPress={() => router.push({ pathname: '/whole-plan', params: { race: race.id } })} />
         </>

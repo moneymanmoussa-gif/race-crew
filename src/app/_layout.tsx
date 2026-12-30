@@ -9,6 +9,8 @@ import { Agree } from '@/components/agree';
 import { Offline } from '@/components/offline';
 
 import { LIVE } from '@/lib/backend';
+import { FacesProvider } from '@/lib/faces';
+import { PhotosProvider } from '@/lib/medal-photos';
 import { TERMS } from '@/lib/terms';
 import { StoreProvider, useStore } from '@/lib/store';
 
@@ -20,7 +22,11 @@ SplashScreen.preventAutoHideAsync();
 export default function RootLayout() {
   return (
     <StoreProvider>
-      <Root />
+      <FacesProvider>
+        <PhotosProvider>
+          <Root />
+        </PhotosProvider>
+      </FacesProvider>
     </StoreProvider>
   );
 }
@@ -52,14 +58,17 @@ function Root() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="race/[id]" options={sheet} />
           <Stack.Screen name="person/[id]" options={sheet} />
+          <Stack.Screen name="city/[id]" options={sheet} />
           <Stack.Screen name="club/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="add-race" options={{ presentation: 'modal' }} />
           <Stack.Screen name="gear/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="add-friend" options={{ presentation: 'modal' }} />
           <Stack.Screen name="send-plan" options={{ presentation: 'modal' }} />
           <Stack.Screen name="invite-race" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="picture" options={{ presentation: 'modal' }} />
           <Stack.Screen name="log" options={{ presentation: 'modal' }} />
           <Stack.Screen name="medal" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="medal-wall" options={{ presentation: 'modal' }} />
           <Stack.Screen name="check" options={{ presentation: 'modal' }} />
           <Stack.Screen name="review" options={{ presentation: 'modal' }} />
           <Stack.Screen name="plan" options={{ presentation: 'modal' }} />

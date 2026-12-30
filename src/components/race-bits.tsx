@@ -1,44 +1,73 @@
 import { router } from 'expo-router';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { LIVE } from '@/lib/backend';
 import { daysTo, format, isPast, parse, toGo } from '@/lib/dates';
 import { raceFacts } from '@/lib/facts';
 import { GEAR, TIPS } from '@/lib/gear';
-import { committed, firstName, gearFor, gearKey, headcount, listNames, nameList, usedBy } from '@/lib/select';
+import { committed, firstName, gearFor, gearKey, headcount, inviterOf, listNames, nameList, usedBy } from '@/lib/select';
 import { useStore } from '@/lib/store';
-import { STAGES, type Race } from '@/lib/types';
-import { Button, Faces, FIXED, IconButton, Row, s, T, useColors } from './ui';
+import { STAGES, TYPES, type Race } from '@/lib/types';
+import { RaceMedal, wonAt } from './race-medal';
+import { Avatar, Button, Faces, FIXED, IconButton, Row, s, T, useColors } from './ui';
 
-export function DateTile({ race, mine }: { race: Race; mine: boolean }) {
-  const c = useColors();
-  const d = parse(race.start);
-  const ink = mine ? FIXED.white : c.ink;
+/** Blue for a race on offer and red for one of mine, the same as the bibs on the map. */
+export function TinyBib({ top, mine, width = 52, children }: { top: string; mine: boolean; width?: number; children: ReactNode }) {
+  const c = useColors(), tone = mine ? FIXED.red : FIXED.blue;
   return (
-    <View style={{ width: 52, borderRadius: 8, paddingVertical: 5, alignItems: 'center', backgroundColor: mine ? FIXED.red : c.soft }}>
-      <T kind="small" maxFontSizeMultiplier={1.2} color={ink} style={{ fontSize: 13, lineHeight: 16 }}>{format(d, { month: 'short' })}</T>
-      <T kind="heading" maxFontSizeMultiplier={1.2} color={ink} style={{ lineHeight: 25 }}>{d.getDate()}</T>
+    <View style={{ width, borderRadius: 9, overflow: 'hidden', borderWidth: 1.5, borderColor: tone, backgroundColor: c.bg }}>
+      <View style={{ backgroundColor: tone, alignItems: 'center', paddingBottom: 1 }}>
+        <T kind="small" maxFontSizeMultiplier={1.2} numberOfLines={1} color={FIXED.white} style={{ fontSize: 13, lineHeight: 17, fontWeight: '700' }}>{top}</T>
+      </View>
+      <View style={{ minHeight: 32, alignItems: 'center', justifyContent: 'center' }}>{children}</View>
     </View>
   );
+}
+
+export function DateTile({ race, mine }: { race: Race; mine: boolean }) {
+  const d = parse(race.start);
+  return <TinyBib top={format(d, { month: 'short' })} mine={mine}><T kind="heading" maxFontSizeMultiplier={1.2}>{d.getDate()}</T></TinyBib>;
 }
 
 /** `away` is how far it is, when the list is about that. */
 export function RaceRow({ race, first, away }: { race: Race; first?: boolean; away?: string }) {
   const { state } = useStore();
-  const c = useColors();
   const mine = state.mine[race.id];
   const crew = committed(state, race.id), pals = crew.filter((m) => m.person.friend).map((m) => m.person), n = daysTo(race);
   const soon = isPast(race) ? '' : n < 14 ? toGo(race) : `In ${Math.round(n / 7)} weeks`;
+  const line = [away, soon, mine ? STAGES[mine.stage] : nameList(crew, headcount(state, race.id))].filter(Boolean).join(' · ');
+  const medal = state.medals.find((m) => m.race === race.id);
   return (
     <Row
-      first={first} title={race.name} sub={`${[race.private && 'Private', race.city, away].filter(Boolean).join(' · ')}\n${[soon, nameList(crew, headcount(state, race.id))].filter(Boolean).join(' · ')}`} left={<DateTile race={race} mine={!!mine} />}
-      right={mine ? <T kind="bold" color={c.red} style={{ fontSize: 14 }}>{STAGES[mine.stage]}</T> : pals.length ? <Faces people={pals} size={28} most={3} /> : undefined}
+      first={first} title={race.name} left={<DateTile race={race} mine={!!mine} />}
+      sub={[race.private && 'Private', TYPES[race.type].name, race.city].filter(Boolean).join(' · ')}
+      below={!!line && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {!!pals.length && <Faces people={pals} size={22} most={3} />}
+          <T kind="small" style={s.flex}>{line}</T>
+        </View>
+      )}
+      right={<RaceMedal {...wonAt(race)} id={medal?.id} rank={medal?.rank ?? 1} size={56} strap={0.12} label="" />}
       onPress={() => router.push({ pathname: '/race/[id]', params: { id: race.id } })}
     />
   );
 }
 
 /** Weather, rain, height and hills. Nothing for a race someone added. */
+/** The friend who brought me to this race, on their race */
+export function InvitedBy({ race, color }: { race: Race; color?: string }) {
+  const { state } = useStore();
+  const who = inviterOf(state, race.id);
+  if (!who) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+      <Avatar person={who} />
+      <T kind="bold" color={color} style={s.flex}>{firstName(who)} invited you to this one</T>
+    </View>
+  );
+}
+
 export function RaceFacts({ race }: { race: Race }) {
   const { state } = useStore();
   const c = useColors();

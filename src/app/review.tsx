@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { Medal } from '@/components/medals';
 import { Close } from '@/components/race-bits';
+import { RaceMedal } from '@/components/race-medal';
 import { Button, s, Screen, success, T, useColors } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { explain, rpc } from '@/lib/backend';
@@ -61,7 +61,7 @@ function ClaimCard({ claim: x, decide }: { claim: Claim; decide: (claim: Claim, 
   return (
     <View style={[s.card, { backgroundColor: c.soft, gap: 12 }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Medal type={x.type} rank={x.goal} size={48} />
+        <RaceMedal type={x.type} name={x.race} date={x.date} rank={x.goal} size={56} strap={0.14} />
         <View style={s.flex}>
           <T kind="bold">{x.person} {x.goal > 2 ? `is going for ${RANKS[x.goal].toLowerCase()}` : 'wants this finish checked'}</T>
           <T kind="small">{TYPES[x.type].name}{cut ? `. Needs ${clock(cut)} or faster` : ''}</T>

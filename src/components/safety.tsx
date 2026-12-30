@@ -1,4 +1,5 @@
 import { ask, type Choice } from '@/lib/ask';
+import { useFaces } from '@/lib/faces';
 import { useStore } from '@/lib/store';
 
 const REASONS = ['Rude or hateful', 'Spam or fake', 'Unsafe or sexual'];
@@ -6,8 +7,12 @@ const REASONS = ['Rude or hateful', 'Spam or fake', 'Unsafe or sexual'];
 /** Report and block, used on people, posts and races that someone added. */
 export function useSafety() {
   const { report, setBlock } = useStore();
+  const { faces, dropFace } = useFaces();
   const reportIt = (kind: 'post' | 'person' | 'race' | 'comment', target: string) =>
-    ask('Why are you reporting this?', undefined, REASONS.map((text): Choice => ({ text, onPress: () => { report(kind, target, text); } })));
+    ask('Why are you reporting this?', undefined, [
+      ...REASONS.map((text): Choice => ({ text, onPress: () => { report(kind, target, text); } })),
+      ...(kind === 'person' && faces[target] ? [{ text: 'Their picture', onPress: () => { report('picture', target, 'Their picture').then((ok) => { if (ok) dropFace(target); }); } }] : []),
+    ]);
   const block = (id: string, name: string, then?: () => void) =>
     ask(`Block ${name}?`, 'You will not see each other anywhere in the app. They are not told.', [
       { text: 'Block', danger: true, onPress: () => { setBlock(id, name, true); then?.(); } },

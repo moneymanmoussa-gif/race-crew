@@ -2,12 +2,13 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Medal } from '@/components/medals';
 import { Close } from '@/components/race-bits';
+import { RaceMedal } from '@/components/race-medal';
 import { Button, Chips, Field, s, Screen, success, T } from '@/components/ui';
 import { tell } from '@/lib/ask';
 import { LIVE } from '@/lib/backend';
 import { clock, isResultLink, RANKS, rankFor, readDate, STANDARDS, typeDate } from '@/lib/medals';
+import { findRace } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import type { Division } from '@/lib/types';
 
@@ -45,7 +46,7 @@ export default function CheckResult() {
         <Close />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Medal type={medal.type} rank={goal} size={72} />
+        <RaceMedal {...medal} city={findRace(state, medal.race ?? '')?.city} rank={goal} size={84} strap={0.2} />
         <View style={s.flex}>
           <T kind="heading">{medal.name}</T>
           <T>{[clock(medal.secs), RANKS[goal]].filter(Boolean).join(' · ')}</T>

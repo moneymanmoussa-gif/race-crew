@@ -4,6 +4,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
 import { LIVE } from '@/lib/backend';
+import { canGo } from '@/lib/photo-store';
 import { Button, Screen, T } from './ui';
 
 /** What people see when a screen breaks: a way back in, not a closed app. */
@@ -16,7 +17,7 @@ export function Oops({ error, retry }: ErrorBoundaryProps) {
   const fresh = async () => {
     // The saved copy itself may be the problem.
     const keys = await AsyncStorage.getAllKeys().catch(() => []);
-    await AsyncStorage.multiRemove(keys.filter((k) => k.startsWith('race-crew/'))).catch(() => {});
+    await AsyncStorage.multiRemove(keys.filter((k) => (LIVE ? canGo(k) : k.startsWith('race-crew/')))).catch(() => {});
     retry();
   };
   return (

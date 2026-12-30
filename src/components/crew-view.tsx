@@ -12,6 +12,7 @@ import { STAGES } from '@/lib/types';
 import { openPerson, WeekRow } from './friend-bits';
 import { NoRace } from './no-race';
 import { SampleNote } from './race-bits';
+import { TopMedal } from './race-medal';
 import { useSafety } from './safety';
 import { NudgeButton } from './training';
 import { Avatar, Button, Chips, Field, FIXED, IconButton, Row, s, Screen, success, T, useColors } from './ui';
@@ -47,13 +48,18 @@ export function CrewView({ top, pick, setPick }: { top: ReactNode; pick: string;
       onRefresh={LIVE ? refresh : undefined}
       header={
         <>
-          <View>
-            <T kind="title" color={FIXED.white}>{race.name} crew</T>
-            <T color={FIXED.onBlue}>{dateRange(race)} · {toGo(race)}</T>
-          </View>
-          <View style={[s.between, { justifyContent: 'flex-start' }]}>
-            <T kind="huge" color={FIXED.white}>{done} of {planned}</T>
-            <T color={FIXED.white} style={s.flex}>sessions done by the crew this week</T>
+          <View style={{ flexDirection: 'row', gap: 14 }}>
+            <View style={[s.flex, { gap: 10 }]}>
+              <View>
+                <T kind="title" color={FIXED.white}>{race.name} crew</T>
+                <T color={FIXED.onBlue}>{dateRange(race)}{'\n'}{toGo(race)}</T>
+              </View>
+              <View>
+                <T kind="huge" color={FIXED.white}>{done} of {planned}</T>
+                <T color={FIXED.white}>sessions done by the crew this week</T>
+              </View>
+            </View>
+            <TopMedal race={race} />
           </View>
         </>
       }>

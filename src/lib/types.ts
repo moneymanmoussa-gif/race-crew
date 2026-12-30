@@ -21,8 +21,14 @@ export type Race = {
   mine?: boolean;
   /** Only people who were invited can see it */
   private?: boolean;
-  /** Where to meet, how to sign up. Only for races people add. */
+  /** Where to meet, how to sign up. Only for races people add, like everything below. */
   note?: string | null;
+  /** Where it starts, in words */
+  place?: string | null;
+  /** The pin is on the start line. Without this it stands in the middle of the city. */
+  exact?: boolean;
+  /** The date it was before whoever added it changed it */
+  was?: string | null;
   /** On a private race I added: friends I invited who have not joined */
   asked?: string[];
 };
@@ -163,6 +169,8 @@ export type State = {
   main: string | null;
   /** The run clubs I run with, by id, the newest first. Friends see them. */
   clubs: string[];
+  /** Cities I put on my map. Only I see them. */
+  cities: string[];
   /** `aim` is the finish time I want, in seconds. Only I see it. */
   mine: Record<string, { stage: Stage; level: Level; goal: number | null; bib: string; aim?: number | null }>;
   /** The days I moved sessions to, by race: for one week, and for every week from a Monday on. See days.ts. Only I see it. */
@@ -220,6 +228,8 @@ export type State = {
   remind: number | null;
   /** Miles or km. Kept on the phone. */
   units: Units;
+  /** The friend whose code I signed up with, by the race they invited me to. Kept on the phone. */
+  invitedBy: Record<string, { id: string; name: string }>;
   /** The getting started list was put away on this phone */
   startHidden: boolean;
   /** Apps I connected, and when they last sent something. Only in the demo so far, see docs/connect-apps.md. */
@@ -266,6 +276,7 @@ export const EMPTY: State = {
   comparable: false,
   main: null,
   clubs: [],
+  cities: [],
   mine: {},
   days: {},
   done: {},
@@ -303,6 +314,7 @@ export const EMPTY: State = {
   wished: [],
   remind: null,
   units: 'mi',
+  invitedBy: {},
   startHidden: false,
   links: {},
   seen: [],
@@ -315,6 +327,9 @@ export const LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;
 export const STAGES = ['Interested', 'Committed', 'Registered', 'Finished'] as const;
 
 /** `clubs` shows run clubs instead of races. */
+/** Whose friend code this is, and the races they invited people to */
+export type Inviter = { id: string; name: string; races: string[] };
+
 export type Filter = 'all' | 'friends' | 'clubs' | 'hyrox' | 'marathon' | 'half' | 'tri' | 'obstacle' | 'ultra';
 
 /** Plain words for each kind of race. HYROX, IRONMAN and 70.3 are trademarks, so they may only appear in the name of a real event. */
@@ -333,7 +348,7 @@ export const FILTERS: [Filter, string][] = [
   ['friends', 'Friends'],
   ['hyrox', 'Hybrid'],
   ['marathon', 'Marathon'],
-  ['half', 'Half'],
+  ['half', 'Half marathon'],
   ['tri', 'Triathlon'],
   ['obstacle', 'Obstacle'],
   ['ultra', 'Ultra'],
