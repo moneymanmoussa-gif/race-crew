@@ -9,6 +9,7 @@ import { GEAR, TIPS } from '@/lib/gear';
 import { committed, firstName, gearFor, gearKey, headcount, listNames, nameList, usedBy } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { STAGES, TYPES, type Race } from '@/lib/types';
+import { RaceMedal, wonAt } from './race-medal';
 import { Button, Faces, FIXED, IconButton, Row, s, T, useColors } from './ui';
 
 /** Blue for a race on offer and red for one of mine, the same as the bibs on the map. */
@@ -35,11 +36,19 @@ export function RaceRow({ race, first, away }: { race: Race; first?: boolean; aw
   const mine = state.mine[race.id];
   const crew = committed(state, race.id), pals = crew.filter((m) => m.person.friend).map((m) => m.person), n = daysTo(race);
   const soon = isPast(race) ? '' : n < 14 ? toGo(race) : `In ${Math.round(n / 7)} weeks`;
+  const line = [away, soon, mine ? STAGES[mine.stage] : nameList(crew, headcount(state, race.id))].filter(Boolean).join(' · ');
+  const medal = state.medals.find((m) => m.race === race.id);
   return (
     <Row
       first={first} title={race.name} left={<DateTile race={race} mine={!!mine} />}
-      sub={`${[race.private && 'Private', TYPES[race.type].name, race.city, away].filter(Boolean).join(' · ')}\n${[soon, mine ? STAGES[mine.stage] : nameList(crew, headcount(state, race.id))].filter(Boolean).join(' · ')}`}
-      right={pals.length ? <Faces people={pals} size={28} most={3} /> : undefined}
+      sub={[race.private && 'Private', TYPES[race.type].name, race.city].filter(Boolean).join(' · ')}
+      below={!!line && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {!!pals.length && <Faces people={pals} size={22} most={3} />}
+          <T kind="small" style={s.flex}>{line}</T>
+        </View>
+      )}
+      right={<RaceMedal {...wonAt(race)} id={medal?.id} rank={medal?.rank ?? 1} size={56} strap={0.12} label="" />}
       onPress={() => router.push({ pathname: '/race/[id]', params: { id: race.id } })}
     />
   );

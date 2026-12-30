@@ -12,7 +12,7 @@ import { useStore } from '@/lib/store';
 import { FILTERS, type Race } from '@/lib/types';
 
 /** Rows drawn before "Show more", so the list opens fast with a long calendar. */
-const PAGE = 40;
+const PAGE = 30;
 const VIEWS = [['races', 'Races'], ['clubs', 'Run clubs']] as const;
 
 export default function RacesScreen() {

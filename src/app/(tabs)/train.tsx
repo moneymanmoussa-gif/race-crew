@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { openPerson, WeekRow } from '@/components/friend-bits';
 import { GoalTimeRow, usePace } from '@/components/goal-bits';
@@ -9,6 +10,7 @@ import { openAthletes } from '@/components/compare-bits';
 import { openPlans, ReadyCard } from '@/components/plan-bits';
 import { openPlus, useLocked } from '@/components/plus-bits';
 import { TodaysMeets } from '@/components/meet-bits';
+import { RaceMedal, wonAt } from '@/components/race-medal';
 import { MyRaceCards } from '@/components/race-week';
 import { DoneRow, GoalPicker, NudgeButton, NudgeCard, openExtra, openProgress, openSeason, openSession, openShare, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
 import { Button, Chips, FIXED, Row, s, Screen, success, T, useColors } from '@/components/ui';
@@ -42,7 +44,7 @@ export default function TrainScreen() {
   // Show what friends have checked off since the last look.
   useFocusEffect(useCallback(() => { if (LIVE) refresh(); }, [refresh]));
   const { race: asked } = useLocalSearchParams<{ race?: string }>();
-  const c = useColors();
+  const c = useColors(), inset = useSafeAreaInsets();
   const [pick, setPick] = useState('');
   useEffect(() => {
     if (!asked) return;
@@ -92,18 +94,22 @@ export default function TrainScreen() {
       onRefresh={LIVE ? refresh : undefined}
       header={
         <>
-          <View>
-            <T kind="title" color={FIXED.white}>{week.waiting ? 'Getting ready' : week.left === 1 ? 'Race week' : `Week ${week.number} of ${week.length}`}</T>
-            <T color={FIXED.onBlue}>{race.name} · {toGo(race)}</T>
+          <View style={{ flexDirection: 'row', gap: 14 }}>
+            <View style={[s.flex, { gap: 8 }]}>
+              <View>
+                <T kind="title" color={FIXED.white}>{week.waiting ? 'Getting ready' : week.left === 1 ? 'Race week' : `Week ${week.number} of ${week.length}`}</T>
+                <T color={FIXED.onBlue}>{race.name}, {toGo(race)}</T>
+              </View>
+              <T color={FIXED.white}>{week.note}</T>
+              {!!weekTotal(week, state.units) && <T color={FIXED.onBlue}>{weekTotal(week, state.units)}</T>}
+            </View>
+            {/* What it’s all for, hanging from the top of the page. */}
+            <RaceMedal {...wonAt(race)} rank={1} size={104} strap={(inset.top + 30) / 104} label="The medal we drew for this race" style={{ marginTop: -(inset.top + 16) }} />
           </View>
           <View style={{ flexDirection: 'row', gap: 3 }} accessible accessibilityLabel={week.waiting ? 'Plan not started' : `Week ${week.number} of ${week.length}`}>
             {Array.from({ length: week.length }, (_, i) => (
               <View key={i} style={{ flex: 1, height: 26, borderRadius: 3, backgroundColor: week.waiting || i >= week.number ? '#ffffff44' : i === week.number - 1 ? '#ff6a4a' : FIXED.white }} />
             ))}
-          </View>
-          <View>
-            <T color={FIXED.white}>{week.note}</T>
-            {!!weekTotal(week, state.units) && <T color={FIXED.onBlue}>{weekTotal(week, state.units)}</T>}
           </View>
           <Button quiet title="See the whole plan" onPress={() => router.push({ pathname: '/whole-plan', params: { race: race.id } })} />
         </>

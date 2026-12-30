@@ -4,6 +4,7 @@ import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { RaceMap } from '@/components/race-map';
+import { RaceMedal, wonAt } from '@/components/race-medal';
 import { Button, Chips, Icon, Row, s, Search, T, TAB_BAR, tap, useColors } from '@/components/ui';
 import { cityLabel, clubsByCity, searchClubs } from '@/lib/club';
 import { CLUBS } from '@/lib/clubs';
@@ -99,7 +100,7 @@ export default function MapScreen() {
             <T kind="small">{nearest && nearest.km < Infinity ? `Nearest to you: ${nearest.race.name}, ${farAway(nearest.km, state.units).toLowerCase()}${nearest.km < 16 ? '' : ' away'}.` : 'Tap a bib on the map and say you’re in.'}</T>
           </View>
         )}
-        <Icon ios="chevron.right" web="chevron_right" size={16} color={c.dim} />
+        {next && !near ? <RaceMedal {...wonAt(next)} rank={1} size={64} strap={0.2} label="" style={{ marginTop: -12, marginBottom: -4 }} /> : <Icon ios="chevron.right" web="chevron_right" size={16} color={c.dim} />}
       </Pressable>
       </View>
     </View>

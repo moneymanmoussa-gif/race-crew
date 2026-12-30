@@ -204,8 +204,8 @@ export function Avatar({ person, size = 38 }: { person: Pick<Person, 'id' | 'nam
   );
 }
 
-export function Row({ title, sub, left, right, onPress, first, checked }: {
-  title: string; sub?: string; left?: ReactNode; right?: ReactNode; onPress?: () => void; first?: boolean; checked?: boolean;
+export function Row({ title, sub, below, left, right, onPress, first, checked }: {
+  title: string; sub?: string; /** Under the text */ below?: ReactNode; left?: ReactNode; right?: ReactNode; onPress?: () => void; first?: boolean; checked?: boolean;
 }) {
   const c = useColors();
   const inner = (
@@ -214,6 +214,7 @@ export function Row({ title, sub, left, right, onPress, first, checked }: {
       <View style={s.flex}>
         <T kind="bold">{title}</T>
         {!!sub && <T kind="small">{sub}</T>}
+        {below}
       </View>
       {right === undefined && onPress && checked === undefined ? <Icon ios="chevron.right" web="chevron_right" size={16} color={c.dim} /> : right}
     </>

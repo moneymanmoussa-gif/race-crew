@@ -7,7 +7,7 @@ import { inUnits } from './sessions';
 import { MEASURES, scoreText } from './challenge';
 import { findPerson, findRace, firstName, levelOn, listNames, ME } from './select';
 import { EXTRAS, felt, headline, via } from './workout';
-import { LEVELS, TYPES, type Act, type ExtraKind, type Level, type Measure, type Nudged, type Race, type RaceType, type State, type Units } from './types';
+import { LEVELS, TYPES, type Act, type ExtraKind, type Level, type Measure, type Medal, type Nudged, type Race, type RaceType, type Rank, type State, type Units } from './types';
 
 export const slotName = (type: RaceType, slot: string) => GEAR[type].find((g) => g.slot === slot)?.name ?? 'Gear';
 
@@ -55,6 +55,14 @@ export function describe(s: State, act: Act): { title: string; sub: string; note
     sub: dots([line && !line.includes(session.title) && session.title, act.log && felt(act.log), via(act.log), race.name, when]),
     note: act.log?.note ?? undefined,
   };
+}
+
+/** The medal something in the feed is about, to show with it. */
+export function medalOf(s: State, act: Act): (Pick<Medal, 'type' | 'name' | 'date' | 'secs' | 'rank'> & { id?: string }) | null {
+  const [kind, type, rank, ...rest] = act.item.split('|') as ['medal', RaceType, string, ...string[]], name = rest.join('|');
+  if (kind !== 'medal' || !TYPES[type] || !RANKS[Number(rank)]) return null;
+  const known = findPerson(s, act.who)?.medals.find((m) => m.type === type && m.name === name);
+  return { id: known?.id, type, name, date: known?.date ?? act.at.slice(0, 10), secs: known?.secs ?? null, rank: Number(rank) as Rank };
 }
 
 /** What a nudge can say. The server only stores the number, so keep the order and add new ones at the end. */
