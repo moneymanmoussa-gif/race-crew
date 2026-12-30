@@ -26,6 +26,6 @@ For the owner and a lawyer. Written December 30, 2026, from search summaries: th
 - [ ] Fill in every yellow gap in `site/`: name, address, email, state law and answer time
 - [ ] Put `site/` online, then set `EXPO_PUBLIC_SITE_URL` and `EXPO_PUBLIC_SUPPORT_EMAIL` in `eas.json`
 - [ ] Have a lawyer read the four pages in `site/`
-- [ ] Run `supabase/migrations/0014_hardening.sql` on the live database, after `0013`
+- [x] Run `supabase/migrations/0014_hardening.sql` on the live database, after `0013`
 - [ ] Make the App Store privacy answers match `site/privacy.html`
 - [ ] Take App Store screenshots with made-up race names

@@ -2,7 +2,7 @@
 
 ## Done
 
-- **The live database** is the Supabase project `race-crew` (`pcvpsdezmhnqcmkelamo`, US East, free plan). Every file in `supabase/migrations` up to `0012` has been run on it, so never edit those. Put new changes in a new file. (`0002_seed.sql` is the exception: it is safe to run again after changing the race list.)
+- **The live database** is the Supabase project `race-crew` (`pcvpsdezmhnqcmkelamo`, US East, free plan). Every file in `supabase/migrations` up to `0014` has been run on it, so never edit those. Put new changes in a new file. (`0002_seed.sql` is the exception: it is safe to run again after changing the race list.)
 - **iPhone builds use it.** Its address and publishable key are in `eas.json`. Both are safe to ship in the app. Never put a secret key there.
 
 On your own computer the app still runs as a demo with made-up people. To use the live database there, copy `.env.example` to `.env` and fill in the same two values.
