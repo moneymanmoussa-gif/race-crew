@@ -1054,3 +1054,16 @@ test('nobody can invite to a private race this way, find people by guessing, or 
   await db.query('update app.code_looks set day = day - 1 where user_id = $1', [a]); assert.equal((await lookUp(a, code)).name, 'Host', 'and it starts over the next day');
   for (const [fn, args] of [['who_invited', { p_code: code }], ['invite_to_race', { p_race: PHX }]] as const) await assert.rejects(go(null, fn, args), /permission denied/);
 });
+
+test('only the account for the app review says yes by itself', async () => {
+  const [host, plain, a] = [await person('Casey'), await person('Plain'), await person('Reviewer')], code = async (id: string) => (await snap(id)).me.code;
+  await db.query('insert into app.greeters values ($1)', [host]);
+  await go(a, 'add_friend', { p_code: await code(host) }); await go(a, 'add_friend', { p_code: await code(plain) });
+  assert.deepEqual([find(await snap(a), host)?.friend, find(await snap(a), plain)], [true, undefined]);
+  assert.deepEqual([(await snap(host)).asks.length, (await snap(plain)).asks.length], [0, 1]);
+  // It can still turn someone away, and asking others stays a question.
+  await go(host, 'remove_friend', { p_user: a }); assert.equal(find(await snap(a), host), undefined);
+  await go(host, 'add_friend', { p_code: await code(plain) }); assert.equal((await snap(plain)).asks.length, 2);
+  for (const role of ['anon', 'authenticated']) await assert.rejects(db.transaction(async (tx) => { await tx.exec(`set local role ${role}`); await tx.query('insert into app.greeters values ($1)', [a]); }), /permission denied/);
+  await go(host, 'delete_account'); assert.equal((await db.query('select 1 from app.greeters')).rows.length, 0);
+});

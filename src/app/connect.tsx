@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -46,7 +46,7 @@ export default function Connect() {
     setNews(x.race ? [`${x.title}: ticked off`, `It came from ${APPS[x.log.from!]} and fits your plan.`] : [`${EXTRAS[x.kind]}: added`, `It came from ${APPS[x.log.from!]} and isn’t in your plan, so it’s an extra workout.`]);
   };
 
-  if (LIVE) return <Screen sheet><View style={s.between}><T kind="title">Connect your apps</T><Close /></View><T>This isn’t ready yet.</T></Screen>;
+  if (LIVE) return <Redirect href="/" />;
   return (
     <Screen sheet>
       <View style={[s.between, { alignItems: 'flex-start' }]}>

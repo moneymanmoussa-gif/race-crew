@@ -149,7 +149,7 @@ export default function YouScreen() {
         <T kind="heading">{LIVE ? 'Account' : 'About'}</T>
         <Row first title="Terms, rules and privacy" onPress={() => router.push('/rules')} />
         <Row title="Get a copy of my data" sub="Everything the app keeps about you, in one file" onPress={() => { sendData(); }} />
-        <Row title="Contact us" sub="Questions, problems or ideas" onPress={contact} />
+        {(!!SUPPORT || !LIVE) && <Row title="Contact us" sub="Questions, problems or ideas" onPress={contact} />}
         <Row title="Credits" onPress={() => router.push('/credits')} />
         {LIVE && <Row title="Sign out" onPress={() => { signOut(); }} right={null} />}
         <Row title={LIVE ? 'Delete my account' : 'Start the demo over'} onPress={remove} right={<T kind="bold" color={c.red}>{LIVE ? 'Delete' : 'Reset'}</T>} />
