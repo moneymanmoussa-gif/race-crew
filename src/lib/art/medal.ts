@@ -38,6 +38,9 @@ export const SHAPES: Record<RaceType, Shape> = {
   ultra: { outline: 'M10 3H90c1.5 7 7 12 15 13V72c-8 1-13.5 6-15 13H10C8.5 78 3 73-5 72V16C3 15 8.5 10 10 3z', field: 'M15 9.5H85c2 5.5 7 10 13.5 12V67C92 69 87 73 85 78.5H15C13 73 8 69 1.5 67V21C8 19 13 15 15 9.5z', plate: 52, full: [-5, -1, 1.1], bare: [-3, 3, 1.06] },
 };
 
+/** The frame around a photo of the real medal: always round, and thinner, because the photo already has a rim. */
+export const FRAME = { outline: ROUND.outline, field: o(50, 50, 44) };
+
 const LOOP = 'M31-3.5A3.5 3.5 0 0 1 34.5-7h31a3.5 3.5 0 0 1 3.5 3.5V6H31z', SLOT = 'M36-3.5h28v4H36z', TALL = 14.5;
 
 const paints = new Map<string, Paint[]>();
@@ -81,6 +84,12 @@ export function medal(type: RaceType, rank: Rank, look: Look, date: string, bare
     ],
   };
 }
+
+/** The metal around a photo of the real medal */
+export const framed = (rank: Rank): Pick<Art, 'back' | 'front'> => ({
+  back: [{ d: LOOP, fill: METAL[rank].dark }, { d: SLOT, fill: 'rgba(0,0,0,0.35)' }, { d: FRAME.outline, fill: METAL[rank].base }],
+  front: [{ d: FRAME.field, line: METAL[rank].light, w: 1.8 }],
+});
 
 export const RIBBON = 28;
 /** A flat ribbon from 0,0 down, `long` high. The words run down the part of it that is not behind another medal. */

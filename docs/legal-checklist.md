@@ -28,5 +28,6 @@ For the owner and a lawyer. Written December 30, 2026, from search summaries: th
 - [ ] Have a lawyer read the four pages in `site/`
 - [x] Run `supabase/migrations/0014_hardening.sql` on the live database, after `0013`
 - [ ] Agree who sees profile pictures. Only friends do now, which keeps strangers’ photos out of the app. Reported ones have to be looked at every day, see `docs/accounts-setup.md`
+- [ ] Let the lawyer look at the drawings on the medals (`src/lib/art/scenes.ts`). They are our own and carry no race’s name or logo, but some show famous buildings, and the owners of a few buildings protect how they look
 - [ ] Make the App Store privacy answers match `site/privacy.html`
 - [ ] Take App Store screenshots with made-up race names

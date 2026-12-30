@@ -11,6 +11,7 @@ import { iso, midnight, monday } from './dates';
 import { TERMS } from './terms';
 import type { Focus } from './map-model';
 import { hangs } from './medals';
+import { dropPhotos } from './photo-store';
 import { allowReminders, clearReminders } from './remind';
 import { restore } from './restore';
 import type { Offer } from './plus';
@@ -463,6 +464,7 @@ function useStoreValue() {
         clearReminders();
         await db?.auth.signOut({ scope: 'local' });
         if (id) await AsyncStorage.removeItem(CACHE + id);
+        if (id) await dropPhotos(id).catch(() => {});
         tell('Account deleted', 'Your profile, races, check-ins and posts are gone.');
       },
     };

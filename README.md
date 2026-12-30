@@ -28,6 +28,7 @@ Working on this with someone else? The rules both of you and your Claudes follow
 - Profile pictures: `src/lib/faces.tsx` keeps them on the phone, `supabase/migrations/0015_pictures.sql` decides who sees them
 - Medal wall, the picture with every medal on it: `src/lib/wall.ts` decides what hangs where, `src/components/medal-wall.tsx` draws it
 - What is on a medal: `src/lib/art`. `places.ts` says which drawing a place gets and `scenes.ts` holds the drawings, all our own. A race in a new city needs that city in `places.ts`, and a test says so
+- Photos of real medals: `src/lib/photo-store.ts`. They stay on the phone and are never sent to the server
 - Goal times and training paces: `src/lib/pace.ts`, with sources in `docs/pace-sources.md`
 - Recovery time between races: `src/lib/season.ts`, with sources in `docs/season-sources.md`
 

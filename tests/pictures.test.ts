@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { merge, readKept, SIDE, square, type Kept } from '../src/lib/face-data';
+import { merge, MEDAL_SIDE, readKept, SIDE, square, type Kept } from '../src/lib/face-data';
+import { dropPhotos, keepPhoto, photosOf } from '../src/lib/photo-store';
 import { demoState } from '../src/lib/sample';
 import { SAMPLE_FACES } from '../src/lib/sample-faces.web';
 import { SAMPLE_FACES as ON_IPHONE } from '../src/lib/sample-faces';
@@ -66,4 +67,52 @@ test('friends with a picture stay on the map, by name or by face, and nothing ov
     box.forEach((a, i) => box.slice(i + 1).forEach((b) => assert.ok(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t, `${a.name} and ${b.name} at ${width}`)));
   }
   assert.ok(pinsFor(demoState(), 'all', {}).every((p) => !p.faces?.length), 'no pictures, no faces');
+});
+
+/** The browser's storage, which the app uses outside an iPhone */
+function storage(room = Infinity) {
+  const kept = new Map<string, string>();
+  const fake = {
+    getItem: (k: string) => kept.get(k) ?? null, removeItem: (k: string) => { kept.delete(k); },
+    setItem: (k: string, v: string) => { if (v.length > room) throw new Error('QuotaExceededError'); kept.set(k, v); },
+    key: (i: number) => [...kept.keys()][i] ?? null, get length() { return kept.size; },
+  };
+  // Asking for all names looks at the keys of the object itself.
+  (globalThis as { window?: unknown }).window = { localStorage: new Proxy(fake, { ownKeys: () => [...kept.keys()], getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }), get: (o, k) => { const v = Reflect.get(o, k); return typeof v === 'function' ? v.bind(o) : v; } }) };
+  return kept;
+}
+
+test('photos of medals stay with the account they belong to, and go with it', async () => {
+  const kept = storage();
+  await keepPhoto('ana', 'm1', '/9j/one');
+  await keepPhoto('ana', 'm2', '/9j/two');
+  await keepPhoto('anabel', 'm1', '/9j/hers');
+  kept.set('race-crew/faces/ana', '{}');
+  assert.deepEqual(await photosOf('ana'), { m1: '/9j/one', m2: '/9j/two' });
+  assert.deepEqual(await photosOf('anabel'), { m1: '/9j/hers' });
+  assert.deepEqual(await photosOf('nobody'), {});
+  // Taking a photo off a medal
+  await keepPhoto('ana', 'm1', '');
+  assert.deepEqual(await photosOf('ana'), { m2: '/9j/two' });
+  // Deleting the account
+  await dropPhotos('ana');
+  assert.deepEqual(await photosOf('ana'), {});
+  assert.deepEqual(await photosOf('anabel'), { m1: '/9j/hers' });
+  assert.ok(kept.has('race-crew/faces/ana'), 'nothing else is touched');
+});
+
+test('a damaged photo is left out, and a full phone says so', async () => {
+  const kept = storage(1000);
+  kept.set('race-crew/medal-photos/ana/bad', 'javascript:alert(1)');
+  kept.set('race-crew/medal-photos/ana/empty', '');
+  await keepPhoto('ana', 'good', '/9j/abc=');
+  assert.deepEqual(await photosOf('ana'), { good: '/9j/abc=' });
+  await assert.rejects(async () => keepPhoto('ana', 'big', `/9j/${'a'.repeat(2000)}`));
+  assert.deepEqual(await photosOf('ana'), { good: '/9j/abc=' });
+});
+
+test('a medal is cut from the middle of its photo, and nothing sends it anywhere', () => {
+  assert.deepEqual(square(3000, 4000, 'medal'), { originX: 0, originY: 500, width: 3000, height: 3000 });
+  assert.ok(MEDAL_SIDE > SIDE);
+  for (const file of ['src/lib/photo-store.ts', 'src/lib/medal-photos.tsx']) assert.doesNotMatch(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), /rpc|fetch\(|supabase/i, file);
 });

@@ -37,8 +37,8 @@ function sign(name: string, room: number) {
 }
 
 /** Every medal in one picture, shaped for a story: a hanger with your name in steel, the medals on it, and your races printed below. */
-export function MedalWall({ ref, name, face, medals, times, code, paint = 'white', width, example }: {
-  ref?: Ref<ComponentRef<typeof View>>; name: string; /** Their picture, on the wall next to the name */ face?: string; medals: Hung[]; times: boolean; code: string; paint?: Paint; width: number;
+export function MedalWall({ ref, name, face, medals, times, code, paint = 'white', plain, width, example }: {
+  ref?: Ref<ComponentRef<typeof View>>; name: string; /** Their picture, on the wall next to the name */ face?: string; medals: Hung[]; times: boolean; code: string; paint?: Paint; /** Leaves out photos of real medals */ plain?: boolean; width: number;
   /** Made-up medals: says so where the number of races goes */
   example?: boolean;
 }) {
@@ -71,7 +71,7 @@ export function MedalWall({ ref, name, face, medals, times, code, paint = 'white
       <Svg width={width} height={u(WALL.h)} viewBox={`0 0 ${WALL.w} ${WALL.h}`} style={StyleSheet.absoluteFill}>
         <Defs><Cuts clip={clip} /></Defs>
         <Steel letters={letters ?? ''} bars={bars} thick={BAR.thick} color={steel} dark={dark} />
-        <Hanging list={hung} clip={clip} dark={dark} />
+        <Hanging list={hung} clip={clip} dark={dark} plain={plain} />
       </Svg>
 
       {!letters && <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: u(20), width: u(face ? 250 : 320), bottom: u(WALL.h - BAR.y + BAR.thick - 6), fontFamily: CONDENSED, fontSize: u(58), color: steel }}>{name}</Text>}
@@ -105,8 +105,8 @@ export function MedalWall({ ref, name, face, medals, times, code, paint = 'white
 }
 
 /** One medal in one picture, with its time in steel. `big` is the time, or a word when there is none to show. */
-export function MedalPicture({ ref, medal, big, lines, name, code, paint, width }: {
-  ref?: Ref<ComponentRef<typeof View>>; medal: Hung; big: string; lines: string[]; name: string; code: string; paint: Paint; width: number;
+export function MedalPicture({ ref, medal, big, lines, name, code, paint, plain, width }: {
+  ref?: Ref<ComponentRef<typeof View>>; medal: Hung; big: string; lines: string[]; name: string; code: string; paint: Paint; plain?: boolean; width: number;
 }) {
   const clip = useClip(), k = width / WALL.w, u = (n: number) => n * k, { wall, steel, soft, dark } = PAINTS[paint];
   const list = useMemo(() => [{ medal, spot: { x: WALL.w / 2, y: 0, long: 76, size: 206, tilt: -1.4, seen: [4, 62] as [number, number] } }], [medal]);
@@ -115,7 +115,7 @@ export function MedalPicture({ ref, medal, big, lines, name, code, paint, width 
     <View ref={ref} collapsable={false} accessible accessibilityRole="image" accessibilityLabel={[`${RANKS[medal.rank]} medal`, medal.name, big, ...lines].join(', ')} style={{ width, height: u(SINGLE), backgroundColor: wall, overflow: 'hidden' }}>
       <Svg width={width} height={u(SINGLE)} viewBox={`0 0 ${WALL.w} ${SINGLE}`} style={StyleSheet.absoluteFill}>
         <Defs><Cuts clip={clip} /></Defs>
-        <Hanging list={list} clip={clip} dark={dark} />
+        <Hanging list={list} clip={clip} dark={dark} plain={plain} />
         <Path d={letters} fill={SHADE} opacity={dark ? 0.28 : 0.16} transform="translate(2.5 4)" /><Path d={letters} fill={steel} />
       </Svg>
       <View style={{ position: 'absolute', left: u(20), right: u(20), top: u(382), alignItems: 'center' }}>

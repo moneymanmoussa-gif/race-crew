@@ -10,6 +10,7 @@ import { Offline } from '@/components/offline';
 
 import { LIVE } from '@/lib/backend';
 import { FacesProvider } from '@/lib/faces';
+import { PhotosProvider } from '@/lib/medal-photos';
 import { TERMS } from '@/lib/terms';
 import { StoreProvider, useStore } from '@/lib/store';
 
@@ -22,7 +23,9 @@ export default function RootLayout() {
   return (
     <StoreProvider>
       <FacesProvider>
-        <Root />
+        <PhotosProvider>
+          <Root />
+        </PhotosProvider>
       </FacesProvider>
     </StoreProvider>
   );

@@ -8,6 +8,7 @@ import { useSend } from '@/components/pictures';
 import { Close } from '@/components/race-bits';
 import { Button, Check, Row, s, Screen, T } from '@/components/ui';
 import { useFace } from '@/lib/faces';
+import { usePhotos } from '@/lib/medal-photos';
 import { ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { EXAMPLE, hung, WALL, wallMessage } from '@/lib/wall';
@@ -20,14 +21,15 @@ export default function MedalWallScreen() {
   const [paint, setPaint] = useState<Paint>('white');
   const [times, setTimes] = useState(true);
   const [withFace, setWithFace] = useState(true);
+  const [real, setReal] = useState(true);
   const [withCode, setWithCode] = useState(false);
   const [full, setFull] = useState(false);
 
   const face = useFace(ME);
   const mine = hung(state), example = !mine.length, off = state.medals.length - mine.length;
   const code = withCode && !example ? state.code : '';
-  const wall = { name: example ? 'Your name' : state.name || 'My medals', face: withFace && !example ? face : undefined, medals: example ? EXAMPLE : mine, times, code, paint, example };
-  const timed = mine.some((m) => m.secs);
+  const wall = { name: example ? 'Your name' : state.name || 'My medals', face: withFace && !example ? face : undefined, medals: example ? EXAMPLE : mine, times, code, paint, plain: !real, example };
+  const timed = mine.some((m) => m.secs), photos = usePhotos(), shot = mine.some((m) => photos[m.id]);
   return (
     <Screen sheet>
       <View style={s.between}>
@@ -45,13 +47,14 @@ export default function MedalWallScreen() {
           <Button quiet title="Fill the screen for a screenshot" onPress={() => setFull(true)} />
           <View>
             {timed && <Row first title="Show my times" left={<Check on={times} />} checked={times} onPress={() => setTimes(!times)} />}
-            {!!face && <Row first={!timed} title="Show my picture" left={<Check on={withFace} />} checked={withFace} onPress={() => setWithFace(!withFace)} />}
-            {!!state.code && <Row first={!timed && !face} title="Add my friend code" sub="So friends can add you. Leave it off for public posts." left={<Check on={withCode} />} checked={withCode} onPress={() => setWithCode(!withCode)} />}
+            {shot && <Row first={!timed} title="Show photos of my medals" left={<Check on={real} />} checked={real} onPress={() => setReal(!real)} />}
+            {!!face && <Row first={!timed && !shot} title="Show my picture" left={<Check on={withFace} />} checked={withFace} onPress={() => setWithFace(!withFace)} />}
+            {!!state.code && <Row first={!timed && !shot && !face} title="Add my friend code" sub="So friends can add you. Leave it off for public posts." left={<Check on={withCode} />} checked={withCode} onPress={() => setWithCode(!withCode)} />}
           </View>
           <Button quiet title="Add another race you’ve done" onPress={() => addMedal()} />
         </>
       )}
-      <T kind="small">We drew these medals ourselves, one for each place. They are not the medals the races give out.</T>
+      <T kind="small">We drew these medals ourselves, one for each place. They are not the ones the races give out.{example ? '' : ' Want yours up there? Tap a race in your race log and use a photo of the real medal.'}</T>
       {off > 0 && <T kind="small">{off === 1 ? '1 medal is' : `${off} medals are`} not on the wall, because you hide {off === 1 ? 'it or its' : 'them or their'} race is private.</T>}
 
       <Modal visible={full} animationType="fade" onRequestClose={() => setFull(false)}>

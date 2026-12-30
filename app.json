@@ -59,8 +59,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Race Crew uses the photo you pick as your profile picture. It can’t see your other photos.",
-          "cameraPermission": "Race Crew uses the camera when you take a new profile picture.",
+          "photosPermission": "Race Crew uses the photos you pick for your profile picture and your medals. It can’t see your other photos.",
+          "cameraPermission": "Race Crew uses the camera when you take a profile picture or a photo of a medal.",
           "microphonePermission": false
         }
       ]

@@ -1,10 +1,11 @@
 import { memo, useId, useMemo } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
+import Svg, { ClipPath, Defs, G, Image, Path, Rect } from 'react-native-svg';
 
 import { box, o } from '@/lib/art/ink';
-import { medal, ribbon, RIBBON, SHAPES, type Art, type Paint } from '@/lib/art/medal';
+import { FRAME, framed, medal, ribbon, RIBBON, SHAPES, type Art, type Paint } from '@/lib/art/medal';
 import { lookOf } from '@/lib/art/places';
+import { usePhotos } from '@/lib/medal-photos';
 import { RANKS } from '@/lib/medals';
 import { TYPES, type Race, type RaceType, type Rank } from '@/lib/types';
 import { LOOP, rack, RACK, WALL, type Hung, type Spot } from '@/lib/wall';
@@ -41,6 +42,19 @@ function Struck({ art, clip }: { art: Art; clip: string }) {
   );
 }
 
+/** A photo of the real medal, in a frame of the metal that was earned */
+function Shot({ photo, rank, clip }: { photo: string; rank: Rank; clip: string }) {
+  const { back, front } = framed(rank);
+  return (
+    <>
+      <Path d={back[2].d} fill={back[0].fill} transform="translate(1.3 2.4)" />
+      <Paints list={back} />
+      <G clipPath={`url(#${clip})`}><Image href={{ uri: photo }} x={5} y={5} width={90} height={90} preserveAspectRatio="xMidYMid slice" /></G>
+      <Paints list={front} />
+    </>
+  );
+}
+
 /** A name for a cut-out that no other drawing on the screen uses */
 const useClip = () => `m${useId().replace(/\W/g, '')}`;
 
@@ -48,9 +62,9 @@ const useClip = () => `m${useId().replace(/\W/g, '')}`;
 export type Won = { type: RaceType; name: string; date: string; city?: string };
 export const wonAt = (race: Race): Won => ({ type: race.type, name: race.name, date: race.start, city: race.city });
 
-/** The medal of one race: its place drawn on it, in the metal that was earned. `size` is how wide it is, and `strap` how much ribbon shows above it, as part of that. */
-export const RaceMedal = memo(function RaceMedal({ type, name, date, city, rank, size = 64, strap = 0.3, label, style }: Won & { rank: Rank; size?: number; strap?: number; /** What VoiceOver says. Empty when the words next to it say it all. */ label?: string; style?: StyleProp<ViewStyle> }) {
-  const clip = useClip(), small = size < 84, long = strap * 112;
+/** The medal of one race: its place drawn on it, in the metal that was earned. With the `id` of a medal of mine, or a `photo`, it shows that instead of the drawing. `size` is how wide it is, and `strap` how much ribbon shows above it, as part of that. */
+export const RaceMedal = memo(function RaceMedal({ id, photo, type, name, date, city, rank, size = 64, strap = 0.3, label, style }: Won & { id?: string; photo?: string; rank: Rank; size?: number; strap?: number; /** What VoiceOver says. Empty when the words next to it say it all. */ label?: string; style?: StyleProp<ViewStyle> }) {
+  const clip = useClip(), small = size < 84, long = strap * 112, kept = usePhotos()[id ?? ''], shot = photo ?? kept;
   const { art, cloth } = useMemo(() => {
     const look = lookOf({ type, name, date, city });
     return { art: medal(type, rank, look, date, small), cloth: long ? ribbon(look, date, long, [0, long - 4]) : [] };
@@ -59,9 +73,9 @@ export const RaceMedal = memo(function RaceMedal({ type, name, date, city, rank,
   return (
     <View {...(label === '' ? { accessible: false, importantForAccessibility: 'no-hide-descendants' as const } : { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel: label ?? `${RANKS[rank]} medal, ${name || TYPES[type].name}` })} style={style}>
       <Svg width={size} height={(size * (above + 104)) / 112} viewBox={`-6 ${-above} 112 ${above + 104}`}>
-        <Defs><ClipPath id={clip}><Path d={SHAPES[type].field} /></ClipPath></Defs>
+        <Defs><ClipPath id={clip}><Path d={shot ? FRAME.field : SHAPES[type].field} /></ClipPath></Defs>
         <G transform={`translate(50 ${-above})`}><Paints list={cloth} /></G>
-        <Struck art={art} clip={clip} />
+        {shot ? <Shot photo={shot} rank={rank} clip={clip} /> : <Struck art={art} clip={clip} />}
       </Svg>
     </View>
   );
@@ -69,10 +83,11 @@ export const RaceMedal = memo(function RaceMedal({ type, name, date, city, rank,
 
 const KINDS = Object.keys(SHAPES) as RaceType[];
 /** The outlines that hanging medals are cut to. They go in the Defs of the same drawing. */
-export const Cuts = ({ clip }: { clip: string }) => KINDS.map((type) => <ClipPath key={type} id={clip + type}><Path d={SHAPES[type].field} /></ClipPath>);
+export const Cuts = ({ clip }: { clip: string }) => [...KINDS, 'photo' as const].map((x) => <ClipPath key={x} id={clip + x}><Path d={x === 'photo' ? FRAME.field : SHAPES[x].field} /></ClipPath>);
 
 /** Medals on their ribbons, with their shadows on the wall behind them */
-export function Hanging({ list, clip, dark }: { list: { medal: Hung; spot: Spot }[]; clip: string; /** On a dark wall shadows have to be stronger */ dark?: boolean }) {
+export function Hanging({ list, clip, dark, plain }: { list: { medal: Hung; spot: Spot }[]; clip: string; /** On a dark wall shadows have to be stronger */ dark?: boolean; /** Leaves out photos of real medals */ plain?: boolean }) {
+  const photos = usePhotos();
   const drawn = useMemo(() => list.map(({ medal: m, spot }) => {
     const look = lookOf(m), s = spot.size / 100, long = spot.long / s, art = medal(m.type, m.rank, look, m.date, spot.size < 34);
     // Nobody can see a thin line on a medal this small, and hundreds of them would take the phone a while.
@@ -81,16 +96,16 @@ export function Hanging({ list, clip, dark }: { list: { medal: Hung; spot: Spot 
   // Lower bars first, and longer ribbons before the shorter ones that hang in front of them
   }).sort((a, b) => b.spot.y - a.spot.y || b.spot.long - a.spot.long), [list]);
   return drawn.map(({ m, spot, s, long, art, cloth }) => {
-    const far = 3 / s, down = long + LOOP * 100;
+    const far = 3 / s, down = long + LOOP * 100, photo = plain ? undefined : photos[m.id];
     return (
       <G key={m.id} transform={`translate(${spot.x} ${spot.y - 4}) rotate(${spot.tilt}) scale(${s})`}>
         <G transform={`translate(${far} ${far * 1.45})`} opacity={dark ? 0.26 : 0.17}>
           <Path d={`${box(-RIBBON / 2, 0, RIBBON, long)}M-19 ${long}h38v12h-38z`} fill={SHADE} />
-          <G transform={`translate(-50 ${down})`}><Path d={SHAPES[m.type].outline} fill={SHADE} /></G>
+          <G transform={`translate(-50 ${down})`}><Path d={photo ? FRAME.outline : SHAPES[m.type].outline} fill={SHADE} /></G>
         </G>
         <Paints list={cloth} />
         <Rect x={-RIBBON / 2} width={RIBBON} height={5} fill={SHADE} opacity={0.2} />
-        <G transform={`translate(-50 ${down})`}><Struck art={art} clip={clip + m.type} /></G>
+        <G transform={`translate(-50 ${down})`}>{photo ? <Shot photo={photo} rank={m.rank} clip={`${clip}photo`} /> : <Struck art={art} clip={clip + m.type} />}</G>
       </G>
     );
   });
