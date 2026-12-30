@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { openPage, pageUrl, type Page } from '@/lib/legal';
+import { SELLING } from './plus-bits';
 import { Button, IconButton, s, Screen, T } from './ui';
 
 /** The parts of site/terms.html people should not have to look for */
@@ -10,7 +11,8 @@ const TERMS = [
   ['Not the race', 'Picking a race here doesn’t enter you in it. Dates and details come from public listings and can be wrong, so check with the organizer. Race names belong to their owners. Race Crew isn’t connected to them or endorsed by them.'],
   ['Meeting people', 'We don’t check who people are. Meet in public places and tell someone where you’re going.'],
   ['What you write', 'It stays yours. You let us show it to the people described below, and we can take it down if it breaks the rules.'],
-  ['Race Crew Plus', 'The app is free. Plus is an optional subscription that renews until you cancel it in your Apple account settings.'],
+  // Only where Plus can be bought.
+  ...(SELLING ? [['Race Crew Plus', 'The app is free. Plus is an optional subscription that renews until you cancel it in your Apple account settings.']] : []),
 ];
 const PAGES: [Page, string][] = [['terms', 'Terms of use'], ['privacy', 'Privacy policy'], ['health-data', 'Health data policy'], ['support', 'Get help']];
 const RULES = [
