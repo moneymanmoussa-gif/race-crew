@@ -218,6 +218,8 @@ export type State = {
   remind: number | null;
   /** Miles or km. Kept on the phone. */
   units: Units;
+  /** The friend whose code I signed up with, by the race they invited me to. Kept on the phone. */
+  invitedBy: Record<string, { id: string; name: string }>;
   /** The getting started list was put away on this phone */
   startHidden: boolean;
   /** Apps I connected, and when they last sent something. Only in the demo so far, see docs/connect-apps.md. */
@@ -300,6 +302,7 @@ export const EMPTY: State = {
   wished: [],
   remind: null,
   units: 'mi',
+  invitedBy: {},
   startHidden: false,
   links: {},
   seen: [],
@@ -312,6 +315,9 @@ export const LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;
 export const STAGES = ['Interested', 'Committed', 'Registered', 'Finished'] as const;
 
 /** `clubs` shows run clubs instead of races. */
+/** Whose friend code this is, and the races they invited people to */
+export type Inviter = { id: string; name: string; races: string[] };
+
 export type Filter = 'all' | 'friends' | 'clubs' | 'hyrox' | 'marathon' | 'half' | 'tri' | 'obstacle' | 'ultra';
 
 /** Plain words for each kind of race. HYROX, IRONMAN and 70.3 are trademarks, so they may only appear in the name of a real event. */

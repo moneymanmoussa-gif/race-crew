@@ -88,6 +88,6 @@ export function planMessage(race: Race, level: Level, code: string, units: Units
   return [
     `Train for ${race.name} with me? ${dateRange(race)}, ${race.city}.`,
     `This week, ${LEVELS[level].toLowerCase()} plan:\n${week.sessions.map((x) => `${x.day}: ${x.title}. ${inUnits(x.detail, units)}`).join('\n')}`,
-    ...(code ? [`My Race Crew friend code is ${code}.`] : []),
+    ...(code ? [`We can train together on Race Crew. Type in my friend code when you sign up: ${code}`] : []),
   ].join('\n\n');
 }

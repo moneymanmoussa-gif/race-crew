@@ -8,9 +8,12 @@ import { DREAMS, firstRaces, planFit } from '../src/lib/first-race';
 import { fineprint, OFFERS, PERKS, plusOf, TRIAL } from '../src/lib/plus';
 import { RACES } from '../src/lib/races';
 import { remindersFor } from '../src/lib/reminders';
-import { demoState } from '../src/lib/sample';
+import { DEMO_CODE, demoInviter, demoState } from '../src/lib/sample';
 import { crewWords } from '../src/lib/share';
-import type { State } from '../src/lib/types';
+import { committed, inviterOf } from '../src/lib/select';
+import { restore } from '../src/lib/restore';
+import { readAge } from '../src/lib/terms';
+import { TYPES, type State } from '../src/lib/types';
 
 const NOW = new Date(2026, 11, 30, 9), me: State = { ...demoState(), onboarded: true, name: 'Alex' };
 
@@ -39,9 +42,9 @@ test('people are told two days before they are charged, even without training re
 });
 
 test('a first race is close, public and leaves time to train', () => {
-  for (const [filter, name] of [...DREAMS, ['all', 'Not sure'] as const]) {
-    const list = firstRaces(me, 'Denver', filter, NOW);
-    assert.ok(list.length > 1, name);
+  for (const [kind, name] of [...DREAMS, ['all', 'Not sure'] as const]) {
+    const list = firstRaces(me, 'Denver', kind, NOW);
+    assert.ok(list.length > 1 && list.every((x) => kind === 'all' || x.race.type === kind), name);
     for (const { race } of list) assert.ok(!race.private && +new Date(race.start) - +NOW > 27 * 864e5, race.id);
   }
   assert.equal(firstRaces(me, 'Denver', 'half', NOW)[0].race.id, 'ha-den', 'the one in town');
@@ -54,4 +57,27 @@ test('asking the crew along says what, when, where and how', () => {
   const race = RACES.find((r) => r.id === 'ha-den')!, text = crewWords(race, 'ABC234');
   for (const part of [race.name, 'May 16, 2027', race.city, 'ABC234']) assert.ok(text.includes(part), part);
   assert.doesNotMatch(crewWords(race, ''), /code/);
+});
+
+test('every kind of race is a dream, Ironman included, and brand names only name real events', () => {
+  assert.deepEqual(DREAMS.map((d) => d[0]).sort(), Object.keys(TYPES).sort());
+  for (const [kind, label, like] of DREAMS) {
+    assert.equal(like?.type, kind, label); assert.equal(label, TYPES[kind].name); assert.doesNotMatch(label, /ironman|hyrox|spartan/i);
+  }
+  assert.equal(DREAMS[0][2].name, 'IRONMAN Lake Placid');
+});
+
+test('an age is a whole number that someone could be', () => {
+  assert.deepEqual(['18', ' 27 ', '99', '17', '7'].map(readAge), [18, 27, 99, 17, 7]);
+  for (const bad of ['', '0', '-20', '18.5', '2o', '121', '999', 'ten']) assert.equal(readAge(bad), null, bad);
+});
+
+test('who invited me shows on that race, until I block them, and survives a damaged phone', () => {
+  const from = demoInviter(me, ' maya-24 ')!; assert.equal(from.name, 'Maya R.'); assert.equal(demoInviter(me, 'NOPE'), null); assert.equal(DEMO_CODE.length, 6);
+  const race = from.races[0], s: State = { ...me, invitedBy: { [race]: { id: from.id, name: from.name } } };
+  assert.ok(committed(s, race).some((m) => m.person.id === from.id), 'she is on it herself');
+  assert.equal(inviterOf(s, race)?.name, 'Maya R.'); assert.equal(inviterOf(s, 'ma-ber'), undefined);
+  assert.equal(inviterOf({ ...s, blocked: [{ id: from.id, name: from.name }] }, race), undefined);
+  assert.deepEqual(restore(JSON.stringify(s), me)?.invitedBy, s.invitedBy);
+  assert.deepEqual(restore(JSON.stringify({ ...s, invitedBy: { [race]: null, x: { id: 4 }, y: 'Maya' } }), me)?.invitedBy, {});
 });

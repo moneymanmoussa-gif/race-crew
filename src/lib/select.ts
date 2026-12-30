@@ -82,6 +82,12 @@ export const crewOf = (s: State, race: string): Member[] =>
     .sort((a, b) => Number(b.person.id === ME) - Number(a.person.id === ME) || Number(b.person.friend) - Number(a.person.friend) || b.stage - a.stage);
 export const committed = (s: State, race: string) => crewOf(s, race).filter((m) => m.stage > 0);
 
+/** The friend who invited me to this race when I signed up */
+export const inviterOf = (s: State, race: string) => {
+  const who = s.invitedBy[race];
+  return who && !s.blocked.some((b) => b.id === who.id) ? who : undefined;
+};
+
 /** How many have committed, including people whose names I cannot see. */
 export const headcount = (s: State, race: string) => Math.max(s.counts[race] ?? 0, committed(s, race).length);
 
