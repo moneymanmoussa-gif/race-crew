@@ -5,11 +5,11 @@ In this order. Most waiting is for the company and Apple, so start with step 1. 
 | | Step | Who | How long |
 | --- | --- | --- | --- |
 | 1 | **Start a company** such as an LLC, and ask for its free D-U-N-S number. Then the company’s name is on the App Store, and not yours | Both | Days to weeks |
-| 2 | **Join the Apple Developer Program** as that company, $99 a year. It needs a public website and an email address on the same web address. Going first as a person is faster, but then that person’s full name is public | Owner | Days, sometimes weeks |
-| 3 | **Get a web address** and an email address such as help@ | Website | An hour |
+| 2 | **Get a web address** and an email address such as help@, and put the front page online (`site/index.html` with `style.css`, `img` and `fonts`). It has no blanks, and Apple looks at it in the next step | Website | A few hours |
+| 3 | **Join the Apple Developer Program** as that company, $99 a year. It needs that website, and an email address on the same web address. Going first as a person is faster, but then that person’s full name is public | Owner | Days, sometimes weeks |
 | 4 | **Fill in the blanks**: `npm run fill-in -- name="..." address="..." email=... state=... answer="2 working days" site=https://...` It changes the website, the App Store page and the app at once. The address is public, so use a business or mailbox address | Website | Minutes |
 | 5 | **Have a lawyer read** the four pages in `site`, and `legal-checklist.md`. Then take the word Draft off the terms | Both | A week |
-| 6 | **Put `site` online**, and open all five pages on a phone | Website | An hour |
+| 6 | **Put the rest of `site` online**, and open all five pages on a phone | Website | An hour |
 | 7 | **The live database**: run what is waiting in `accounts-setup.md`, turn on Apple sign-in, set the keys for unlinking accounts, move to the paid plan | Owner | An hour |
 | 8 | **Make the test account** for Apple’s reviewer, see `accounts-setup.md` | Owner | Half an hour |
 | 9 | **Build the app**, see “The first build” below | Owner | An hour |
