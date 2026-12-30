@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Race Crew demo</title>
+<meta name="claude:search" content="A tap-through demo of the Race Crew phone app. Pick a race on the map, see who is in, follow a training plan, look at friends, run clubs, challenges and gear, and hang drawn race medals on a wall. The people in it are made up. Also called: running and race training app, race calendar, HYROX, marathon and triathlon crew app, app prototype.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&display=swap">
+<style>
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: #1f4fe0; color: #fff; font: 17px/1.5 system-ui, -apple-system, sans-serif; }
+main, .phone { height: 100%; }
+.words { display: none; }
+iframe { display: block; width: 100%; height: 100%; border: 0; background: #1f4fe0; }
+@media (min-width: 600px) {
+  main { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-content: center; gap: clamp(24px, 6vw, 96px); max-width: 1000px; margin: auto; padding: 24px clamp(20px, 5vw, 64px); }
+  .words { display: block; }
+  h1 { margin: 0 0 16px; font: italic 800 clamp(52px, 9vw, 104px)/.92 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+  p { max-width: 34ch; margin: 0 0 12px; }
+  button { min-height: 48px; margin-top: 12px; padding: 0 22px; border: 1px solid rgb(255 255 255 / .6); border-radius: 14px; background: none; color: #fff; font: 600 17px system-ui, -apple-system, sans-serif; cursor: pointer; }
+  button:hover { background: rgb(255 255 255 / .12); }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  .phone { width: min(393px, 56vw); height: min(852px, calc(100vh - 48px)); padding: 10px; border-radius: 52px; background: #0b1333; }
+  iframe { border-radius: 42px; }
+}
+</style>
+</head>
+<body>
+<main>
+  <div class="words">
+    <h1>Race Crew</h1>
+    <p>Tap through the app like you would on a phone.</p>
+    <p>Everyone in it is made up. What you tap is kept in this browser only.</p>
+    <button id="again" type="button">Start over</button>
+  </div>
+  <div class="phone"><iframe id="app" title="The Race Crew app" allow="clipboard-write"></iframe></div>
+</main>
+<script>
+{
+  const app = document.getElementById('app'), root = document.documentElement;
+  const look = () => root.dataset.theme || '';
+  const open = () => { app.name = look(); app.src = 'app.html'; };
+  const watch = new MutationObserver(() => app.contentWindow?.postMessage({ look: look() }, '*'));
+  watch.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  document.getElementById('again').onclick = () => app.contentWindow.postMessage({ startOver: true }, '*');
+  addEventListener('message', (e) => { if (e.source === app.contentWindow && e.data?.cleared) open(); });
+  open();
+}
+</script>
+</body>
+</html>

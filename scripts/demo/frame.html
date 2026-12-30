@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race Crew</title>
+<style>
+html, body { height: 100%; margin: 0; background: light-dark(#fff, #0b1333); }
+body { overflow: hidden; }
+* { scrollbar-width: none; }
+#root { display: flex; height: 100%; flex: 1; }
+.rc-box { width: min(340px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box; padding: 20px; border: 0; border-radius: 20px;
+  background: light-dark(#fff, #172052); color: light-dark(#0b1333, #fff); font: 17px/1.45 system-ui, -apple-system, sans-serif; }
+.rc-box::backdrop { background: rgb(4 8 28 / .55); }
+.rc-box h2 { margin: 0 0 8px; font: 700 24px/1.15 'BarlowCondensed_700Bold', system-ui, sans-serif; text-wrap: balance; }
+.rc-box p { margin: 0 0 16px; max-height: 40vh; overflow-y: auto; white-space: pre-line; overflow-wrap: anywhere; }
+.rc-row { display: grid; gap: 8px; margin-top: 16px; }
+.rc-row > * { box-sizing: border-box; display: block; width: 100%; min-height: 48px; padding: 12px 16px; border: 1px solid light-dark(#bcc6e8, #44508c); border-radius: 14px; background: none;
+  color: inherit; font: 600 17px/1.3 system-ui, -apple-system, sans-serif; text-align: center; text-decoration: none; cursor: pointer; }
+.rc-row > .rc-main { border-color: #d92b0b; background: #d92b0b; color: #fff; }
+.rc-row > :focus-visible { outline: 3px solid light-dark(#1f4fe0, #8fb0ff); outline-offset: 2px; }
+</style>
+<!--app css-->
+<script src="frame.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script src="race-crew.js"></script>
+</body>
+</html>

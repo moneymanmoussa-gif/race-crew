@@ -1,0 +1,8 @@
+import type { Choice } from './ask';
+
+// The demo page only: its boxes are drawn by the page, because a page inside Claude cannot use the browser's own alert and confirm.
+type Box = { title: string; message?: string; choices?: Choice[]; close: string };
+const box = (b: Box) => (window as unknown as { rcBox: (b: Box) => void }).rcBox(b);
+
+export const tell = (title: string, message?: string) => box({ title, message, close: 'OK' });
+export const ask = (title: string, message: string | undefined, choices: Choice[]) => box({ title, message, choices, close: 'Cancel' });
