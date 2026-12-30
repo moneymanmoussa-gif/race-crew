@@ -920,6 +920,21 @@ test('the word filter reads through dots, spaces and invisible letters, and chec
   assert.deepEqual(blocked, []);
 });
 
+test('numbers in a workout note are read as numbers', async () => {
+  const no = async (t: string) => db.query('select app.check_words($1)', [t]).then(() => false, () => true);
+  for (const ok of ['Rowed 455 m', 'Bib 717', 'Felt like a 5/5 today', 'Easy day, a 5 / 5', 'Did 5 + 3 x 400 m', 'Warm up, then 5, 3 x 10 min', 'Pace was 7 1 7', '5x5 @55 kg', '3 x 8 @ 60 kg', '$455 entry!', 'A 5 s, then 5 s rest', '4:55 a mile!!'])
+    assert.equal(await no(ok), false, ok);
+  // Numbers and signs that stand in for letters still count.
+  for (const bad of ['you a55', '@$$', 'total b1tch', 'sh1t run', 'what a 5hit show', 'a.s.s', 'a s s', 'a\u200bss', 'A5S'])
+    assert.equal(await no(bad), true, bad);
+  // Every four-digit number, every short time and every set of reps
+  const plain = (await db.query<{ n: number }>(`select count(*)::int as n from (
+    select x::text as t from generate_series(0, 9999) x union all select x || ':' || lpad(y::text, 2, '0') from generate_series(0, 59) x, generate_series(0, 59) y
+    union all select x || '/' || y from generate_series(0, 20) x, generate_series(0, 20) y union all select 'a ' || x || ' ' || y || ' ' || z from generate_series(0, 9) x, generate_series(0, 9) y, generate_series(0, 9) z) q,
+    app.banned_words w where ' ' || app.plain(q.t) || ' ' like '% ' || w.word || ' %'`)).rows[0].n;
+  assert.equal(plain, 0);
+});
+
 test('nobody can fill the database by hand', async () => {
   const a = await person('Filler'), b = await person('Friend');
   const slot = (i: number) => `x${[...String(i)].map((d) => 'abcdefghij'[Number(d)]).join('')}`;

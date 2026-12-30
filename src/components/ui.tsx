@@ -54,7 +54,8 @@ export function T({ kind = 'body', color, style, ...rest }: TextProps & { kind?:
   return <Text maxFontSizeMultiplier={GROWS[kind]} {...rest} style={[type[kind], { color: color ?? (kind === 'small' ? c.dim : c.ink) }, style]} />;
 }
 const type = StyleSheet.create({
-  hero: { fontFamily: FAST, fontSize: 52, lineHeight: 50 },
+  // The lines sit close together, so the last one needs room below for the tail of a g.
+  hero: { fontFamily: FAST, fontSize: 52, lineHeight: 50, paddingBottom: 8, marginBottom: -8 },
   title: { fontFamily: CONDENSED, fontSize: 34, lineHeight: 38 },
   heading: { fontFamily: CONDENSED, fontSize: 24, lineHeight: 28 },
   sub: { fontFamily: CONDENSED, fontSize: 19, lineHeight: 23 },

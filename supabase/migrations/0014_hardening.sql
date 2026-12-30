@@ -13,10 +13,13 @@ create index on app.races (created_by);
 
 -- The word filter ----------------------------------------------------------
 
--- Same as before, but letters nobody can see are dropped first, so they cannot split a word.
+-- Letters nobody can see are dropped first, so they cannot split a word. A number with no letters in it is a number: 455 meters
+-- and 5/5 are not words. It becomes a #, so the letters on either side of it are not read as one word either.
 create or replace function app.plain(t text) returns text language sql immutable set search_path = '' as $$
-  select regexp_replace(translate(lower(regexp_replace(t, '[' || chr(173) || chr(8203) || '-' || chr(8207) || chr(8288) || chr(65279) || ']', '', 'g')),
-    '013457@$!', 'oieastasi'), '[^[:alpha:]]+', ' ', 'g');
+  select regexp_replace(translate(regexp_replace(
+      lower(regexp_replace(t, '[' || chr(173) || chr(8203) || '-' || chr(8207) || chr(8288) || chr(65279) || ']', '', 'g')),
+      '(?<![[:alnum:]@$!])[@$!]*[0-9][0-9@$!]*(?![[:alnum:]@$!])', ' # ', 'g'),
+    '013457@$!', 'oieastasi'), '[^[:alpha:]#]+', ' ', 'g');
 $$;
 
 -- "b.a.d" and "b a d" are read as "bad" too.
