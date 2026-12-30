@@ -3,13 +3,15 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { LIVE } from '@/lib/backend';
-import { extrasThisWeek, findPerson, firstName, friendsOf, hitGoal, mainRace, me, ME, nudgeRace, weekOf } from '@/lib/select';
+import { invites } from '@/lib/challenge';
+import { raceAsks } from '@/lib/private';
+import { extrasThisWeek, findPerson, findRace, firstName, friendsOf, hitGoal, mainRace, me, ME, nudgeRace, weekOf } from '@/lib/select';
 import { describe, nudgeWorked } from '@/lib/social';
 import { useStore } from '@/lib/store';
-import { newComments } from '@/lib/together';
-import { Challenges, Invites } from './challenge-bits';
-import { ActRow, AskCard, openPerson, openTalk, PlanCard, RaceAsks, WeekRow } from './friend-bits';
-import { MeetAsks, Meets } from './meet-bits';
+import { meetAsks, newComments } from '@/lib/together';
+import { Challenges, InviteCard } from './challenge-bits';
+import { ActRow, AskCard, Deck, openPerson, openTalk, PlanCard, RaceAskCard, WeekRow } from './friend-bits';
+import { MeetAskCard, Meets } from './meet-bits';
 import { SampleNote } from './race-bits';
 import { MyRaceCards, RacingFriends } from './race-week';
 import { NudgeButton } from './training';
@@ -44,10 +46,14 @@ export function FriendsView({ top }: { top: ReactNode }) {
       }>
       {top}
       {state.asks.map((a) => <AskCard key={a.id} ask={a} />)}
-      {state.plans.map((p) => <PlanCard key={p.from + p.race} plan={p} />)}
-      <RaceAsks />
-      <MeetAsks />
-      <Invites />
+      <Deck
+        cards={[
+          ...state.plans.filter((p) => findRace(state, p.race) && findPerson(state, p.from)).map((p) => <PlanCard key={p.from + p.race} plan={p} />),
+          ...raceAsks(state).map((x) => <RaceAskCard key={x.race.id} {...x} />),
+          ...meetAsks(state).map((m) => <MeetAskCard key={m.id} meet={m} />),
+          ...invites(state).map((x) => <InviteCard key={x.id} challenge={x} />),
+        ]}
+      />
       {!!talk.length && (
         <View>
           <T kind="heading">New comments</T>

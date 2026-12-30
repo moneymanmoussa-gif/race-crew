@@ -82,7 +82,7 @@ export default function TrainScreen() {
   const next = dates.findIndex((d, i) => d > today && !done.includes(i));
   const did = dates.findIndex((d, i) => d === today && done.includes(i));
   const logOf = (i: number) => state.logs[`${weekKey(race.id)}|${i}`];
-  const total = totalsLine(workouts(state, self).filter((w) => w.week === start && (w.extra || w.race.id === race.id)), state.units);
+  const time = totalsLine(workouts(state, self).filter((w) => w.week === start && (w.extra || w.race.id === race.id)), state.units), total = time && `${time} so far`;
   const friends = committed(state, race.id).filter((m) => m.person.friend);
   // What to keep in a busy week, less what is done already
   const key = keySessions(week), open = [...new Set(week.sessions.filter((q, i) => q.key && !done.includes(i)).map((q) => q.title))];

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 
+import { useFaces } from '@/lib/faces';
 import { declutter, focusPoints, linesFor, pinsFor, project, USA, type Region } from '@/lib/map-model';
 import { useStore } from '@/lib/store';
 import { PinView } from './pin';
@@ -21,7 +22,7 @@ export function RaceMap({ onPin }: RaceMapProps) {
     region = { latitude: (Math.max(...la) + Math.min(...la)) / 2, longitude: (Math.max(...lo) + Math.min(...lo)) / 2, latitudeDelta: span, longitudeDelta: span };
   }
   const mid = pts.length ? h * 0.3 : h * 0.5;
-  const pins = pinsFor(state, filter, focus);
+  const pins = pinsFor(state, filter, focus, useFaces().faces);
   const shapes = useMemo(() => declutter(pins, region, w), [pins, region, w]);
   const k = (w / region.longitudeDelta) * (360 / 20000);
   const o = project({ latitude: 0, longitude: -180 }, region, w);
@@ -42,11 +43,11 @@ export function RaceMap({ onPin }: RaceMapProps) {
         ))}
       </svg>
       {[...pins].reverse().map((pin) => {
-        const q = xy(pin.at), { shape, dy } = shapes[pin.key];
+        const q = xy(pin.at), { shape, dy, dx = 0 } = shapes[pin.key];
         if (shape === 'hidden') return null;
         const bib = pin.kind === 'race' && shape === 'full';
         return (
-          <Pressable key={pin.key} accessibilityLabel={pin.label ?? pin.title} onPress={() => onPin(pin)} style={{ position: 'absolute', width: 'max-content' as never, left: q.x, top: q.y + dy, transform: [{ translateX: '-50%' }, { translateY: bib ? '-100%' : '-50%' }] }}>
+          <Pressable key={pin.key} accessibilityLabel={pin.label ?? pin.title} onPress={() => onPin(pin)} style={{ position: 'absolute', width: 'max-content' as never, left: q.x + dx, top: q.y + dy, transform: [{ translateX: '-50%' }, { translateY: bib ? '-100%' : '-50%' }] }}>
             <PinView pin={pin} shape={shape} />
           </Pressable>
         );

@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import type { Pin, Shape } from '@/lib/map-model';
 import { TYPES } from '@/lib/types';
@@ -37,9 +37,11 @@ export function PinView({ pin, shape }: { pin: Pin; shape: Shape }) {
         {shape === 'full' && <Text style={p.name} allowFontScaling={false}>{pin.title}</Text>}
       </View>
     );
+  if (shape === 'dot' && pin.faces?.length && !pin.faded) return <Image source={{ uri: pin.faces[0] }} style={[p.alone, fade, { borderColor: fill }]} />;
   if (shape === 'dot') return <View style={[p.small, fade, { backgroundColor: fill }]} />;
   return (
-    <View style={[p.tag, fade, { backgroundColor: fill }]}>
+    <View style={[p.tag, fade, { backgroundColor: fill }, !!pin.faces?.length && { height: 30, borderRadius: 15, paddingLeft: 3 }]}>
+      {pin.faces?.map((uri, i) => <Image key={uri.slice(-40)} source={{ uri }} style={[p.face, { marginLeft: i ? -7 : 0 }]} />)}
       <Text style={p.name} allowFontScaling={false}>{pin.title}</Text>
     </View>
   );
@@ -54,8 +56,10 @@ const p = StyleSheet.create({
   label: { fontFamily: CONDENSED, fontSize: 19, lineHeight: 23, color: FIXED.ink },
   stem: { width: 2, height: 7, backgroundColor: FIXED.ink },
   dot: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.5, borderColor: FIXED.ink, alignItems: 'center', justifyContent: 'center' },
-  tag: { height: 24, borderRadius: 12, paddingHorizontal: 9, justifyContent: 'center', borderWidth: 1.5, borderColor: FIXED.white },
+  tag: { height: 24, borderRadius: 12, paddingHorizontal: 9, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: FIXED.white },
+  face: { width: 23, height: 23, borderRadius: 12, marginRight: 5 },
   club: { height: 26, borderRadius: 13, paddingHorizontal: 9, gap: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: FIXED.white },
   name: { color: FIXED.white, fontSize: 13, fontWeight: '700', lineHeight: 17 },
+  alone: { width: 28, height: 28, borderRadius: 14, borderWidth: 2 },
   small: { width: 13, height: 13, borderRadius: 7, borderWidth: 1.5, borderColor: FIXED.white },
 });

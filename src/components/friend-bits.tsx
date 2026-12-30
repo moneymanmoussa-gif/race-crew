@@ -1,14 +1,14 @@
 import { router } from 'expo-router';
-import type { ReactNode } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import type { ReactElement, ReactNode } from 'react';
+import { Pressable, ScrollView, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { dateRange, toGo } from '@/lib/dates';
-import { raceAsks } from '@/lib/private';
+import { planWeek } from '@/lib/plan';
 import { findPerson, findRace, firstName, isResting, ME } from '@/lib/select';
 import { describe, fivesLine } from '@/lib/social';
 import { useStore } from '@/lib/store';
 import { commentsOn } from '@/lib/together';
-import { LEVELS, type Act, type Person, type SentPlan } from '@/lib/types';
+import { LEVELS, type Act, type Person, type Race, type SentPlan } from '@/lib/types';
 import { Avatar, Bib, Button, FIXED, IconButton, Row, s, success, T, tap, useColors } from './ui';
 
 export const openPerson = (id: string) => router.push({ pathname: '/person/[id]', params: { id } });
@@ -62,13 +62,12 @@ export function AskCard({ ask }: { ask: { id: string; name: string; home: string
   );
 }
 
-/** A training plan from a friend, shown as a race bib. */
 /** A friend invites me to a race that is not public. */
-export function RaceAsks() {
-  const { state, setStage, declineRace } = useStore();
+export function RaceAskCard({ race, who }: { race: Race; who: Person }) {
+  const { setStage, declineRace } = useStore();
   const c = useColors();
-  return raceAsks(state).map(({ race, who }) => (
-    <View key={race.id} style={[s.card, { backgroundColor: c.soft, gap: 14 }]}>
+  return (
+    <View style={[s.card, { backgroundColor: c.soft, gap: 14 }]}>
       <T kind="bold">{firstName(who)} invited you to a private race</T>
       <Bib race={race.name} name="You’re invited" size={40} foot={`${dateRange(race)} · ${race.city}`} />
       {!!race.note && <T>{race.note}</T>}
@@ -78,19 +77,45 @@ export function RaceAsks() {
       </View>
       <Button quiet title="See the race" onPress={() => router.push({ pathname: '/race/[id]', params: { id: race.id } })} />
     </View>
-  ));
+  );
 }
 
+/** Cards side by side when there are a few, so invitations don’t push everyone’s week down the page. */
+export function Deck({ cards }: { cards: ReactElement[] }) {
+  const { width } = useWindowDimensions();
+  const c = useColors();
+  // The edge of the next card shows, so you know there is more.
+  const wide = Math.min(width, 640) - 60;
+  if (cards.length < 2) return cards;
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={s.between}>
+        <T kind="heading" style={s.flex}>Waiting for you</T>
+        <T kind="bold" color={c.dim}>{cards.length} invitations</T>
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={wide + 10} decelerationRate="fast" style={s.chipBar} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
+        {cards.map((card) => <View key={card.key} style={{ width: wide, borderRadius: 16, backgroundColor: c.soft }}>{card}</View>)}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** A training plan from a friend, shown as a race bib. */
 export function PlanCard({ plan }: { plan: SentPlan }) {
   const { state } = useStore();
   const c = useColors();
   const race = findRace(state, plan.race);
   const from = findPerson(state, plan.from);
   if (!race || !from) return null;
+  const week = planWeek(race, plan.level);
   return (
     <View style={[s.card, { backgroundColor: c.soft, gap: 14 }]}>
       <T kind="bold">{firstName(from)} sent you a training plan</T>
       <Bib race={race.name} name={`Train with ${firstName(from)}`} size={40} foot={`${LEVELS[plan.level]} plan · ${toGo(race)}`} />
+      <View>
+        <T kind="bold">{week.length} weeks, {week.sessions.length} sessions a week</T>
+        <T>Say yes and you both train for {race.name}.</T>
+      </View>
       <Button title="Look at the plan" onPress={() => router.push({ pathname: '/plan', params: { from: plan.from, race: plan.race } })} />
     </View>
   );

@@ -11,7 +11,7 @@ import { useStore } from '@/lib/store';
 import type { Level, Nudge, Person, Race, Workout } from '@/lib/types';
 import { brief, kindOf, via } from '@/lib/workout';
 import type { Session } from '@/lib/plan';
-import { Avatar, Button, Check, FIXED, Icon, IconButton, Row, s, success, T, tap, useColors } from './ui';
+import { Avatar, Button, Check, Faces, FIXED, Icon, IconButton, Row, s, success, T, tap, useColors } from './ui';
 import { KIND_ICONS } from './week-strip';
 
 export const openSession = (race: Race, level: Level, week: string, i: number) =>
@@ -84,9 +84,13 @@ export function SessionRow({ session, on, log, others, pace, first, onToggle, on
           <T kind="bold">{session.title}</T>
           <T kind="small">{session.day} · {inUnits(session.detail, units)}</T>
           {!!pace && !on && <T kind="small" color={c.blue} style={{ fontWeight: '600' }}>{pace}</T>}
-          {!!others.length && <T kind="small">{listNames(others.map(firstName))} did this</T>}
+          {!!others.length && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 5 }}>
+              <Faces people={others} size={24} most={3} />
+              <T kind="small" style={s.flex}>{others.length > 2 ? `${others.length} of your crew` : listNames(others.map(firstName))} did this</T>
+            </View>
+          )}
         </View>
-        {!!others.length && <View style={{ flexDirection: 'row' }}>{others.slice(0, 3).map((p, n) => <View key={p.id} style={{ marginLeft: n ? -8 : 0 }}><Avatar person={p} size={26} /></View>)}</View>}
       </Pressable>
       <IconButton ios="info" web="info" label={`How to do ${session.title}`} onPress={onInfo} />
     </View>

@@ -10,7 +10,7 @@ import { Cabinet, GearUsed } from '@/components/medals';
 import { PlusRow } from '@/components/plus-bits';
 import { GearSummary, RaceRow, SampleNote } from '@/components/race-bits';
 import { openConnect, openProgress, openSeason } from '@/components/training';
-import { Avatar, Bib, Button, Chips, CityField, Field, FIXED, Icon, Row, Screen, T, tap, useColors } from '@/components/ui';
+import { Avatar, Bib, Button, Chips, CityField, Field, FIXED, Icon, Mark, Row, Screen, T, tap, useColors } from '@/components/ui';
 import { ask, tell } from '@/lib/ask';
 import { explain, LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
@@ -109,10 +109,10 @@ export default function YouScreen() {
       <Cabinet person={self} />
       <Wins person={self} />
       <View>
-        <Row first title="My progress" sub="Your weeks and best times" onPress={openProgress} />
-        <Row title="My season" sub={main ? `Training for ${main.name}` : 'Your races, and the one to train for'} onPress={openSeason} />
-        {!LIVE && <Row title="Connect Garmin or Strava" sub={links.length ? `${listNames(links)} connected` : 'So your workouts add themselves'} onPress={openConnect} />}
-        <Row title="Compare" sub="With friends, people just ahead of you and top athletes" onPress={() => openAthletes()} />
+        <Row first left={<Mark ios="chart.line.uptrend.xyaxis" web="trending_up" />} title="My progress" sub="Your weeks and best times" onPress={openProgress} />
+        <Row left={<Mark ios="calendar" web="calendar_month" />} title="My season" sub={main ? `Training for ${main.name}` : 'Your races, and the one to train for'} onPress={openSeason} />
+        {!LIVE && <Row left={<Mark ios="arrow.triangle.2.circlepath" web="sync" />} title="Connect Garmin or Strava" sub={links.length ? `${listNames(links)} connected` : 'So your workouts add themselves'} onPress={openConnect} />}
+        <Row left={<Mark ios="arrow.left.arrow.right" web="compare_arrows" />} title="Compare" sub="With friends, people just ahead of you and top athletes" onPress={() => openAthletes()} />
       </View>
       <View>
         <T kind="heading">My races</T>
@@ -125,8 +125,8 @@ export default function YouScreen() {
       {next && <GearSummary race={next} />}
       <View>
         <T kind="heading">Friends</T>
-        <Row first title={`Your friend code: ${state.code}`} sub="Send it to someone so they can add you" onPress={() => shareCode(state.code)} />
-        <Row title="Add a friend" sub={friends === 1 ? '1 friend so far' : `${friends} friends so far`} onPress={() => router.push('/add-friend')} />
+        <Row first left={<Mark ios="square.and.arrow.up" web="ios_share" />} title={`Your friend code: ${state.code}`} sub="Send it to someone so they can add you" onPress={() => shareCode(state.code)} />
+        <Row left={<Mark ios="person.badge.plus" web="person_add" />} title="Add a friend" sub={friends === 1 ? '1 friend so far' : `${friends} friends so far`} onPress={() => router.push('/add-friend')} />
       </View>
       <T kind="heading">Your details</T>
       <Field label="Your name" value={draft} onChangeText={setDraft} onBlur={saveName} maxLength={24} autoComplete="given-name" returnKeyType="done" />

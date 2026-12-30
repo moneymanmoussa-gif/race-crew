@@ -7,25 +7,21 @@ import { farAway } from '@/lib/near';
 import { ME } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import type { Club, ClubTag, Person } from '@/lib/types';
-import { Button, Chips, Field, FIXED, Icon, Row, s, Screen, T, useColors } from './ui';
+import { TinyBib } from './race-bits';
+import { Button, Chips, FIXED, Icon, Row, s, Screen, Search, T } from './ui';
 
 /** Rows drawn before "Show more", so the list opens fast. */
 const PAGE = 30;
 const open = (id: string) => router.push({ pathname: '/club/[id]', params: { id } });
 
-/** The weekday and time of a run. A calendar when we do not know the day. */
+/** The weekday and time of a run, on a small bib like a race date. A calendar when we do not know the day. */
 export function DayTile({ day, time, mine }: { day?: number; time?: string; mine?: boolean }) {
-  const c = useColors();
-  const ink = mine ? FIXED.white : c.ink;
+  const [at, half] = timeWord(time ?? '').split(' ');
+  if (day === undefined) return <TinyBib top="Runs" mine={!!mine} width={64}><Icon ios="calendar" web="calendar_month" size={22} /></TinyBib>;
   return (
-    <View style={{ width: 64, minHeight: 52, borderRadius: 8, paddingVertical: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: mine ? FIXED.red : c.soft }}>
-      {day === undefined ? <Icon ios="calendar" web="calendar_month" color={ink} /> : (
-        <>
-          <T kind="heading" maxFontSizeMultiplier={1.2} color={ink} style={{ lineHeight: 25 }}>{DAYS[day].slice(0, 3)}</T>
-          <T kind="small" maxFontSizeMultiplier={1.1} color={ink} style={{ fontSize: 13, lineHeight: 16 }}>{timeWord(time ?? '')}</T>
-        </>
-      )}
-    </View>
+    <TinyBib top={DAYS[day].slice(0, 3)} mine={!!mine} width={64}>
+      <T kind="sub" maxFontSizeMultiplier={1.1} numberOfLines={1}>{at}{!!half && <T kind="small" maxFontSizeMultiplier={1.1} style={{ fontSize: 12 }}> {half}</T>}</T>
+    </TinyBib>
   );
 }
 
@@ -68,10 +64,14 @@ export function ClubsView({ top, q, setQ }: { top: ReactNode; q: string; setQ: (
   let left = shown;
   const groups = clubsByCity(found, state.home, weekday).flatMap((g) => { const clubs = g.clubs.slice(0, left); left -= clubs.length; return clubs.length ? [{ ...g, clubs }] : []; });
   return (
-    <Screen>
-      <T kind="title">Run clubs</T>
+    <Screen
+      header={
+        <>
+          <View style={[s.between, { minHeight: 40 }]}><T kind="title" color={FIXED.white}>Run clubs</T></View>
+          <Search value={q} onChange={(t) => { setQ(t); again(); }} placeholder="Find a club, city or place" />
+        </>
+      }>
       {top}
-      <Field value={q} onChangeText={(t) => { setQ(t); again(); }} placeholder="Find a club, city or place" autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" />
       <Chips items={days} value={day} onChange={(d) => { setDay(d); again(); }} />
       <Chips items={CLUB_TAGS} value={tag} onChange={(t) => { setTag(t); again(); }} />
       {!!mine.length && (

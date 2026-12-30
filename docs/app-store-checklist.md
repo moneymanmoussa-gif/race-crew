@@ -59,4 +59,5 @@
 - [ ] On a real iPhone: share a race, medal and week picture, save one to Photos, and send one in Messages
 - [ ] On a real iPhone: share the medal wall to an Instagram story, then fill the screen with it and take a screenshot. The clock should be gone, and a tap should bring you back
 - [ ] On a real iPhone: choose a profile picture, take one with the camera (say no to the question first, then yes), move and zoom it, and see it on a friend’s phone
+- [ ] On a real iPhone: friends’ pictures on the map, with the name when there is room and alone when there is not, also after zooming
 - [ ] App Store screenshots, description, age rating and privacy answers. List the profile picture under Photos or Videos: linked to the person, only to make the app work

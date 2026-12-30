@@ -7,6 +7,7 @@ import { merge, readKept, SIDE, square, type Kept } from '../src/lib/face-data';
 import { demoState } from '../src/lib/sample';
 import { SAMPLE_FACES } from '../src/lib/sample-faces.web';
 import { SAMPLE_FACES as ON_IPHONE } from '../src/lib/sample-faces';
+import { declutter, pinsFor, project, USA } from '../src/lib/map-model';
 import { friendsOf, ME } from '../src/lib/select';
 import { startSteps } from '../src/lib/start';
 
@@ -49,4 +50,20 @@ test('the iPhone says why it wants the camera and photos, and never asks for the
 test('a picture is one of the first steps, and gets ticked off', () => {
   const step = (face?: boolean) => startSteps(demoState(), undefined, face).find((x) => x.key === 'picture');
   assert.deepEqual([step(false)?.done, step(true)?.done, step()], [false, true, undefined]);
+});
+
+test('friends with a picture stay on the map, by name or by face, and nothing overlaps', () => {
+  const faces = Object.fromEntries(friendsOf(demoState()).map((p) => [p.id, SAMPLE_FACES[p.id] ?? 'data:,']));
+  // With my own races close by there is less room.
+  const busy = { ...demoState(), home: 'Denver', mine: Object.fromEntries(['hx-phx', 'ha-den'].map((id) => [id, { stage: 2 as const, level: 1 as const, goal: null, bib: '' }])) };
+  for (const s of [demoState(), busy]) for (const width of [320, 375, 390, 430]) {
+    const pins = pinsFor(s, 'all', {}, faces), shapes = declutter(pins, USA, width);
+    for (const p of pins.filter((x) => x.kind === 'people')) assert.notEqual(shapes[p.key].shape, 'hidden', `${p.title} at ${width}`);
+    const box = pins.filter((p) => shapes[p.key].shape === 'full' || (p.faces?.length && shapes[p.key].shape === 'dot')).map((p) => {
+      const { x, y } = project(p.at, USA, width), full = shapes[p.key].shape === 'full', w = full ? p.width : 28, h = full ? p.height : 28, top = p.kind === 'race' ? y - h : y + shapes[p.key].dy - h / 2, at = x + (shapes[p.key].dx ?? 0);
+      return { name: p.title, l: at - w / 2, r: at + w / 2, t: top, b: top + h };
+    });
+    box.forEach((a, i) => box.slice(i + 1).forEach((b) => assert.ok(a.r <= b.l || b.r <= a.l || a.b <= b.t || b.b <= a.t, `${a.name} and ${b.name} at ${width}`)));
+  }
+  assert.ok(pinsFor(demoState(), 'all', {}).every((p) => !p.faces?.length), 'no pictures, no faces');
 });

@@ -330,7 +330,7 @@ export const FILTERS: [Filter, string][] = [
   ['friends', 'Friends'],
   ['hyrox', 'Hybrid'],
   ['marathon', 'Marathon'],
-  ['half', 'Half'],
+  ['half', 'Half marathon'],
   ['tri', 'Triathlon'],
   ['obstacle', 'Obstacle'],
   ['ultra', 'Ultra'],

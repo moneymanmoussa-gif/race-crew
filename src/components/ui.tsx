@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useColorScheme, View,
   type StyleProp, type TextInputProps, type TextProps, type ViewStyle,
@@ -100,9 +100,15 @@ export function Chip({ label, on, raised, onPress }: { label: string; on: boolea
 export function Chips<K extends string>({ items, value, onChange, raised }: {
   items: readonly (readonly [K, string])[]; value: K; onChange: (k: K) => void; raised?: boolean;
 }) {
+  const bar = useRef<ComponentRef<typeof ScrollView>>(null), at = useRef<Record<string, number>>({});
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.chipBar} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
-      {items.map(([k, label]) => <Chip key={k} label={label} on={k === value} raised={raised} onPress={() => onChange(k)} />)}
+    <ScrollView ref={bar} horizontal showsHorizontalScrollIndicator={false} style={s.chipBar} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
+      {items.map(([k, label]) => (
+        <View key={k} onLayout={(e) => { at.current[k] = e.nativeEvent.layout.x; }}>
+          {/* The one you picked slides into view, with the one before it still showing. */}
+          <Chip label={label} on={k === value} raised={raised} onPress={() => { onChange(k); bar.current?.scrollTo({ x: Math.max(0, (at.current[k] ?? 0) - 72) }); }} />
+        </View>
+      ))}
     </ScrollView>
   );
 }
@@ -153,6 +159,30 @@ export function Faces({ people, on, size = 30, most = 4 }: { people: (Pick<Perso
   );
 }
 
+/** The search field, the same everywhere: round, with a magnifying glass. */
+export function Search({ value, onChange, placeholder }: { value: string; onChange: (text: string) => void; placeholder: string }) {
+  const c = useColors();
+  return (
+    <View style={[s.search, { backgroundColor: c.bg }]}>
+      <Icon ios="magnifyingglass" web="search" color={c.dim} />
+      <TextInput
+        maxFontSizeMultiplier={1.5} value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={c.dim} accessibilityLabel={placeholder}
+        autoCorrect={false} clearButtonMode="while-editing" returnKeyType="search" style={[s.searchText, { color: c.ink }]}
+      />
+    </View>
+  );
+}
+
+/** A small picture in front of a row, so a list of places to go is quicker to scan. */
+export function Mark({ ios, web }: { ios: string; web: string }) {
+  const c = useColors();
+  return <View style={[s.mark, { backgroundColor: c.soft }]}><Icon ios={ios} web={web} size={21} color={c.blue} /></View>;
+}
+
+/** Each person keeps their own color behind the initials. White is easy to read on all of them. Red is always me, and blue is the top of a page. */
+const TINTS = ['#0b6b78', '#5b3fd6', '#8a2672', '#1d6b45', '#a3440b', '#7a5a00', '#0b1333'];
+const tint = (id: string) => TINTS[[...id].reduce((n, x) => (n * 31 + x.charCodeAt(0)) % 9973, 7) % TINTS.length];
+
 /** Someone's picture, or their initials. Silver, gold and elite athletes get a ring in that metal, wherever they appear. */
 export function Avatar({ person, size = 38 }: { person: Pick<Person, 'id' | 'name'> & { medals?: Medal[] }; size?: number }) {
   const rank = profileRank(person.medals ?? []), face = useFace(person.id);
@@ -161,7 +191,7 @@ export function Avatar({ person, size = 38 }: { person: Pick<Person, 'id' | 'nam
   return (
     <View
       accessible accessibilityLabel={rank > 1 ? `${RANKS[rank]} athlete` : undefined}
-      style={[s.avatar, { width: size, height: size, backgroundColor: person.id === ME ? FIXED.red : FIXED.ink }, rank > 1 && { borderWidth: size * 0.08, borderColor: rank === 4 ? metal.edge : metal.fill }]}>
+      style={[s.avatar, { width: size, height: size, backgroundColor: person.id === ME ? FIXED.red : tint(person.id) }, rank > 1 && { borderWidth: size * 0.08, borderColor: rank === 4 ? metal.edge : metal.fill }]}>
       {face
         ? <Image source={{ uri: face }} style={[StyleSheet.absoluteFill, { borderRadius: size }]} />
         : <Text allowFontScaling={false} style={{ fontFamily: CONDENSED, fontSize: size * (rank > 1 ? 0.4 : 0.44), color: FIXED.white }}>{initials}</Text>}
@@ -321,6 +351,10 @@ export const s = StyleSheet.create({
   field: { gap: 6, flex: 1 },
   input: { minHeight: 48, borderRadius: 12, borderWidth: 1.5, paddingHorizontal: 13, fontSize: 16 },
   card: { borderRadius: 16, padding: 14 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 24, paddingHorizontal: 15 },
+  // The browser preview draws its own box around a field. The round one is enough.
+  searchText: { flex: 1, minHeight: 48, fontSize: 16, outlineStyle: 'solid', outlineWidth: 0 },
+  mark: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   bib: { backgroundColor: FIXED.white, borderRadius: 10, overflow: 'hidden', alignItems: 'center', boxShadow: '0 5px 0 rgba(11,19,51,0.35)' },
   bibTop: { backgroundColor: FIXED.red, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 11, minHeight: 38, gap: 8 },
   hole: { width: 10, height: 10, borderRadius: 5, backgroundColor: FIXED.ink },
