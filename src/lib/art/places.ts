@@ -126,11 +126,12 @@ const KNOWN = new Map(RACES.map((r) => [r.name.toLowerCase(), r.city]));
 
 /** How the medal of a race looks. The same race looks the same everywhere in the app, and gets a new sky and ribbon each year, like the real ones. */
 export function lookOf(race: { type: RaceType; name: string; date: string; /** Without it, the name has to say where it is. */ city?: string }): Look {
-  const place = race.city ?? KNOWN.get(race.name.trim().toLowerCase()) ?? '', city = place.toLowerCase(), short = city.split(',')[0], heard = plain(race.name);
-  const home = city ? HOMES.get(city) ?? HOMES.get(short) ?? HOMES.get(short.replace(/^near /, '')) : SAID.find((h) => heard.includes(h.find));
-  const said = place ? place.split(',')[0].replace(/^Near /, '') : home?.name.split(',')[0] ?? wordsIn(race.name);
-  const hint = home ? undefined : HINTS.find(([words]) => words.test(race.name));
-  const scene = home?.row[0] ?? hint?.[1] ?? OTHERS[race.type], fancy = home?.row[1] ?? hint?.[2] ?? 'slab';
+  const known = KNOWN.get(race.name.trim().toLowerCase()), place = race.city ?? known ?? '', city = place.toLowerCase(), short = city.split(',')[0], heard = plain(race.name);
+  // A race somebody added goes by its own name first, and by the nearest city only when the name says nothing.
+  const named = known ? undefined : SAID.find((h) => heard.includes(h.find)), hint = known || named ? undefined : HINTS.find(([words]) => words.test(race.name));
+  const home = named ?? HOMES.get(city) ?? HOMES.get(short) ?? HOMES.get(short.replace(/^near /, '')), near = place.split(',')[0].replace(/^Near /, '');
+  const said = named?.name.split(',')[0] ?? (known ? near : wordsIn(race.name) || near);
+  const scene = hint?.[1] ?? home?.row[0] ?? OTHERS[race.type], fancy = hint?.[2] ?? home?.row[1] ?? 'slab';
   // The narrow letters know the most accents, and fit long names.
   const best = spell('plain', said), wanted = spell(fancy, said).length < best.length || best.length > 11 ? 'plain' : fancy, words = spell(wanted, said) || 'FINISHER';
   const own = hash(words), year = Number(race.date.slice(0, 4)) - 2027, first = home?.first && plain(said) === plain(home.name);

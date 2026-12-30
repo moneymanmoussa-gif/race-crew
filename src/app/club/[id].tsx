@@ -14,7 +14,7 @@ export default function ClubSheet() {
   const { state, setClub } = useStore();
   const c = useColors();
   const club = findClub(id);
-  if (!club) return <Screen sheet><T>This run club is no longer listed.</T></Screen>;
+  if (!club) return <Screen sheet><View style={s.between}><T kind="title">Run club</T><Close /></View><T>This run club is no longer listed.</T></Screen>;
   const mine = state.clubs.includes(club.id), full = !mine && state.clubs.length >= MOST_CLUBS;
   const friends = friendsAt(state, club.id);
   // A meetup needs a day and a real time.

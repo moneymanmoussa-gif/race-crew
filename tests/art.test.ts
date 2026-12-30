@@ -58,6 +58,18 @@ test('a name that says where the race is gets that place', () => {
   for (const r of RACES) assert.deepEqual(race(r.type, r.name, r.start), race(r.type, r.name, r.start, RACES.find((x) => x.name === r.name)!.city), r.name);
 });
 
+test('a race somebody added goes by its own name, with the nearest city as a second choice', () => {
+  const at = (name: string) => { const l = race('half', name, '2027-02-28', 'Denver, CO'); return [l.words, l.scene]; };
+  assert.deepEqual(at('Riverbend Half'), ['RIVERBEND', 'archbridge']);
+  assert.deepEqual(at('Moab Half'), ['MOAB', 'arch']);
+  assert.deepEqual(at('Turkey Trot'), ['TURKEY TROT', 'peaks']);
+  assert.deepEqual(at('Half'), ['DENVER', 'peaks']);
+  assert.deepEqual(at(''), ['DENVER', 'peaks']);
+  assert.deepEqual(at('HYROX'), ['DENVER', 'peaks']);
+  // One that is in the app keeps its city.
+  assert.deepEqual([race('marathon', 'Boston Marathon', '2027-04-19', 'Boston, MA').words], ['BOSTON']);
+});
+
 test('every year of a race has its own look, and it never changes by itself', () => {
   const years = ['2024', '2025', '2026', '2027'].map((y) => race('marathon', 'Chicago Marathon', `${y}-10-10`));
   assert.equal(new Set(years.map((l) => `${l.sky} ${l.cloth} ${l.stripe}`)).size, 4);

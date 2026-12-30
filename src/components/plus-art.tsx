@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { View } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 
 import { box, o } from '@/lib/art/ink';
@@ -57,10 +58,10 @@ const ART: Record<Perk, () => ReactNode> = { pace: Band, compare: Ahead, advance
 
 /** One part of Plus as a small picture, `width` wide */
 export function PerkArt({ perk, width = 116 }: { perk: Perk; width?: number }) {
-  const Look = ART[perk];
+  const Look = ART[perk], height = (width * 84) / 120;
   return (
-    <Svg width={width} height={(width * 84) / 120} viewBox="0 0 120 84" accessible={false} style={{ borderRadius: 12, overflow: 'hidden', backgroundColor: NIGHT }}>
-      <Look />
-    </Svg>
+    <View accessible={false} importantForAccessibility="no-hide-descendants" style={{ width, height, borderRadius: 12, overflow: 'hidden', backgroundColor: NIGHT }}>
+      <Svg width={width} height={height} viewBox="0 0 120 84"><Look /></Svg>
+    </View>
   );
 }

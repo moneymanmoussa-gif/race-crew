@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { DateField } from '@/components/date-field';
 import { FriendPicker } from '@/components/friend-picker';
 import { Close } from '@/components/race-bits';
+import { RaceMedal } from '@/components/race-medal';
 import { Button, Chips, CityField, Field, s, Screen, success, T } from '@/components/ui';
 import { CITIES } from '@/lib/cities';
 import { iso, midnight, parse } from '@/lib/dates';
@@ -47,6 +48,8 @@ export default function AddRace() {
         <T kind="title">Add a race</T>
         <Close />
       </View>
+      {/* It gets its own medal, which changes while you type. */}
+      <View style={{ alignItems: 'center' }}><RaceMedal type={type} name={name} date={date} city={city} rank={1} size={132} strap={0.3} label="The medal we draw for this race" /></View>
       <Field label="Race name" value={name} onChangeText={setName} maxLength={50} returnKeyType="done" />
       <Chips items={KINDS} value={type} onChange={setType} />
       <DateField value={date} onChange={setDate} />
