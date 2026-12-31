@@ -15,19 +15,21 @@ import { CONDENSED, FIXED, Icon, METALS, s } from './ui';
 
 // These are pictures, so nothing in them changes with dark mode or the phone's text size.
 
-/** Send whatever `view` holds as a picture. */
+/** Send whatever `view` holds as a picture. `send` says if it went out. */
 export function useSend() {
   const view = useRef<ComponentRef<typeof View>>(null);
   const [busy, setBusy] = useState(false);
   const send = async (message: string) => {
     setBusy(true);
+    let sent = false;
     try {
-      await sendPicture(view, message);
+      sent = await sendPicture(view, message);
     } catch (e) {
       console.warn('Could not share', e);
       tell('The picture did not work', 'Please try again. A screenshot works too.');
     }
     setBusy(false);
+    return sent;
   };
   return { view, busy, send };
 }

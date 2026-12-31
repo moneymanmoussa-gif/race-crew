@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Linking, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { CalledHere, CallOutRow } from '@/components/callout';
+import { PuzzleCard } from '@/components/puzzle';
 import { addMedal, MedalRow } from '@/components/medals';
 import { MoveList } from '@/components/moves';
 import { GoalTimeRow } from '@/components/goal-bits';
@@ -166,6 +167,7 @@ export default function RaceSheet() {
             <GoalTimeRow race={race} />
             {mine.stage > 0 && !past && canInvite && <CallOutRow race={race} />}
           </View>
+          <PuzzleCard race={race} />
         </>
       ) : (
         <View style={{ gap: 10 }}>
