@@ -135,6 +135,9 @@ export const back = (parts: Part[], r: Run, now: number) => { const x = resume(r
 export const longer = (r: Run, secs = 30): Run => ({ ...r, more: r.more + secs });
 export const stop = (r: Run, now: number): Run => { const x = resume(r, now); return x.end === null ? { ...x, end: now } : x; };
 
+/** Ticks a session off and then says how it went. False when one of the two did not get through, so there is something to try again. One that is ticked off already is left alone, since a second tick would undo it. */
+export const keep = async (done: boolean, tick: () => Promise<boolean>, tell: (() => Promise<boolean>) | null) => (done || (await tick())) && (!tell || (await tell()));
+
 /** Seconds on the big clock: what is left of a timed part, or how long this one has taken */
 export function shown(parts: Part[], r: Run, now: number) {
   const gone = (r.paused ?? now) - r.since, all = lasts(parts, r);

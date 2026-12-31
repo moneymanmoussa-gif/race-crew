@@ -8,7 +8,7 @@ import { Close } from '@/components/race-bits';
 import { Button, Chips, FIXED, IconButton, s, Screen, success, T, tap } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { isPast, monday, parse } from '@/lib/dates';
-import { back, begin, follow, longer, next, notesOf, pause, shown, stop, tick, total, watch, type Part, type Run } from '@/lib/follow';
+import { back, begin, follow, keep, longer, next, notesOf, pause, shown, stop, tick, total, watch, type Part, type Run } from '@/lib/follow';
 import { stepPace } from '@/lib/pace';
 import { planWeek } from '@/lib/plan';
 import { findRoutine, routineParts } from '@/lib/routines';
@@ -32,6 +32,8 @@ export default function Follow() {
   const [parts] = useState<Part[]>(() => (routine ? routineParts(routine) : session ? follow(session) : []));
   const [run, setRun] = useState<Run | null>(null), [now, setNow] = useState(() => Date.now());
   const [feel, setFeel] = useState(''), [busy, setBusy] = useState(false);
+  /** They tapped Save. If it did not get through, the button stays so they can try again. */
+  const [tried, setTried] = useState(false);
   const going = !!run && run.end === null, at = run?.at ?? -1;
 
   useEffect(() => {
@@ -77,13 +79,16 @@ export default function Follow() {
     const secs = total(run, now), key = `${id}|${week}`, kind = session ? kindOf(session.title) : 'gym';
     // Only this week of my own plan can be ticked off.
     const mine = race && state.mine[race.id], done = (state.done[key] ?? []).includes(i);
-    const canSave = !!session && !!race && !!mine?.stage && mine.level === level && week === monday() && !isPast(race) && !done;
+    const canSave = !!session && !!race && !!mine?.stage && mine.level === level && week === monday() && !isPast(race) && (!done || tried);
     // After the pool only the gym part was timed, which is not how long the session took.
     const timed = session?.title !== 'Swim and strength' && secs >= 60 && secs <= 172800;
     const save = async () => {
       if (!race || !week || kind === 'race') return;
       setBusy(true);
-      if ((await toggleSession(race.id, i)) !== false && (timed || feel)) await logWorkout(race.id, week, i, kind, { meters: null, secs: timed ? secs : null, feel: Number(feel) || null, note: null });
+      setTried(true);
+      const saved = await keep(done, () => toggleSession(race.id, i), timed || feel ? () => logWorkout(race.id, week, i, kind, { meters: null, secs: timed ? secs : null, feel: Number(feel) || null, note: null }) : null);
+      setBusy(false);
+      if (!saved) return;
       success();
       router.back();
     };

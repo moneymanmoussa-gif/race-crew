@@ -4,7 +4,7 @@ import './clock';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { back, begin, follow, longer, next, notesOf, pause, reps, resume, setsOf, shown, stop, tick, total, watch, type Part } from '../src/lib/follow';
+import { back, begin, follow, keep, longer, next, notesOf, pause, reps, resume, setsOf, shown, stop, tick, total, watch, type Part } from '../src/lib/follow';
 import { MOVES } from '../src/lib/moves';
 import { ALL_MOVES, DRILLS, findMoves, findRoutine, ROUTINES, routineParts } from '../src/lib/routines';
 import { raceWeekOf, sessionsIn, SHAPE, type Session } from '../src/lib/sessions';
@@ -94,6 +94,24 @@ test('the clock stays right through pauses, a locked phone and going back', () =
   assert.equal(total(stop(p, at(500)), at(500)), 20);
   assert.equal(next(parts, p, at(500)).paused, null);
   assert.deepEqual([0, 65, 3600, 3725].map(watch), ['0:00', '1:05', '1:00:00', '1:02:05']);
+});
+
+test('a workout that did not save can be saved again, without undoing the part that did', async () => {
+  // A stand-in for the app: ticking is a switch, and either call can fail
+  const phone = { done: false, secs: 0, calls: [] as string[] };
+  const save = (tickWorks: boolean, tellWorks: boolean, timed = true) => {
+    phone.calls = [];
+    return keep(phone.done, async () => { phone.calls.push('tick'); if (tickWorks) phone.done = !phone.done; return tickWorks; }, timed ? async () => { phone.calls.push('tell'); if (tellWorks) phone.secs = 2700; return tellWorks; } : null);
+  };
+  assert.equal(await save(false, true), false);
+  assert.deepEqual(phone, { done: false, secs: 0, calls: ['tick'] }, 'no signal at all');
+  assert.equal(await save(true, false), false);
+  assert.deepEqual(phone, { done: true, secs: 0, calls: ['tick', 'tell'] }, 'lost it halfway');
+  assert.equal(await save(true, true), true);
+  assert.deepEqual(phone, { done: true, secs: 2700, calls: ['tell'] }, 'still ticked off, now with the time');
+  phone.done = false;
+  assert.equal(await save(true, true, false), true);
+  assert.deepEqual(phone.calls, ['tick'], 'nothing to say about it');
 });
 
 test('routines explain every move and say where they come from', () => {
