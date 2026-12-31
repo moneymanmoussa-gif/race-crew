@@ -282,7 +282,8 @@ test('the sessions to keep in a busy week', () => {
 });
 test('race facts are sensible and follow miles or km', () => {
   const outside = RACES.filter((r) => r.type !== 'hyrox'), by = (id: string) => RACES.find((r) => r.id === id)!;
-  assert.ok(outside.filter((r) => CONDITIONS[r.id]).length > outside.length * 0.9);
+  // Many places outside the US and Europe have no NOAA station close by, so those races show no weather.
+  assert.ok(outside.filter((r) => CONDITIONS[r.id]).length > outside.length * 0.85);
   for (const [id, [low, high, wet, feet]] of Object.entries(CONDITIONS)) {
     assert.ok(by(id) && low > 0 && low < high && high < 122 && high - low < 45, `${id} ${low} ${high}`);
     assert.ok(wet >= 0 && wet <= 75 && feet >= 0 && feet < 12000, id);

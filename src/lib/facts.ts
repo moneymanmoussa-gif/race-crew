@@ -12,6 +12,12 @@ export const COURSES: Record<string, Course> = Object.fromEntries([
   ...list('Flat', 'ha-dis ha-hou ha-mia ha-sur ha-las ha-cmh ha-ind ha-chi ha-sjo ha-sav ha-pri ha-lis ha-pra ha-ber ha-cop ha-dcu ha-cdf ha-val'),
   ...list('Rolling', 'ha-phx ha-car ha-zio ha-was ha-nyc ha-den ha-bro ha-san ha-nap ha-gnr ha-air ha-smo ha-mry'),
   ...list('Hilly', 'ha-nas ha-fly ha-akr ha-kan ha-atl ha-gol'),
+  ...list('Flat', 'ma-dxb ma-lou ma-mrk ma-mil ma-glc ma-fre ma-far ma-cns ma-waw ma-lju ma-flo ma-val ma-shg'),
+  ...list('Rolling', 'ma-mum ma-kyo ma-cow ma-nvl ma-mis ma-bel ma-tos ma-bri ma-ork ma-tro ma-rey ma-osl ma-loc ma-har ma-pei ma-opo ma-dal'),
+  ...list('Hilly', 'ma-hkg ma-slc ma-jun'),
+  ...list('Flat', 'ha-rak ha-bcn ha-rig ha-bog'),
+  ...list('Rolling', 'ha-npl ha-par ha-got ha-sto'),
+  ...list('Hilly', 'ha-two'),
 ]);
 export const courseOf = (race: Race): Course | undefined => COURSES[race.id];
 
