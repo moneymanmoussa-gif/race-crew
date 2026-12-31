@@ -9,6 +9,7 @@ import { FriendButton, WeekRow } from '@/components/friend-bits';
 import { Cabinet, GearUsed } from '@/components/medals';
 import { Close, DateTile } from '@/components/race-bits';
 import { useSafety } from '@/components/safety';
+import { LatestFrom } from '@/components/social-bits';
 import { openWorkouts, PlanProgress } from '@/components/training';
 import { Avatar, Button, FIXED, Row, s, Screen, T, Tiles, type Tile } from '@/components/ui';
 import { ask } from '@/lib/ask';
@@ -76,6 +77,7 @@ export default function PersonSheet() {
           <PlanProgress person={person} race={main} />
         </View>
       )}
+      {person.friend && <LatestFrom person={person} />}
       <View>
         {races.map((x, i) => (
           <Row

@@ -1,7 +1,7 @@
 import { format, iso, midnight, parse } from './dates';
-import { findPerson, firstName, listNames, ME } from './select';
+import { findPerson, firstName, listNames, ME, myCommitted } from './select';
 import { threadKey } from './snapshot';
-import type { Act, Comment, Meet, State } from './types';
+import type { Act, Comment, Meet, Person, State } from './types';
 import { EXTRAS } from './workout';
 
 /** Comments from people I can still see */
@@ -16,6 +16,26 @@ export function newComment(s: State, act: Act): Comment | null {
   return last && +new Date(last.at) > seen ? last : null;
 }
 export const newComments = (s: State) => s.feed.flatMap((act) => { const comment = newComment(s, act); return comment ? [{ act, comment }] : []; });
+
+/** High fives I got since I last looked, with who they are from. */
+export const newFives = (s: State): { act: Act; from: Person[] }[] =>
+  s.feed.flatMap((act) => {
+    if (act.who !== ME) return [];
+    const seen = s.fived[threadKey(act)] ?? [];
+    const from = act.fives.flatMap((id) => (id !== ME && !seen.includes(id) && findPerson(s, id)) || []);
+    return from.length ? [{ act, from }] : [];
+  });
+
+/** Posts by others in a crew chat since I last looked or wrote. */
+export function newPosts(s: State, race: string) {
+  const all = s.posts.filter((p) => p.race === race);
+  const seen = Math.max(0, ...[s.chats[race], ...all.filter((p) => p.who === ME).map((p) => p.at)].flatMap((at) => +new Date(at ?? 0) || 0));
+  return all.filter((p) => p.who !== ME && +new Date(p.at) > seen && findPerson(s, p.who));
+}
+/** New posts in the chats of all my crews */
+export const newInCrews = (s: State) => myCommitted(s).reduce((n, r) => n + newPosts(s, r.id).length, 0);
+/** "Race crews · 2 new" */
+export const withNew = (label: string, n: number) => (n ? `${label} · ${n > 9 ? '9+' : n} new` : label);
 
 /** "08:00" → "8:00 am" */
 export const hour = (time: string) => { const [h, m] = time.split(':'); return `${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? 'am' : 'pm'}`; };

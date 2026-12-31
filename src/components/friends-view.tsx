@@ -14,6 +14,7 @@ import { ActRow, AskCard, Deck, openPerson, openTalk, PlanCard, RaceAskCard, Wee
 import { MeetAskCard, Meets } from './meet-bits';
 import { SampleNote } from './race-bits';
 import { MyRaceCards, RacingFriends } from './race-week';
+import { Latest, NewFives } from './social-bits';
 import { NudgeButton } from './training';
 import { Avatar, Button, FIXED, Row, s, Screen, T } from './ui';
 
@@ -60,16 +61,20 @@ export function FriendsView({ top }: { top: ReactNode }) {
           {talk.map(({ act, comment, text, who }, i) => <Row key={comment.id} first={!i} title={`${firstName(who)}: ${comment.text}`} sub={text.title} left={<Avatar person={who} />} onPress={() => openTalk(act)} />)}
         </View>
       )}
+      <NewFives />
       <MyRaceCards />
       <RacingFriends />
       {friends.length ? (
-        <View>
-          <T kind="heading">This week</T>
-          {board.map(({ person, week, hit, extra, race }, i) => (
-            <WeekRow key={person.id} first={!i} person={person} week={week} hit={hit} note={extra ? `${extra} extra` : ''} onPress={() => openPerson(person.id)} right={race && <NudgeButton person={person} race={race} />} />
-          ))}
-          {worked.map(({ text, who }) => <Row key={who.id} title={text} left={<Avatar person={who} />} />)}
-        </View>
+        <>
+          <View>
+            <T kind="heading">This week</T>
+            {board.map(({ person, week, hit, extra, race }, i) => (
+              <WeekRow key={person.id} first={!i} person={person} week={week} hit={hit} note={extra ? `${extra} extra` : ''} onPress={() => openPerson(person.id)} right={race && <NudgeButton person={person} race={race} />} />
+            ))}
+            {worked.map(({ text, who }) => <Row key={who.id} title={text} left={<Avatar person={who} />} />)}
+          </View>
+          <Latest feed={feed} />
+        </>
       ) : (
         <View style={{ gap: 12 }}>
           <T kind="heading">Train with people you know</T>
@@ -82,7 +87,7 @@ export function FriendsView({ top }: { top: ReactNode }) {
       {!!friends.length && next && (
         <Button quiet title={`Send my ${next.label} plan to friends`} onPress={() => router.push({ pathname: '/send-plan', params: { race: next.id } })} />
       )}
-      {!!feed.length && (
+      {!friends.length && !!feed.length && (
         <View>
           <T kind="heading">Latest</T>
           {feed.map((a, i) => <ActRow key={`${a.who} ${a.item}`} act={a} first={!i} />)}

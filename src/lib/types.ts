@@ -207,6 +207,10 @@ export type State = {
   feed: Act[];
   /** The last comment I have seen under something in the feed, by who and item. Kept on the phone. */
   read: Record<string, string>;
+  /** Who had high fived the things I did when I last looked, by who and item. Kept on the phone. */
+  fived: Record<string, string[]>;
+  /** The newest post I have seen in each crew chat, by race. Kept on the phone. */
+  chats: Record<string, string>;
   meets: Meet[];
   /** What I use. Same keys as Person.gear */
   picks: Record<string, string>;
@@ -298,6 +302,8 @@ export const EMPTY: State = {
   sent: [],
   feed: [],
   read: {},
+  fived: {},
+  chats: {},
   meets: [],
   picks: {},
   medals: [],

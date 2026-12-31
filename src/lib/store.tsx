@@ -10,6 +10,7 @@ import { db, explain, LIVE, rpc } from './backend';
 import { receive } from './connect';
 import { iso, midnight, monday } from './dates';
 import { TERMS } from './terms';
+import { newFives, newPosts } from './together';
 import type { Focus } from './map-model';
 import { hangs } from './medals';
 import { MOST_CITIES } from './places';
@@ -451,6 +452,18 @@ function useStoreValue() {
         setState((s) => {
           const key = threadKey({ who, item }), last = s.feed.find((f) => f.who === who && f.item === item)?.comments.at(-1)?.at;
           return last && s.read[key] !== last ? { ...s, read: { ...s.read, [key]: last } } : s;
+        }),
+      /** I have seen the high fives I got so far. */
+      markFives: () =>
+        setState((s) => {
+          const fresh = newFives(s);
+          return fresh.length ? { ...s, fived: { ...s.fived, ...Object.fromEntries(fresh.map(({ act: a }) => [threadKey(a), a.fives])) } } : s;
+        }),
+      /** I have seen this crew chat so far. */
+      markChat: (race: string) =>
+        setState((s) => {
+          const last = newPosts(s, race).map((p) => p.at).sort((a, b) => +new Date(b) - +new Date(a))[0];
+          return last ? { ...s, chats: { ...s.chats, [race]: last } } : s;
         }),
       planMeet: (m: Pick<Meet, 'kind' | 'day' | 'time' | 'place' | 'note'>, to: string[]) => {
         const id = Crypto.randomUUID();
