@@ -109,3 +109,11 @@ test('each kind of race has a shape, each metal a look, and small medals carry n
   }
   assert.equal(new Set([1, 2, 3, 4].map((rank) => medal('marathon', rank as Rank, look, '2026-04-20').back[2].fill)).size, 4);
 });
+
+test('every line of every drawing has as many numbers as it needs, so no phone stops halfway', () => {
+  const need: Record<string, number> = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 };
+  for (const [name, scene] of Object.entries(SCENES)) for (const text of scene.draw) for (const [, kind, rest] of text.slice(text.indexOf(' ') + 1).matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
+    const n = (rest.match(/-?(?:\d+\.?\d*|\.\d+)/g) ?? []).length, each = need[kind.toLowerCase()];
+    assert.ok(each === undefined ? false : each ? n > 0 && n % each === 0 : n === 0, `${name}: ${kind}${rest}`);
+  }
+});
