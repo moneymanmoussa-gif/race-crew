@@ -1,7 +1,9 @@
+import { plainly } from './also';
 import type { Race } from './types';
 
 // Dates come from public 2027 listings, see docs/race-sources.md. Confirm each one with the organiser before launch.
-export const RACES: Race[] = [
+// Write each name the way its organizer does. The app shows a plain name for races with a company's brand, see also.ts.
+const LISTED: Race[] = [
   {"id":"hx-hkg","type":"hyrox","name":"HYROX Hong Kong","label":"Hong Kong","city":"Hong Kong","start":"2027-01-07","end":"2027-01-10","lat":22.32,"lon":113.94,"dist":"8 × 1 km run + 8 stations","site":"hyrox.com"},
   {"id":"hx-noi","type":"hyrox","name":"HYROX Noida","label":"Noida","city":"Greater Noida, India","start":"2027-01-15","end":"2027-01-17","lat":28.46,"lon":77.5,"dist":"8 × 1 km run + 8 stations","site":"hyrox.com"},
   {"id":"hx-man","type":"hyrox","name":"HYROX Manchester","label":"Manchester","city":"Manchester, UK","start":"2027-01-20","end":"2027-01-31","lat":53.48,"lon":-2.24,"dist":"8 × 1 km run + 8 stations","site":""},
@@ -322,3 +324,5 @@ export const RACES: Race[] = [
   {"id":"ul-jav","type":"ultra","name":"Javelina Jundred","label":"Javelina","city":"Fountain Hills, AZ","start":"2027-10-30","end":"","lat":33.69,"lon":-111.73,"dist":"100K or 100 miles desert trail","site":"aravaiparunning.com"},
   {"id":"ul-pin","type":"ultra","name":"Pinhoti 100","label":"Pinhoti","city":"Sylacauga, AL","start":"2027-11-06","end":"","lat":33.17,"lon":-86.25,"dist":"100 miles trail","site":""},
 ];
+
+export const RACES = LISTED.map(plainly);

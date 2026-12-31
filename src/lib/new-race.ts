@@ -1,3 +1,4 @@
+import { alsoTyped } from './also';
 import { CITIES } from './cities';
 import { daysTo, midnight, parse } from './dates';
 import { kmFrom } from './near';
@@ -26,7 +27,7 @@ export function similar(s: State, d: Pick<Draft, 'type' | 'name' | 'city' | 'sta
   const words = telling(d.name).join(' '), day = /^\d{4}-\d\d-\d\d$/.test(d.start) ? +parse(d.start) / 864e5 : NaN;
   const found = allRaces(s).flatMap((race) => {
     if (daysTo(race, now) < 0) return [];
-    const named = words.length > 2 && wordMatch(words, `${race.name} ${race.label} ${race.city}`), away = Math.abs(+parse(race.start) / 864e5 - day);
+    const named = words.length > 2 && wordMatch(words, `${race.name} ${race.label} ${race.city} ${alsoTyped(race)}`), away = Math.abs(+parse(race.start) / 864e5 - day);
     const same = race.type === d.type, here = same && away <= 7 && (kmFrom(d.city, race) ?? Infinity) <= 40;
     return named || here ? [{ race, same, score: (named ? 2 : 0) + (here ? 3 : 0) + (same ? 1 : 0), away }] : [];
   }).sort((a, b) => b.score - a.score || (a.away || 0) - (b.away || 0));

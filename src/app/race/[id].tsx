@@ -197,7 +197,8 @@ export default function RaceSheet() {
       <GearSummary race={race} />
       <Button quiet title={`More around ${cityName(raceCity(race))}`} onPress={() => router.push({ pathname: '/city/[id]', params: { id: raceCity(race) } })} />
       <T kind="small">{whoSees(state, race)}</T>
-      {!race.id.startsWith('added-') && <T kind="small">Race names belong to their organizers. Race Crew isn’t connected to them or endorsed by them, and joining here doesn’t enter you in the race. The medal is our own drawing, not the one you get at the finish.</T>}
+      {!race.id.startsWith('added-') && <T kind="small">{race.real ? `The organizer calls this race ${race.real.name}. ` : ''}Race names belong to their organizers. Race Crew isn’t connected to them or endorsed by them, and joining here doesn’t enter you in the race. The medal is our own drawing, not the one you get at the finish.</T>}
+      {!!race.real?.site && <Button quiet title="Open the official site" onPress={() => go(`https://${race.real!.site}`)} />}
       {!!race.site && <Button quiet title={`Open ${race.site.split('/')[0]}`} onPress={openSite} />}
       {mine && <Button quiet title="Leave this race" onPress={() => { if (race.id.startsWith('added-')) router.back(); leave(race.id); }} />}
       {LIVE && race.id.startsWith('added-') && !race.mine && <Button quiet title="Report this race" onPress={() => reportIt('race', race.id)} />}
