@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { Linking, Pressable, useWindowDimensions, View } from 'react-native';
 
+import { CalledHere, CallOutRow } from '@/components/callout';
 import { addMedal, MedalRow } from '@/components/medals';
 import { MoveList } from '@/components/moves';
 import { GoalTimeRow } from '@/components/goal-bits';
@@ -161,10 +162,14 @@ export default function RaceSheet() {
             : <Button title="Add your time and medal" onPress={() => addMedal(race.id)} />)}
           {inRaceWeek(race) && mine.stage > 0 && <Button title="Get race ready" onPress={() => openRaceWeek(race.id)} />}
           <Tiles items={tiles} />
-          <GoalTimeRow race={race} />
+          <View>
+            <GoalTimeRow race={race} />
+            {mine.stage > 0 && !past && canInvite && <CallOutRow race={race} />}
+          </View>
         </>
       ) : (
         <View style={{ gap: 10 }}>
+          <CalledHere race={race} />
           <View style={s.pair}>
             <Button style={s.flex} title="I’m in" onPress={() => join(1)} />
             <Button style={s.flex} quiet title="Interested" onPress={() => join(0)} />

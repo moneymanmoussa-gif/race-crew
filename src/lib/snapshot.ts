@@ -1,5 +1,5 @@
 import { ME, weekKey } from './select';
-import type { Act, Challenge, Division, Entry, Extra, Level, Medal, Meet, Nudge, Nudged, Person, Race, RaceType, SentPlan, State, Wish, Workout } from './types';
+import type { Act, Callout, Challenge, Division, Entry, Extra, Level, Medal, Meet, Nudge, Nudged, Person, Race, RaceType, SentPlan, State, Wish, Workout } from './types';
 
 /** What the server's snapshot function returns. */
 export type Snapshot = {
@@ -23,6 +23,8 @@ export type Snapshot = {
   asks: State['asks'];
   asked: string[];
   plans: SentPlan[];
+  /** Missing until 0020 has been run */
+  callouts?: Callout[];
   race_asks: State['raceAsks'];
   sent: State['sent'];
   feed: Act[];
@@ -75,6 +77,8 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     asks: x.asks,
     asked: x.asked,
     plans: x.plans,
+    // Those to people without the app are only kept here.
+    callouts: [...(x.callouts ?? []).map((c) => ({ ...c, from: me(c.from), to: me(c.to) })), ...s.callouts.filter((c) => !c.to)],
     raceAsks: x.race_asks,
     sent: x.sent,
     feed: x.feed.map((f) => ({ ...f, who: me(f.who), fives: f.fives.map(me), comments: f.comments.map((k) => ({ ...k, who: me(k.who) })) })),

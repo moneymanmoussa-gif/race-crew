@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, View } from 'react-native';
 
+import { openCallOut } from '@/components/callout';
 import { InvitedBy } from '@/components/race-bits';
 import { MedalCard } from '@/components/race-medal';
 import { openShare } from '@/components/training';
@@ -59,6 +60,7 @@ export default function Joined() {
           <T kind="bold" style={s.flex}>{more > 0 ? `${nameList(others, more)} ${more > 1 ? 'are' : 'is'} in too.` : 'You’re the first one in.'} It’s better with your people.</T>
         </View>
         <Button title="Bring your crew" onPress={invite} />
+        {(!race.private || race.mine) && <Button quiet title="Call someone out" onPress={() => { router.back(); openCallOut({ race: race.id }); }} />}
       </View>
       <MedalCard race={race} title="Finish, and this is yours." text="It hangs on your medal wall for your friends to see." />
       <Tiles

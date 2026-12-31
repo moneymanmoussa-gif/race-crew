@@ -1097,6 +1097,36 @@ test('a race someone adds keeps its spot, last day, distance and website, and on
   for (const x of ['Mesa Trail Half', 'Chautauqua Park', 'mesatrail.example/half', 'Park early']) assert.ok(evidence.includes(x), x);
 });
 
+test('calling a friend out: a yes is joining, a dodge is seen by both, and nobody else learns of it', async () => {
+  const [a, b, crew, stranger] = [await person('Ann'), await person('Bo'), await person('Cy'), await person('Dee')];
+  await befriend(a, b); await befriend(a, crew); await join(a); await join(crew);
+  const call = (who: string, to: string, race = PHX) => go(who, 'call_out', { p_to: to, p_race: race }), seen = async (who: string) => (await snap(who)).callouts.map((c: any) => [c.from, c.to, c.race, c.answer]);
+  await assert.rejects(call(a, stranger), /not_friends/); await assert.rejects(call(a, b, 'ma-bos'), /not_on_race/); await assert.rejects(call(a, crew), /in_already/); await assert.rejects(call(b, a), /not_on_race/);
+  await call(a, b); assert.deepEqual([await seen(a), await seen(b), await seen(crew), await seen(stranger)], [[[a, b, PHX, 0]], [[a, b, PHX, 0]], [], []]);
+  await assert.rejects(call(a, b), /called_already/);
+  // Only whoever it is for can dodge it.
+  await go(crew, 'dodge', { p_from: a, p_race: PHX }); assert.equal((await seen(a))[0][3], 0); await go(b, 'dodge', { p_from: a, p_race: PHX }); assert.equal((await seen(a))[0][3], 2);
+  await join(b, PHX, 0); assert.equal((await seen(a))[0][3], 2, 'being interested is not a yes'); await join(b); assert.equal((await seen(a))[0][3], 1, 'and they can still change their mind');
+  await go(b, 'leave_race', { p_race: PHX }); await db.query(`update app.callouts set created_at = now() - interval '8 days' where from_user = $1`, [a]); await call(a, b); assert.equal((await seen(b))[0][3], 0, 'after a week it can be done again');
+  assert.deepEqual((await go(b, 'my_data')).call_outs.map((c: any) => [c.race, c.sent_by_me]), [[PHX, false]]);
+  // It ends with the friendship, a block and the race.
+  await go(b, 'remove_friend', { p_user: a }); assert.deepEqual([await seen(a), await seen(b)], [[], []]);
+  await befriend(a, b); assert.deepEqual(await seen(a), [], 'and doesn’t come back with it'); await call(a, b); await go(b, 'set_block', { p_user: a, p_on: true }); await go(b, 'set_block', { p_user: a, p_on: false });
+  assert.equal((await db.query('select 1 from app.callouts where from_user = $1', [a])).rows.length, 0);
+});
+
+test('nobody is called out who turned nudges off, ten a day is enough, and private races stay with whoever added them', async () => {
+  const [host, guest, pal, quiet] = [await person('Host'), await person('Guest'), await person('Pal'), await person('Quiet')], race = `added-${randomUUID()}`;
+  for (const p of [guest, pal, quiet]) await befriend(host, p); await befriend(guest, pal); await go(quiet, 'set_nudges', { p_on: false }); await join(host);
+  await assert.rejects(go(host, 'call_out', { p_to: quiet, p_race: PHX }), /no_callout/);
+  await go(host, 'add_race', { p_id: race, p_type: 'half', p_race: { name: 'Backyard Half', city: 'Denver', start: '2027-08-01', lat: 39, lon: -104 }, p_private: true, p_to: [guest] }); await join(guest, race);
+  await assert.rejects(go(guest, 'call_out', { p_to: pal, p_race: race }), /host_only/); assert.deepEqual((await snap(pal)).callouts, []);
+  await go(host, 'call_out', { p_to: pal, p_race: race }); const got = await snap(pal); assert.equal(got.callouts[0].race, race); assert.ok(got.races.some((r: any) => r.id === race), 'they can see the race they are called out for');
+  const many = await Promise.all(Array.from({ length: 10 }, (_, i) => person(`P${i}`))); for (const p of many) await befriend(host, p);
+  for (const p of many.slice(0, 9)) await go(host, 'call_out', { p_to: p, p_race: PHX }); await assert.rejects(go(host, 'call_out', { p_to: many[9], p_race: PHX }), /slow_down/);
+  for (const [fn, args] of [['call_out', { p_to: pal, p_race: PHX }], ['dodge', { p_from: host, p_race: PHX }]] as const) await assert.rejects(go(null, fn, args), /permission denied/);
+});
+
 test('cities on my map come back on another phone, and nobody else gets them', async () => {
   const [a, b] = [await person('Xan'), await person('Yui')];
   await db.query('insert into app.friends (from_user, to_user, state) values ($1, $2, 1)', [a, b]);

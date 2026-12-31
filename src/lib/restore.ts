@@ -15,6 +15,7 @@ const GOOD: Partial<Record<keyof State, (x: Bag) => boolean>> = {
   people: (x) => typeof x.id === 'string' && typeof x.name === 'string' && bags(x.races) && bags(x.medals) && bags(x.extras) && Array.isArray(x.clubs) && Array.isArray(x.rests) && [x.done, x.gear, x.history, x.logs].every(isBag),
   feed: (x) => typeof x.who === 'string' && typeof x.item === 'string' && typeof x.at === 'string' && Array.isArray(x.fives) && bags(x.comments),
   posts: (x) => typeof x.id === 'string' && typeof x.who === 'string' && typeof x.text === 'string',
+  callouts: (x) => [x.from, x.to, x.race, x.at].every((v) => typeof v === 'string') && [0, 1, 2].includes(x.answer as number),
   challenges: (x) => typeof x.id === 'string' && isDay(x.starts) && typeof x.weeks === 'number' && bags(x.board) && Array.isArray(x.asked),
   meets: (x) => typeof x.id === 'string' && isDay(x.day) && typeof x.time === 'string' && bags(x.going) && Array.isArray(x.asked),
 };

@@ -7,6 +7,7 @@ import { AppState } from 'react-native';
 import { revokeApple } from './apple';
 import { tell } from './ask';
 import { db, explain, LIVE, rpc } from './backend';
+import { calloutKey } from './callout';
 import { receive } from './connect';
 import { iso, midnight, monday } from './dates';
 import { TERMS } from './terms';
@@ -17,10 +18,10 @@ import { dropPhotos } from './photo-store';
 import { allowReminders, clearReminders } from './remind';
 import { restore } from './restore';
 import type { Offer } from './plus';
-import { demoInviter, demoState } from './sample';
+import { demoAnswer, demoInviter, demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, threadKey, type Snapshot } from './snapshot';
-import { EMPTY, type Activity, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Inviter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Source, type Stage, type State, type Units, type Workout } from './types';
+import { EMPTY, type Activity, type Callout, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Inviter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Source, type Stage, type State, type Units, type Workout } from './types';
 import { isEmpty } from './workout';
 
 const CACHE = 'race-crew/v7/';
@@ -336,7 +337,7 @@ function useStoreValue() {
       setBlock: (id: string, name: string, on: boolean) =>
         act(
           (s) => on
-            ? { ...s, people: s.people.filter((p) => p.id !== id), asks: s.asks.filter((p) => p.id !== id), plans: s.plans.filter((p) => p.from !== id), raceAsks: s.raceAsks.filter((x) => x.from !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: without(s, id), meets: s.meets.filter((m) => m.host !== id), wishes: s.wishes.filter((w) => w.from !== id), posts: s.posts.filter((p) => p.who !== id), blocked: [...s.blocked, { id, name }] }
+            ? { ...s, people: s.people.filter((p) => p.id !== id), asks: s.asks.filter((p) => p.id !== id), plans: s.plans.filter((p) => p.from !== id), callouts: s.callouts.filter((c) => c.from !== id && c.to !== id), raceAsks: s.raceAsks.filter((x) => x.from !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: without(s, id), meets: s.meets.filter((m) => m.host !== id), wishes: s.wishes.filter((w) => w.from !== id), posts: s.posts.filter((p) => p.who !== id), blocked: [...s.blocked, { id, name }] }
             : { ...s, blocked: s.blocked.filter((b) => b.id !== id) },
           () => rpc('set_block', { p_user: id, p_on: on }), true,
         ),
@@ -420,7 +421,7 @@ function useStoreValue() {
         ),
       removeFriend: (id: string) =>
         act(
-          (s) => ({ ...s, people: s.people.map((p) => (p.id === id ? { ...p, friend: false } : p)), plans: s.plans.filter((p) => p.from !== id), sent: s.sent.filter((p) => p.to !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: without(s, id), meets: s.meets.filter((m) => m.host !== id) }),
+          (s) => ({ ...s, people: s.people.map((p) => (p.id === id ? { ...p, friend: false } : p)), plans: s.plans.filter((p) => p.from !== id), callouts: s.callouts.filter((c) => c.from !== id && c.to !== id), sent: s.sent.filter((p) => p.to !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: without(s, id), meets: s.meets.filter((m) => m.host !== id) }),
           () => rpc('remove_friend', { p_user: id }), true,
         ),
       sendPlan: (race: string, to: string[]) =>
@@ -438,6 +439,18 @@ function useStoreValue() {
           },
           () => rpc('answer_plan', { p_from: from, p_race: race, p_yes: yes }), true,
         ),
+      /** Put a friend's name on the bib of a race. In the demo they answer after a moment. */
+      callOut: (to: string, race: string) => {
+        const c: Callout = { from: ME, to, race, at: new Date().toISOString(), answer: 0 };
+        if (!LIVE) setTimeout(() => setState((s) => demoAnswer(s, c)), 5000);
+        return act((s) => ({ ...s, callouts: [c, ...s.callouts.filter((x) => calloutKey(x) !== calloutKey(c))] }), () => rpc('call_out', { p_to: to, p_race: race }), true);
+      },
+      /** Someone without the app got a bib with their name on it, or I say how it went. Kept on this phone. */
+      noteCallout: (c: Pick<Callout, 'race' | 'answer'> & { name: string; at?: string }) =>
+        setState((s) => { const made: Callout = { from: ME, to: '', at: new Date().toISOString(), ...c }; return { ...s, callouts: [made, ...s.callouts.filter((x) => calloutKey(x) !== calloutKey(made))].slice(0, 60) }; }),
+      /** Not this time. Whoever called me out sees that. */
+      dodge: (from: string, race: string) =>
+        act((s) => ({ ...s, callouts: s.callouts.map((c) => (c.from === from && c.to === ME && c.race === race ? { ...c, answer: 2 as const } : c)) }), () => rpc('dodge', { p_from: from, p_race: race })),
       comment: (who: string, item: string, text: string) => {
         const id = Crypto.randomUUID();
         return act(

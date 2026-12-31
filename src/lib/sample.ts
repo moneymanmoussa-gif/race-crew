@@ -4,7 +4,7 @@ import { planWeek, sessionDate } from './plan';
 import { RACES } from './races';
 import { mainRace, me, workouts } from './select';
 import { kindOf } from './workout';
-import { EMPTY, type Act, type Activity, type Athlete, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Inviter, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
+import { EMPTY, type Act, type Activity, type Athlete, type Callout, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Inviter, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
 
 // Made-up people for the demo, which is what runs when no server is set up. The real app never shows them.
 
@@ -176,6 +176,7 @@ export const demoState = (): State => ({
   challenges: CHALLENGES,
   asks: [{ id: 'priya', name: 'Priya S.', home: 'Dallas' }],
   plans: [{ from: 'sofia', race: fresh('hx-san'), level: 1 }],
+  callouts: [{ from: 'theo', to: 'me', race: fresh('ma-aus'), at: ago(17).toISOString(), answer: 0 }],
   meets: MEETS,
   feed: FEED.flatMap(({ who, hours, item, fives }): Act[] => {
     const week = monday(ago(hours)), it = item(week);
@@ -184,6 +185,17 @@ export const demoState = (): State => ({
   }),
   posts: POSTS.map(({ hours, ...p }) => ({ ...p, at: ago(hours).toISOString() })),
 });
+
+/** Friends in the demo answer a call-out by themselves. Two of them always have something else on. */
+export const demoAnswer = (s: State, c: Callout): State => {
+  if (!s.callouts.some((x) => x.at === c.at && x.to === c.to)) return s;
+  const no = ['ben', 'nina'].includes(c.to);
+  return {
+    ...s, callouts: s.callouts.map((x) => (x.at === c.at && x.to === c.to ? { ...x, answer: no ? 2 as const : 1 as const } : x)),
+    people: s.people.map((p) => (p.id === c.to && !no ? { ...p, races: [...p.races.filter((r) => r.race !== c.race), { race: c.race, stage: 1 as const, level: p.races[0]?.level ?? 0, goal: null }] } : p)),
+    feed: no ? s.feed : [{ who: c.to, item: `race|${c.race}|1`, at: new Date().toISOString(), fives: [], comments: [], log: null }, ...s.feed],
+  };
+};
 
 /** Made-up people who are not friends and let others compare. `pace` is their easy pace in seconds a km. */
 type Open = { id: string; name: string; home: string; field: 'm' | 'w'; race: string; level: Level; pace: number; medals: Medal[] };

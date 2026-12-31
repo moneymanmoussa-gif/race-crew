@@ -154,6 +154,9 @@ export type Meet = {
 /** A training plan a friend sent me */
 export type SentPlan = { from: string; race: string; level: Level };
 
+/** Someone called out for a race: their name on its bib, and 48 hours to answer. `to` is empty for someone without the app, and then only this phone knows about it, by `name`. */
+export type Callout = { from: string; to: string; name?: string; race: string; at: string; /** 0 no answer yet, 1 in, 2 dodged */ answer: 0 | 1 | 2 };
+
 export type Post = { id: string; race: string; who: string; text: string; at: string };
 
 export type State = {
@@ -200,6 +203,8 @@ export type State = {
   /** People I asked, still waiting */
   asked: string[];
   plans: SentPlan[];
+  /** Friends who called me out, and whoever I called out */
+  callouts: Callout[];
   /** Private races friends invited me to */
   raceAsks: { race: string; from: string }[];
   /** Plans I sent */
@@ -294,6 +299,7 @@ export const EMPTY: State = {
   asks: [],
   asked: [],
   plans: [],
+  callouts: [],
   raceAsks: [],
   sent: [],
   feed: [],
