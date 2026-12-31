@@ -10,6 +10,7 @@ import { Offline } from '@/components/offline';
 
 import { LIVE } from '@/lib/backend';
 import { FacesProvider } from '@/lib/faces';
+import { ClipsProvider } from '@/lib/clips';
 import { PhotosProvider } from '@/lib/medal-photos';
 import { TERMS } from '@/lib/terms';
 import { StoreProvider, useStore } from '@/lib/store';
@@ -24,7 +25,9 @@ export default function RootLayout() {
     <StoreProvider>
       <FacesProvider>
         <PhotosProvider>
-          <Root />
+          <ClipsProvider>
+            <Root />
+          </ClipsProvider>
         </PhotosProvider>
       </FacesProvider>
     </StoreProvider>
@@ -67,6 +70,7 @@ function Root() {
           <Stack.Screen name="call-out" options={{ presentation: 'modal' }} />
           <Stack.Screen name="puzzle" options={{ presentation: 'modal' }} />
           <Stack.Screen name="golden" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="day-one" options={{ presentation: 'modal' }} />
           <Stack.Screen name="invite-race" options={{ presentation: 'modal' }} />
           <Stack.Screen name="picture" options={{ presentation: 'modal' }} />
           <Stack.Screen name="log" options={{ presentation: 'modal' }} />

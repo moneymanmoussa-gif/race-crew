@@ -28,11 +28,12 @@ const replace = (list: Reminder[]) => {
 export const clearReminders = () => replace([]);
 
 /** Keep this phone's reminders in step with the plan, and open the Train tab when one is tapped. */
-export function useReminders(state: State) {
+export function useReminders(state: State, sealed: string[]) {
+  const shut = sealed.join();
   useEffect(() => {
-    const t = setTimeout(() => replace(remindersFor(state)), 1000);
+    const t = setTimeout(() => replace(remindersFor(state, new Date(), shut ? shut.split(',') : [])), 1000);
     return () => clearTimeout(t);
-  }, [state]);
+  }, [state, shut]);
   const tapped = Notifications.useLastNotificationResponse();
   useEffect(() => {
     if (!tapped) return;
