@@ -6,6 +6,7 @@ import { Wins } from '@/components/challenge-bits';
 import { CompareSwitch, openAthletes } from '@/components/compare-bits';
 import { TheirClubs } from '@/components/club-bits';
 import { shareCode } from '@/components/friend-bits';
+import { GoldLine, MiniGold, openGolden } from '@/components/golden';
 import { Cabinet, GearUsed } from '@/components/medals';
 import { PlusRow } from '@/components/plus-bits';
 import { GearSummary, RaceRow, SampleNote } from '@/components/race-bits';
@@ -15,6 +16,7 @@ import { ask, tell } from '@/lib/ask';
 import { explain, LIVE } from '@/lib/backend';
 import { toGo } from '@/lib/dates';
 import { useFace } from '@/lib/faces';
+import { GIVE, goldenLeft } from '@/lib/golden';
 import { SUPPORT } from '@/lib/legal';
 import { profileRank } from '@/lib/medals';
 import { weeksBack } from '@/lib/progress';
@@ -78,7 +80,7 @@ export default function YouScreen() {
   const bib = next && state.mine[next.id].bib;
   const name = state.name || 'You';
   const self = me(state), main = mainRace(state, self);
-  const links = (Object.keys(state.links) as Source[]).map((k) => APPS[k]);
+  const links = (Object.keys(state.links) as Source[]).map((k) => APPS[k]), left = goldenLeft(state);
 
   const saveName = () => {
     if (!draft.trim()) setDraft(state.name);
@@ -98,10 +100,13 @@ export default function YouScreen() {
     <Screen
       onRefresh={LIVE ? refresh : undefined}
       header={
-        <Bib
-          race={next?.name ?? 'No race yet'} name={bib || name} size={Math.min(60, 540 / (bib || name).length)} rank={profileRank(self.medals)}
-          foot={[bib && name, state.home, next && toGo(next)].filter(Boolean).join(' · ')} left={<MyFace />}
-        />
+        <>
+          <Bib
+            race={next?.name ?? 'No race yet'} name={bib || name} size={Math.min(60, 540 / (bib || name).length)} rank={profileRank(self.medals)}
+            foot={[bib && name, state.home, next && toGo(next)].filter(Boolean).join(' · ')} left={<MyFace />}
+          />
+          <GoldLine person={self} />
+        </>
       }>
       {state.reviewer && <Row first title="Results to check" sub={state.toCheck ? `${state.toCheck} waiting for you` : 'Nothing waiting'} onPress={() => router.push('/review')} />}
       <Numbers />
@@ -126,6 +131,7 @@ export default function YouScreen() {
       <View>
         <T kind="heading">Friends</T>
         <Row first left={<Mark ios="square.and.arrow.up" web="ios_share" />} title={`Your friend code: ${state.code}`} sub="Send it to someone so they can add you" onPress={() => shareCode(state.code)} />
+        <Row left={<MiniGold width={44} />} title="Golden bibs" sub={left ? `${left === GIVE ? 'Three' : left} left to give away` : 'You gave all three away'} onPress={openGolden} />
         <Row left={<Mark ios="person.badge.plus" web="person_add" />} title="Add a friend" sub={friends === 1 ? '1 friend so far' : `${friends} friends so far`} onPress={() => router.push('/add-friend')} />
       </View>
       <T kind="heading">Your details</T>

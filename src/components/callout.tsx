@@ -38,6 +38,13 @@ function Stamp({ fate }: { fate: Exclude<Fate, 'waiting'> }) {
 }
 
 const BIB = { w: 312, h: 196 };
+/** One in every corner */
+export const Pins = () => ([[9, 13], [BIB.w - 38, 13], [9, BIB.h - 24], [BIB.w - 38, BIB.h - 24]] as const).map(([x, y]) => (
+  <G key={`${x} ${y}`} transform={`translate(${x} ${y})`}>
+    <Path d={PIN} fill="none" stroke="#0b133355" strokeWidth={1.7} transform="translate(0.8 1.4)" />
+    <Path d={PIN} fill="none" stroke="#aeb6c6" strokeWidth={1.7} /><Path d={CLASP} fill="#c9d0dd" stroke="#8f99ad" strokeWidth={0.8} />
+  </G>
+));
 /** A race bib with someone's name on it, pinned at the corners */
 export function NameBib({ race, name, fate, width, hit }: { race: Race; name: string; fate: Fate; width: number; /** Lands the stamp while you watch */ hit?: boolean }) {
   const words = useMemo(() => {
@@ -61,12 +68,7 @@ export function NameBib({ race, name, fate, width, hit }: { race: Race; name: st
           {/* A name under a no goes faint, so the stamp can be read. */}
           <Path d={words.name} fill={FIXED.ink} opacity={!name || fate === 'dodged' || fate === 'late' ? 0.16 : 1} />
           <Path d={foot} fill={FIXED.ink} opacity={0.72} />
-          {([[9, 13], [BIB.w - 38, 13], [9, BIB.h - 24], [BIB.w - 38, BIB.h - 24]] as const).map(([x, y]) => (
-            <G key={`${x} ${y}`} transform={`translate(${x} ${y})`}>
-              <Path d={PIN} fill="none" stroke="#0b133355" strokeWidth={1.7} transform="translate(0.8 1.4)" />
-              <Path d={PIN} fill="none" stroke="#aeb6c6" strokeWidth={1.7} /><Path d={CLASP} fill="#c9d0dd" stroke="#8f99ad" strokeWidth={0.8} />
-            </G>
-          ))}
+          <Pins />
         </Svg>
       </View>
       {fate !== 'waiting' && (

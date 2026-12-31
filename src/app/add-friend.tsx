@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { AskCard, FriendButton, openPerson, shareCode } from '@/components/friend-bits';
+import { MiniGold, openGolden } from '@/components/golden';
 import { Close } from '@/components/race-bits';
 import { Avatar, Bib, Button, Field, FIXED, Row, s, Screen, T } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
+import { goldenLeft } from '@/lib/golden';
 import { myRaces } from '@/lib/select';
 import { useStore } from '@/lib/store';
 
@@ -36,6 +38,7 @@ export default function AddFriend() {
         </>
       }>
       <Button title="Send my code" disabled={!state.code} onPress={() => shareCode(state.code)} />
+      {goldenLeft(state) > 0 && <Row first left={<MiniGold />} title="Give someone a golden bib" sub="You only get three. For someone who isn’t on Race Crew yet." onPress={openGolden} />}
       {state.asks.map((a) => <AskCard key={a.id} ask={a} />)}
       <View style={{ gap: 6 }}>
         <T kind="heading">Got a friend’s code?</T>

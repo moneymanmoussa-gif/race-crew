@@ -18,7 +18,8 @@ import { dropPhotos } from './photo-store';
 import { allowReminders, clearReminders } from './remind';
 import { restore } from './restore';
 import type { Offer } from './plus';
-import { demoAnswer, demoInviter, demoState } from './sample';
+import { yearFrom } from './golden';
+import { demoAnswer, demoInviter, demoJoins, demoState } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, threadKey, type Snapshot } from './snapshot';
 import { EMPTY, type Activity, type Callout, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Inviter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Source, type Stage, type State, type Units, type Workout } from './types';
@@ -394,17 +395,25 @@ function useStoreValue() {
         }
         let got = '';
         const ok = await send(async () => { got = await rpc<string>('add_friend', { p_code: code }); }, now.current.state, true, 'Not added');
-        if (ok) tell(got === 'friends' ? 'You’re friends now' : 'Request sent', got === 'friends' ? undefined : 'You’ll see each other once they say yes.');
+        if (ok) tell(got === 'asked' ? 'Request sent' : 'You’re friends now', got === 'asked' ? 'You’ll see each other once they say yes.' : got === 'golden' ? 'And friends see your name in gold for a year.' : undefined);
         return ok;
       },
       /** Whose friend code is this? Null when it is nobody's. */
       whoInvited: async (code: string): Promise<Inviter | null> => (LIVE ? rpc<Inviter | null>('who_invited', { p_code: code }) : demoInviter(now.current.state, code)),
       /** I signed up with this friend's code. Remember who it was on their races, and ask to be friends. */
       acceptInvite: (from: Inviter, code: string) => {
-        setState((s) => ({ ...s, invitedBy: { ...s.invitedBy, ...Object.fromEntries(from.races.map((id) => [id, { id: from.id, name: from.name }])) } }));
+        setState((s) => ({ ...s, gold: from.gold && !LIVE ? yearFrom(new Date()) : s.gold, invitedBy: { ...s.invitedBy, ...Object.fromEntries(from.races.map((id) => [id, { id: from.id, name: from.name }])) } }));
         // Signing up must not stop here if they are gone by now.
         return send(() => rpc('add_friend', { p_code: code }).catch((e) => console.warn('Could not add who invited me', e)), now.current.state, true);
       },
+      /** Get my three golden bibs. They are made the first time. */
+      getGolden: () => send(() => rpc('golden_bibs'), now.current.state, true),
+      /** Whose name goes on one. Only this phone knows, and in the demo they turn up a moment later. */
+      giveGolden: (n: number, name: string) => {
+        setState((s) => ({ ...s, goldenTo: { ...s.goldenTo, [n]: name } }));
+        if (!LIVE) setTimeout(() => setState((s) => demoJoins(s, n)), 9000);
+      },
+      sawGolden: (n: number) => setState((s) => ({ ...s, goldenSeen: [...s.goldenSeen, n] })),
       /** I sent my friend code with this race, so whoever signs up with it may see that I am on it. */
       inviteTo: (race: Race) => { if (LIVE && !race.private) line.current = line.current.then(() => rpc('invite_to_race', { p_race: race.id })).then(() => {}, (e) => console.warn('Could not save the invitation', e)); },
       /** Someone too young was signing up. Nothing is kept, not even the sign-in. */
