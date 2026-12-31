@@ -7,8 +7,9 @@
 //
 // To run by hand: `mine` (save this branch too, though it came from GitHub), `off`, `on`, `status`.
 //
-// It never uploads to main, never to a branch somebody else made, never overwrites what is on GitHub, and never
-// uploads what looks like a key or a password. It does not merge branches: people decide that.
+// It never uploads to main, never to a branch somebody else made or one that is already part of main, never overwrites
+// what is on GitHub, and never uploads what looks like a key or a password, or what it could not check for them. It
+// does not merge branches: people decide that.
 
 import { spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -46,7 +47,12 @@ function recall() {
 
 // ---- Branches
 
-const fetch = (seconds) => git(['fetch', '-q', '--no-tags', '--prune', 'origin', '+refs/heads/*:refs/remotes/origin/*'], { seconds }).ok;
+/** Gets what is new. First it notes where this branch was on GitHub, because one that is deleted there after a merge is gone here too. */
+function fetch(seconds) {
+  const branch = here(), at = onGitHub()[branch];
+  if (at) remember({ last: { ...recall().last, [branch]: at } });
+  return git(['fetch', '-q', '--no-tags', '--prune', 'origin', '+refs/heads/*:refs/remotes/origin/*'], { seconds }).ok;
+}
 const here = () => git(['symbolic-ref', '-q', '--short', 'HEAD']).out;
 const onGitHub = () => Object.fromEntries(lines(['for-each-ref', '--sort=-committerdate', '--format=%(refname:lstrip=3) %(objectname)', 'refs/remotes/origin'])
   .map((l) => l.split(' ')).filter(([name]) => name !== 'HEAD'));
@@ -60,6 +66,18 @@ function isMine(branch) {
   if (!git(['rev-parse', '-q', '--verify', `refs/remotes/origin/${branch}`]).ok) return true;
   return lines(['reflog', 'show', '--format=%gs', `refs/remotes/origin/${branch}`]).some((l) => l.includes('update by push'));
 }
+
+/**
+ * What was uploaded of this branch is in main, and the work here still goes on from there. New work would be left behind on it.
+ * Main's own line of commits has the merge but not the branch's commits, so work that starts from a newer main is fine.
+ */
+function isMerged(branch) {
+  const main = `refs/remotes/origin/${MAIN}`, at = onGitHub()[branch] ?? recall().last?.[branch];
+  if (!at || branch === MAIN || !isIn(at, main)) return false;
+  const from = git(['merge-base', 'HEAD', main]), line = git(['rev-list', '--first-parent', main]);
+  return from.ok && line.ok && !line.out.split('\n').includes(from.out);
+}
+const MOVE_ON = `New work needs its own branch: \`git switch -c <name>\` takes the changes along, and \`git merge origin/${MAIN}\` then brings it up to date.`;
 
 /** The files a branch changes, compared with main. Null if this copy does not go back far enough to tell. */
 function filesOn(ref) {
@@ -102,33 +120,55 @@ const tellPerson = (text) => say({ systemMessage: `Auto sync: ${text}` });
 const SECRETS = [
   ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY/],
   ['a Supabase secret key', /\bsb_secret_[\w-]{10,}/],
+  ['a Supabase access token', /\bsbp_\w{20,}/],
   ['a GitHub token', /\b(gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,})/],
-  ['an API key', /\b(sk-ant-[\w-]{20,}|sk-[A-Za-z0-9]{32,}|[sr]k_live_\w{16,}|AIza[\w-]{35}|AKIA[A-Z0-9]{16}|xox[abprs]-[\w-]{10,})/],
-  ['a database address with its password', /\bpostgres(ql)?:\/\/[^\s:/@]+:(?!password|\[|<|\$)[^\s@/]{6,}@/i],
-  ['a password or a secret', /(password|passwd|secret|access_?token|api_?key)["']?\s*[:=]\s*["'`](?=[^"'`\s]*\d)[^"'`\s]{12,}["'`]/i],
+  ['an npm token', /\bnpm_[A-Za-z0-9]{30,}/],
+  ['a Google sign-in secret', /\bGOCSPX-[\w-]{20,}/],
+  ['a Stripe webhook secret', /\bwhsec_[\w+/=]{20,}/],
+  ['an API key', /\b(sk-ant-[\w-]{20,}|sk-[A-Za-z0-9]{32,}|sk-proj-[\w-]{20,}|[sr]k_(live|test)_\w{16,}|AIza[\w-]{35}|AKIA[A-Z0-9]{16}|xox[abprs]-[\w-]{10,})/],
+  ['an address with its password', /\b[a-z][a-z+]*:\/\/[^\s:/@]*:(?!password|\[|<|\$|\{)[^\s@/]{6,}@/i],
+  ['a sign-in token', /\bBearer\s+(?!eyJ|sb_publishable_)(?=[\w.~+/-]*\d)[\w.~+/-]{20,}/],
 ];
-/** Supabase's older keys are tokens that say what they are for. The public one is fine, the server one is not. */
-const isServerKey = (line) => (line.match(/\beyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/g) ?? [])
-  .some((t) => { try { return JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString()).role === 'service_role'; } catch { return false; } });
+/** A name that says a secret follows, like `STRAVA_CLIENT_SECRET=` or `"password": `, then what follows, with or without quotes */
+const NAMED = /(password|passwd|passphrase|secret|token|(?:api|access|private|service|service_role)[_-]?key)["']?\s*(?::(?!:)|=(?![=>]))\s*(?:(["'`])([^"'`\s]+)\2|([^\s"'`,;]+)(?=[\s"'`,;]|$))/gi;
+/** Stands in for a real value, or is meant to be public. Supabase's older keys are looked at on their own. */
+const NOT_REAL = /^(sb_publishable_|eyJ|\$\{|\$\(|\$[A-Z_][A-Z0-9_]*$|process\.env|[Yy]our[-_]|YOUR[-_]|<[^>]*>$|\[[^\]]*\]$|\{[^}]*\}$|%[A-Z_]+%$|[xX]+$|[*.]+$)/;
+const CODE = /\.([cm]?[jt]sx?|sql|swift|kt|java|py|html|css)$/i;
+
+/** In code, words without quotes are names of things, so there they have to look random. In notes and settings they are the value itself. */
+const isNamedSecret = (line, file) => [...line.matchAll(NAMED)].some(([, name, , quoted, bare]) => {
+  const value = quoted ?? bare, digits = value.replace(/\D/g, '').length;
+  if (NOT_REAL.test(value)) return false;
+  if (quoted) return value.length >= 12 && (digits > 0 || /^pass/i.test(name));
+  if (CODE.test(file)) return /^[\w+/=-]{16,}$/.test(value) && digits > 2;
+  return /[a-z]/i.test(value) && (digits > 0 ? value.length >= 8 : value.length >= 12 && /^pass/i.test(name));
+});
+/** Supabase's older keys, and what signs a person in, are tokens that say who they are for. Only the app's own public one is fine. */
+const privateToken = (line) => (line.match(/\beyJ[\w-]+\.eyJ[\w-]+\.[\w-]+/g) ?? []).map((t) => {
+  try { return JSON.parse(Buffer.from(t.split('.')[1], 'base64url').toString()).role; } catch { return null; }
+}).map((role) => (role === 'service_role' ? 'the Supabase server key' : role === 'authenticated' ? 'a token that signs a person in' : null)).find(Boolean);
 
 const badName = (file) => {
   const name = file.split('/').pop().toLowerCase();
-  return (/^\.env(\..+)?$/.test(name) && !/\.(example|sample)$/.test(name)) || /\.(p8|p12|pem|key|jks|keystore|mobileprovision)$/.test(name) || /^(id_rsa|id_ed25519|credentials\.json|service-account.*\.json)$/.test(name);
+  return (/^\.env(\..+)?$/.test(name) && !/\.(example|sample)$/.test(name)) || /\.(p8|p12|pem|key|jks|keystore|mobileprovision)$/.test(name) || /^(id_rsa|id_ed25519|credentials\.json|service-account.*\.json|\.netrc|\.git-credentials)$/.test(name);
 };
 
 /** The first thing in a change that must not go up, or null. It says where, never what. */
 function secretIn(patch, names) {
   const named = names.find(badName);
   if (named) return `${named}, which is a kind of file that holds keys`;
-  let file = '';
+  let file = '', heading = true;
   for (const line of patch.split('\n')) {
-    if (line.startsWith('+++ ')) { file = line.slice(4).replace(/^"?b\//, '').replace(/"?\t?$/, ''); continue; }
+    if (line.startsWith('diff --')) heading = true;
+    else if (line.startsWith('@@')) heading = false;
+    if (heading) { if (line.startsWith('+++ ')) file = line.slice(4).replace(/^"?b\//, '').replace(/"?\t?$/, ''); continue; }
     if (!line.startsWith('+') && !line.startsWith(' +')) continue;
-    const hit = isServerKey(line) ? 'the Supabase server key' : SECRETS.find(([, test]) => test.test(line))?.[0];
+    const hit = privateToken(line) ?? SECRETS.find(([, test]) => test.test(line))?.[0] ?? (isNamedSecret(line, file) ? 'a password or a secret' : null);
     if (hit) return `${hit} in ${file || 'a file'}`;
   }
   return null;
 }
+const UNCHECKED = 'the check for keys and passwords could not finish, which happens when there is very much to read';
 
 /** Everything not committed yet, looked at in a copy of git's list so that nothing is changed */
 function wrongWithChanges() {
@@ -138,10 +178,12 @@ function wrongWithChanges() {
     if (existsSync(list)) copyFileSync(list, env.GIT_INDEX_FILE);
     const added = git(['add', '-A'], { env, seconds: 60 });
     if (!added.ok) return { why: `git could not read the changes (${quote(added.err)})` };
-    const names = git(['diff', '--cached', '--name-only', '--diff-filter=d', '-z', 'HEAD'], { env }).out.split('\0').filter(Boolean);
+    const changes = git(['diff', '--cached', '--name-only', '--diff-filter=d', '-z', 'HEAD'], { env }), names = changes.out.split('\0').filter(Boolean);
     const big = names.find((f) => { try { return statSync(join(root, f)).size > TOO_BIG; } catch { return false; } });
     if (big) return { why: `${big} is over 10 MB` };
-    const secret = secretIn(git(['diff', '--cached', ...PATCH, 'HEAD'], { env, seconds: 30 }).out, names);
+    const patch = git(['diff', '--cached', ...PATCH, 'HEAD'], { env, seconds: 30 });
+    if (!changes.ok || !patch.ok) return { why: UNCHECKED };
+    const secret = secretIn(patch.out, names);
     return secret ? { why: `there seems to be ${secret}`, secret: true } : {};
   } finally { rmSync(box, { recursive: true, force: true }); }
 }
@@ -159,7 +201,7 @@ function start() {
   else if (branch) {
     const behind = number(['rev-list', '--count', `HEAD..${main}`]);
     told.push(`This is branch ${quote(branch, 60)}${behind ? `. Main has ${count(behind, 'commit')} that it does not have yet` : ''}.`);
-    if (now[branch] && isIn(now[branch], main)) told.push('It is already part of main, so new work needs a new branch from origin/main.');
+    if (isMerged(branch)) told.push(`It is already part of main. ${MOVE_ON}`);
     else if (!isMine(branch)) told.push(`It came from GitHub and may be the other person's, so it is not saved automatically. If it belongs to the person here, \`${BY_HAND} mine\` turns saving on for it.`);
   }
   if (!existsSync(join(root, 'node_modules'))) told.push('`npm install` has not been run in this copy yet.');
@@ -190,6 +232,7 @@ function news() {
     const shared = before.seen[MAIN] ? lines(['diff', '--name-only', before.seen[MAIN], main[1]]).filter((f) => mineToo.has(f)) : [];
     told.push(`- Main has changed: ${subjects(range, 5).join('; ')}`, ...(shared.length ? [`  It changed files that are also being changed here: ${some(shared)}`] : []));
   }
+  if (main && isMerged(here())) told.push(`- Branch ${quote(here(), 60)}, which is being worked on here, is now part of main. ${MOVE_ON}`);
   for (const [name, sha] of fresh.filter(([n, at]) => n !== MAIN && !isIn(at, `refs/remotes/origin/${MAIN}`)).slice(0, 6)) told.push(...aboutBranch(name, sha, mineToo, before.seen[name]));
   if (told.length > 1) tellClaude('UserPromptSubmit', [...told, NEWS_NOT_ORDERS].join('\n'));
 }
@@ -212,6 +255,7 @@ function save(again) {
 
   const reached = fetch(10);
   if (!isMine(branch)) return stuck(`not mine ${branch}`, `Branch ${quote(branch, 60)} came from GitHub and may be the other person's. If it belongs to the person here, run \`${BY_HAND} mine\`. If not, leave their branch alone: put work worth keeping on a new branch, or tell your person what is left over from testing.`, `The branch ${quote(branch, 60)} may be the other person's, so nothing was added to it.`, again);
+  if (isMerged(branch)) return stuck(`merged ${branch}`, `Branch ${quote(branch, 60)} is already part of main, so work added to it would be left behind. ${MOVE_ON}`, `The branch ${quote(branch, 60)} is already part of the main app. Ask Claude to move the new work to its own branch.`, again);
 
   if (dirty) {
     const { why, secret } = wrongWithChanges();
@@ -224,7 +268,9 @@ function save(again) {
 
   // Look at every commit that would go up, because one that adds a key and one that removes it again still give the key away
   const range = ['HEAD', '--not', '--remotes=origin'];
-  const secret = secretIn(git(['log', '-p', '--cc', ...PATCH, '--format=', ...range], { seconds: 30 }).out, git(['log', '--name-only', '--diff-filter=d', '-z', '--format=', ...range]).out.split(/[\0\n]/).filter(Boolean));
+  const patch = git(['log', '-p', '--cc', ...PATCH, '--format=', ...range], { seconds: 30 }), names = git(['log', '--name-only', '--diff-filter=d', '-z', '--format=', ...range]);
+  if (!patch.ok || !names.ok) return stuck('unchecked', `Nothing was uploaded, because ${UNCHECKED}. Look for a lot of data that does not belong in the project, and make those commits again without it. Do not work around this check.`, `Reason: ${UNCHECKED}.`, again);
+  const secret = secretIn(patch.out, names.out.split(/[\0\n]/).filter(Boolean));
   if (secret) return stuck(`commit has ${secret}`, `A commit that is not on GitHub yet seems to have ${secret}. Taking it out in a new commit is not enough, because the old one would still be uploaded: those commits have to be made again without it. Tell your person, because a real key should be replaced. Do not work around this check.`, `A saved change seems to have ${secret}.`, again);
 
   const theirs = onGitHub()[branch];

@@ -22,8 +22,8 @@ function world() {
     const dir = join(at, name);
     run(at, 'clone', '-q', github, dir);
     const put = (file: string, text: string) => { mkdirSync(join(dir, file, '..'), { recursive: true }); writeFileSync(join(dir, file), text); };
-    const hook = (mode: string, input: object = {}) => {
-      const r = spawnSync('node', [join(dir, '.claude/hooks/sync.mjs'), mode], { cwd: dir, env, encoding: 'utf8', input: JSON.stringify(input) });
+    const hook = (mode: string, input: object = {}, more: object = {}) => {
+      const r = spawnSync('node', [join(dir, '.claude/hooks/sync.mjs'), mode], { cwd: dir, env: { ...env, ...more }, encoding: 'utf8', input: JSON.stringify(input) });
       assert.equal(r.status, 0, r.stderr); assert.equal(r.stderr, '');
       const out = ['start', 'news', 'save'].includes(mode) ? (r.stdout ? JSON.parse(r.stdout) : {}) : { text: r.stdout };
       return { block: out.decision === 'block' ? out.reason as string : '', person: (out.systemMessage ?? '') as string, claude: (out.hookSpecificOutput?.additionalContext ?? '') as string, event: out.hookSpecificOutput?.hookEventName, text: out.text ?? '' };
@@ -72,6 +72,11 @@ test('keys and passwords never leave the computer, and are never repeated', () =
     ['src/a.ts', `const k = '${key('sb_sec', 'ret_', 'abcdefghij0123456789')}'`], ['src/b.ts', jwt('service_role')], ['notes.md', key('-----BEGIN ', 'PRIVATE KEY-----')],
     ['c.ts', key('ghp', '_', 'a1B2'.repeat(9))], ['d.ts', key('sk-', 'ant-', 'api03-', 'x'.repeat(30))], ['e.json', key('{"pass', 'word": "', 'hunter2hunter2"}')],
     ['f.txt', key('postgres', '://admin:', 'longpassword1', '@db.example.com')], ['.env.production', 'A=1'], ['certs/AuthKey_1.p8', 'x'], ['deep/.env', 'B=2'],
+    // The services this app uses, and ways people write a key down
+    ['supabase.md', key('sbp', '_', 'a1b2c3d4'.repeat(5))], ['g.txt', key('GOC', 'SPX-', 'a1B2'.repeat(7))], ['h.txt', key('wh', 'sec_', 'a1B2'.repeat(8))], ['.npmrc', key('//registry.npmjs.org/:_auth', 'Token=npm', '_', 'a1B2'.repeat(9))],
+    ['strava.txt', key('STRAVA_CLIENT_', 'SECRET=', 'a1b2c3d4'.repeat(5))], ['expo.sh', key('export EXPO_', 'TOKEN=', 'a1B2c3D4'.repeat(5))], ['i.sh', key('curl -H "Authorization: Bea', 'rer ', 'a1B2c3D4'.repeat(5), '"')],
+    ['j.yml', key('pass', 'word: ', 'hunter2hunter2')], ['k.yml', key('  pass', 'word: ', 'correcthorsebattery')], ['l.ts', key('const x = { pass', "word: '", "correcthorsebattery' }")], ['m.ts', key('// STRAVA_CLIENT_', 'SECRET=', 'a1b2c3d4'.repeat(5))],
+    ['n.txt', key('https', '://me:', 'longpassword1', '@git.example.com')], ['o.txt', jwt('authenticated')], ['q.md', key('++ sb_sec', 'ret_', 'abcdefghij0123456789')], ['.netrc', 'x'], ['r.yml', key('pass', 'word: ', '$ecretlongpassword1')],
   ];
   const { me, branches } = world();
   me.git('switch', '-q', '-c', 'keys');
@@ -86,6 +91,9 @@ test('keys and passwords never leave the computer, and are never repeated', () =
   assert.deepEqual(branches(), ['main']);
   // What is meant to be public is fine
   me.put('eas.json', `{"key":"sb_publishable_abcdefghij0123456789","old":"${jwt('anon')}"}\n`); me.put('.env.example', 'KEY=\n'); me.put('form.ts', 'const password = usePassword(); // "password": string\n');
+  me.put('sign-in.ts', 'const token = session.access_token, secret: string = oauth2ClientSecretFromStore123(); const f = (token: string) => token === other;\nfetch(url, { headers: { Authorization: `Bearer ${token}` } });\n');
+  me.put('how-to.md', 'STRAVA_CLIENT_SECRET=<your secret>\nEXPO_TOKEN=your-token-goes-here-1234\nPASSWORD=$DB_PASSWORD_2026\nPassword: at least eight letters\nToken: 2026-12-30\npostgres://postgres:password@localhost:5432/db\n');
+  me.put('build.yml', 'token: ${{ secrets.EXPO_TOKEN_123456 }}\nEXPO_PUBLIC_SUPABASE_KEY: sb_publishable_abcdefghij0123456789\n');
   me.hook('start'); assert.equal(me.hook('save').block, ''); assert.ok(branches().includes('keys'));
 });
 
@@ -95,6 +103,45 @@ test('a key that one commit adds and the next removes is still caught', () => {
   me.commit('a.ts', key('sb_sec', 'ret_', 'abcdefghij0123456789\n'), 'Add'); me.commit('a.ts', 'clean\n', 'Remove');
   assert.match(me.hook('save').block, /Taking it out in a new commit is not enough/); assert.deepEqual(branches(), ['main']);
   me.git('reset', '-q', '--soft', 'origin/main'); me.git('commit', '-q', '-m', 'Clean'); me.hook('save'); assert.ok(branches().includes('oops'));
+});
+
+test('what could not be checked for keys is not uploaded', () => {
+  // A git that gives up on printing changes, as it does when there are hundreds of megabytes of them
+  const { at, me, branches } = world(), bin = join(at, 'bin'), more = { PATH: `${bin}:${process.env.PATH}`, REAL_PATH: process.env.PATH };
+  mkdirSync(bin); writeFileSync(join(bin, 'git'), '#!/bin/sh\nfor a; do [ "$a" = -U0 ] && exit 1; done\nPATH="$REAL_PATH" exec git "$@"\n', { mode: 0o755 });
+  me.git('switch', '-q', '-c', 'much'); me.put('a.ts', 'a\n');
+  assert.match(me.hook('save', {}, more).block, /Nothing was committed, because the check for keys and passwords could not finish/); assert.equal(me.git('log', '--oneline', 'origin/main..HEAD'), '');
+  me.git('add', '-A'); me.git('commit', '-q', '-m', 'Committed by hand');
+  assert.match(me.hook('save', {}, more).block, /Nothing was uploaded, because the check for keys and passwords could not finish/); assert.deepEqual(branches(), ['main']);
+  me.hook('save'); assert.deepEqual(branches(), ['main', 'much'], 'it goes up once the check works');
+});
+
+for (const deleted of [false, true]) test(`work after a merge goes on a new branch, not the old one${deleted ? ', also when GitHub deleted it' : ''}`, () => {
+  const { me, nate, remote, branches } = world();
+  me.hook('start'); me.git('switch', '-q', '-c', 'medals'); me.put('m.ts', 'm\n'); me.hook('save'); const old = remote('rev-parse', 'medals');
+  nate.git('fetch', '-q'); nate.git('merge', '-q', '--no-ff', '-m', 'Merge pull request #8 from me/medals', '-m', 'Medals', 'origin/medals'); nate.git('push', '-q', 'origin', 'main');
+  if (deleted) remote('branch', '-D', 'medals');
+  const left = deleted ? ['main'] : ['main', 'medals'];
+  assert.match(me.hook('news').claude, /Branch "medals", which is being worked on here, is now part of main\. New work needs its own branch/); assert.match(me.hook('start').claude, /already part of main/);
+  assert.deepEqual(Object.values(me.hook('save')).filter(Boolean), [], 'nothing to say when nothing changed');
+  me.put('late.ts', 'late\n'); assert.match(me.hook('save').block, /"medals" is already part of main, so work added to it would be left behind/);
+  assert.match(me.hook('save').person, /already part of the main app/); assert.deepEqual(branches(), left);
+  me.commit('later.ts', 'later\n', 'Committed by hand'); me.hook('save'); assert.deepEqual(branches(), left); if (!deleted) assert.equal(remote('rev-parse', 'medals'), old);
+  // What Claude is told to do works
+  me.git('switch', '-q', '-c', 'medals-2'); me.git('merge', '-q', '--no-edit', 'origin/main'); assert.equal(me.hook('save').block, ''); assert.equal(remote('show', 'medals-2:late.ts'), 'late');
+  assert.ok(!me.hook('start').claude.includes('already part of main'));
+});
+
+test('branches that only look merged are still saved', () => {
+  const { me, nate, remote } = world(), merge = (name: string) => { nate.git('fetch', '-q'); nate.git('switch', '-q', 'main'); nate.git('merge', '-q', '--no-ff', '-m', `Merge ${name}`, `origin/${name}`); nate.git('push', '-q', 'origin', 'main'); };
+  // Uploaded before anything was added
+  me.git('switch', '-q', '-c', 'empty'); me.git('push', '-q', '-u', 'origin', 'empty'); assert.ok(!me.hook('start').claude.includes('already part of main'));
+  me.put('e.ts', 'e\n'); assert.equal(me.hook('save').block, ''); assert.equal(remote('show', 'empty:e.ts'), 'e');
+  // Built on a branch that was merged first
+  me.git('switch', '-q', '-c', 'on-top'); me.put('t.ts', 't\n'); me.hook('save'); merge('empty');
+  me.put('t.ts', 'tt\n'); assert.equal(me.hook('save').block, ''); assert.equal(remote('show', 'on-top:t.ts'), 'tt');
+  // Started again from the newest main under the same name
+  merge('on-top'); me.git('fetch', '-q'); me.git('switch', '-q', '-C', 'on-top', 'origin/main'); me.put('again.ts', 'again\n'); assert.equal(me.hook('save').block, ''); assert.equal(remote('show', 'on-top:again.ts'), 'again');
 });
 
 test('testing the other person’s branch never adds to it', () => {
