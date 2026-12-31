@@ -39,10 +39,12 @@ function sign(name: string, room: number) {
 }
 
 /** Every medal in one picture, shaped for a story: a hanger with your name in steel, the medals on it, and your races printed below. */
-export function MedalWall({ ref, name, face, medals, times, code, paint = 'white', plain, width, example }: {
+export function MedalWall({ ref, name, face, medals, times, code, paint = 'white', plain, width, example, room = face ? 250 : 320 }: {
   ref?: Ref<ComponentRef<typeof View>>; name: string; /** Their picture, on the wall next to the name */ face?: string; medals: Hung[]; times: boolean; code: string; paint?: Paint; /** Leaves out photos of real medals */ plain?: boolean; width: number;
   /** Made-up medals: says so where the number of races goes */
   example?: boolean;
+  /** How wide the letters on the bar can be */
+  room?: number;
 }) {
   const clip = useClip(), k = width / WALL.w, u = (n: number) => n * k;
   const { wall, steel, soft, dark } = PAINTS[paint], count = medals.length;
@@ -51,7 +53,7 @@ export function MedalWall({ ref, name, face, medals, times, code, paint = 'white
     ? sums.map((t) => ({ key: t.type, left: `${t.n} ${t.kind}`, right: t.best ? `Best ${clock(t.best)}` : '' }))
     : medals.map((m) => ({ key: m.id, left: m.name, right: (times && clock(m.secs)) || m.date.slice(0, 4) }));
   const { bars, spots, list } = useMemo(() => hang(count, lines.length), [count, lines.length]);
-  const letters = useMemo(() => sign(name, face ? 250 : 320), [name, face]);
+  const letters = useMemo(() => sign(name, room), [name, room]);
   const hung = useMemo(() => {
     // The newest bar is on top, and on each bar the oldest hangs on the left.
     const order = bars.flatMap((y) => { const at = spots.findIndex((s) => s.y === y), many = spots.filter((s) => s.y === y).length; return medals.slice(at, at + many).reverse(); });
@@ -76,7 +78,7 @@ export function MedalWall({ ref, name, face, medals, times, code, paint = 'white
         <Hanging list={hung} clip={clip} dark={dark} plain={plain} />
       </Svg>
 
-      {!letters && <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: u(20), width: u(face ? 250 : 320), bottom: u(WALL.h - BAR.y + BAR.thick - 6), fontFamily: CONDENSED, fontSize: u(58), color: steel }}>{name}</Text>}
+      {!letters && <Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: u(20), width: u(room), bottom: u(WALL.h - BAR.y + BAR.thick - 6), fontFamily: CONDENSED, fontSize: u(58), color: steel }}>{name}</Text>}
 
       {!!face && (
         <>

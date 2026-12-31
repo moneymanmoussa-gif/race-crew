@@ -36,6 +36,7 @@ Working on this with someone else? The rules both of you and your Claudes follow
 - Puzzle medal, one piece of a race's medal for each friend on it: `src/lib/puzzle.ts` cuts it and says who holds what, `src/components/puzzle.tsx` draws it
 - Golden bibs, three special invites for everyone: `src/lib/golden.ts`, `src/components/golden.tsx`, and `supabase/migrations/0021_golden.sql` decides who can use one
 - Message from day one, a video that opens at the finish: `src/lib/day-one.ts` says when it opens, `src/lib/clip-files.ts` keeps the films on the phone, and they are never sent to the server
+- Your year, the recap in December and January: `src/lib/year.ts` counts, `src/components/year-pages.tsx` draws the pages, `src/components/story.tsx` turns them, and `supabase/migrations/0022_year.sql` sends the whole year
 - Goal times and training paces: `src/lib/pace.ts`, with sources in `docs/pace-sources.md`
 - Recovery time between races: `src/lib/season.ts`, with sources in `docs/season-sources.md`
 
