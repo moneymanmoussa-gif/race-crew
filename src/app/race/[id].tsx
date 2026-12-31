@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { Linking, Pressable, useWindowDimensions, View } from 'react-native';
 
 import { CalledHere, CallOutRow } from '@/components/callout';
+import { DayOneHere } from '@/components/day-one';
 import { PuzzleCard } from '@/components/puzzle';
 import { addMedal, MedalRow } from '@/components/medals';
 import { MoveList } from '@/components/moves';
@@ -17,6 +18,7 @@ import { Avatar, Button, Faces, Field, FIXED, Icon, Row, s, Screen, success, T, 
 import { LIVE } from '@/lib/backend';
 import { dateRange, daysTo, format, isPast, parse, toGo } from '@/lib/dates';
 import { ask } from '@/lib/ask';
+import { useClips } from '@/lib/clips';
 import { cityLabel } from '@/lib/club';
 import { inWords } from '@/lib/compare';
 import { STATIONS } from '@/lib/moves';
@@ -34,7 +36,7 @@ const go = (url: string) => { Linking.openURL(url).catch(() => {}); };
 export default function RaceSheet() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { state, setFocus, setStage, setEntry, leave, declineRace, refresh } = useStore();
-  const { reportIt } = useSafety();
+  const { reportIt } = useSafety(), { clips, drop } = useClips();
   const c = useColors(), { width, fontScale } = useWindowDimensions();
   const race = findRace(state, id);
   useEffect(() => {
@@ -78,6 +80,11 @@ export default function RaceSheet() {
     router.dismissTo(tab === 'train' ? { pathname: '/train', params: { race: race.id } } : { pathname: '/friends', params: { crew: race.id } });
   };
 
+  // A message from day one has no finish to open at any more.
+  const goAway = () => {
+    const now = () => { if (race.id.startsWith('added-')) router.back(); leave(race.id); drop(race.id); };
+    if (clips[race.id]) ask('Leave this race?', 'Your message from day one is deleted too.', [{ text: 'Leave and delete it', danger: true, onPress: now }]); else now();
+  };
   const added = race.id.startsWith('added-'), way = added ? mapLink(race) : null;
   const kind = TYPES[race.type], names = nameList(committed(state, race.id).filter((m) => m.person.id !== ME), Math.max(0, headcount(state, race.id) - (mine?.stage ? 1 : 0)));
   const faces = committed(state, race.id).map((m) => m.person).filter((p) => p.id !== ME);
@@ -166,6 +173,7 @@ export default function RaceSheet() {
           <View>
             <GoalTimeRow race={race} />
             {mine.stage > 0 && !past && canInvite && <CallOutRow race={race} />}
+            <DayOneHere race={race} />
           </View>
           <PuzzleCard race={race} />
         </>
@@ -206,7 +214,7 @@ export default function RaceSheet() {
       <T kind="small">{whoSees(state, race)}</T>
       {!race.id.startsWith('added-') && <T kind="small">Race names belong to their organizers. Race Crew isn’t connected to them or endorsed by them, and joining here doesn’t enter you in the race. The medal is our own drawing, not the one you get at the finish.</T>}
       {!!race.site && <Button quiet title={`Open ${race.site.split('/')[0]}`} onPress={openSite} />}
-      {mine && <Button quiet title="Leave this race" onPress={() => { if (race.id.startsWith('added-')) router.back(); leave(race.id); }} />}
+      {mine && <Button quiet title="Leave this race" onPress={goAway} />}
       {LIVE && race.id.startsWith('added-') && !race.mine && <Button quiet title="Report this race" onPress={() => reportIt('race', race.id)} />}
     </Screen>
   );

@@ -15,6 +15,8 @@ import type { Focus } from './map-model';
 import { hangs } from './medals';
 import { MOST_CITIES } from './places';
 import { dropPhotos } from './photo-store';
+import { dropFilm } from './clip-files';
+import { takeClips } from './clip-store';
 import { allowReminders, clearReminders } from './remind';
 import { restore } from './restore';
 import type { Offer } from './plus';
@@ -521,6 +523,7 @@ function useStoreValue() {
         await db?.auth.signOut({ scope: 'local' });
         if (id) await AsyncStorage.removeItem(CACHE + id);
         if (id) await dropPhotos(id).catch(() => {});
+        for (const f of id ? await takeClips(id).catch(() => []) : []) await dropFilm(f).catch(() => {});
         tell('Account deleted', 'Your profile, races, check-ins and posts are gone.');
       },
     };

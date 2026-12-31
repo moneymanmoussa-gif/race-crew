@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, View } from 'react-native';
 
 import { openCallOut } from '@/components/callout';
+import { DayOneCard } from '@/components/day-one';
 import { InvitedBy } from '@/components/race-bits';
 import { PuzzleCard } from '@/components/puzzle';
 import { MedalCard } from '@/components/race-medal';
@@ -63,6 +64,7 @@ export default function Joined() {
         <Button title="Bring your crew" onPress={invite} />
         {(!race.private || race.mine) && <Button quiet title="Call someone out" onPress={() => { router.back(); openCallOut({ race: race.id }); }} />}
       </View>
+      <DayOneCard race={race} />
       {others.some((m) => m.person.friend)
         ? <PuzzleCard race={race} title="You just got a piece." text="Your friends on this race hold the rest. Finish, and yours clicks in." />
         : <MedalCard race={race} title="Finish, and this is yours." text="It hangs on your medal wall for your friends to see." />}
