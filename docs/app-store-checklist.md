@@ -38,6 +38,8 @@
 - [ ] Run `supabase/migrations/0020_callouts.sql` on the live database, for calling friends out
 - [ ] Then run `supabase/migrations/0021_golden.sql`, for golden bibs
 - [ ] Then run `supabase/migrations/0022_year.sql`, for the recap of the year
+- [ ] Then run `supabase/migrations/0023_push.sql` and switch on notifications, step 3 in `docs/accounts-setup.md`
+- [ ] Add “Device ID” to the App Store privacy answers and to the privacy list in `app.json`: linked to the person, only to make the app work. It’s the address Apple gives a phone for notifications
 - [ ] Invite 10 to 20 strong local athletes to get a result checked and turn on "Let others compare with me", so the Compare page is not empty at launch
 - [ ] Open every link in `src/lib/library.ts` (69 public plans and the sources) and check the weeks and days, see `docs/training-sources.md`
 - [ ] Check run club days and times with the clubs before launch, the ones in `docs/club-sources.md` first
@@ -64,6 +66,7 @@
 - [ ] On a real iPhone: share a race, medal and week picture, save one to Photos, and send one in Messages
 - [ ] On a real iPhone: share the medal wall to an Instagram story, then fill the screen with it and take a screenshot. The clock should be gone, and a tap should bring you back
 - [ ] On a real iPhone: use a photo of a real medal, from the camera and from Photos, then find it in the race log, on the medal wall and in a shared picture
+- [ ] On two real iPhones: turn on notifications (say no to the iPhone first, then yes in Settings), lock the phone, and have a friend call you out, write a comment and invite you to a private race. Tap each one. Sign out and check that nothing comes any more
 - [ ] On a real iPhone: watch your year (You tab, December and January), tap, hold, go back, and share two pages
 - [ ] On a real iPhone: film a message from day one (say no to the camera and the microphone first, then yes), lock it, install an update, and check it’s still there. After the race break the seal, film an answer and share both videos
 - [ ] On a real iPhone: choose a profile picture, take one with the camera (say no to the question first, then yes), move and zoom it, and see it on a friend’s phone

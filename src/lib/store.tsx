@@ -2,10 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { shortName } from './new-race';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Linking } from 'react-native';
 
 import { revokeApple } from './apple';
-import { tell } from './ask';
+import { ask, tell } from './ask';
 import { db, explain, LIVE, rpc } from './backend';
 import { calloutKey } from './callout';
 import { receive } from './connect';
@@ -17,6 +17,7 @@ import { MOST_CITIES } from './places';
 import { dropPhotos } from './photo-store';
 import { dropFilm } from './clip-files';
 import { takeClips } from './clip-store';
+import { askPhone, forgetPhone } from './push';
 import { allowReminders, clearReminders } from './remind';
 import { restore } from './restore';
 import type { Offer } from './plus';
@@ -213,6 +214,16 @@ function useStoreValue() {
         if (hour !== null && !(await allowReminders())) return tell('Reminders are off', 'Turn on notifications for Race Crew in your iPhone’s Settings, then try again.');
         setState((s) => ({ ...s, remind: hour }));
       },
+      /** Notifications on this phone. The iPhone has to agree first. */
+      setPush: async (on: boolean) => {
+        const said = on ? await askPhone() : 'no', set = (push: State['push']) => setState((s) => ({ ...s, push }));
+        // They start as soon as the iPhone lets them.
+        if (said === 'settings') return ask('Your iPhone has them turned off', 'Open Settings, tap Notifications and allow them for Race Crew.', [{ text: 'Open Settings', onPress: () => { set('on'); Linking.openSettings().catch(() => {}); } }]);
+        if (said === 'no') forgetPhone();
+        set(said === 'yes' ? 'on' : 'off');
+      },
+      /** Which ones, on every phone I use */
+      setPushes: (asks: boolean, cheers: boolean) => act((s) => ({ ...s, pushAsks: asks, pushCheers: cheers }), () => rpc('set_pushes', { p_asks: asks, p_cheers: cheers })),
       setEntry: (race: string, e: { bib?: string; aim?: number | null }) => {
         setState((s) => (s.mine[race] ? { ...s, mine: { ...s.mine, [race]: { ...s.mine[race], ...e } } } : s));
         savePrivate();
@@ -505,6 +516,7 @@ function useStoreValue() {
         const id = now.current.uid;
         clearReminders();
         await line.current;
+        await forgetPhone();
         await db?.auth.signOut({ scope: 'local' });
         if (id) await AsyncStorage.removeItem(CACHE + id);
       },
@@ -523,6 +535,7 @@ function useStoreValue() {
           return;
         }
         clearReminders();
+        await forgetPhone();
         await db?.auth.signOut({ scope: 'local' });
         if (id) await AsyncStorage.removeItem(CACHE + id);
         if (id) await dropPhotos(id).catch(() => {});

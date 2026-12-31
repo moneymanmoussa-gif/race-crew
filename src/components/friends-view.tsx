@@ -16,6 +16,7 @@ import { Challenges, InviteCard } from './challenge-bits';
 import { GoldenCard } from './golden';
 import { ActRow, AskCard, Deck, openPerson, openTalk, PlanCard, RaceAskCard, WeekRow } from './friend-bits';
 import { MeetAskCard, Meets } from './meet-bits';
+import { PushCard } from './notices';
 import { SampleNote } from './race-bits';
 import { MyRaceCards, RacingFriends } from './race-week';
 import { NudgeButton } from './training';
@@ -58,6 +59,7 @@ export function FriendsView({ top }: { top: ReactNode }) {
       {top}
       {goldenNews(state).map((g) => <GoldenCard key={g.n} bib={g} />)}
       {state.asks.map((a) => <AskCard key={a.id} ask={a} />)}
+      <PushCard />
       {/* A call-out runs out, so it goes first. */}
       <Deck cards={[...called.map((x) => <CalledCard key={calloutKey(x.callout)} called={x} wide={wide} />), ...others]} />
       {!!talk.length && (

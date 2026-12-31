@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
+import { TELLING } from './news';
 import { patient } from './patient';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -23,11 +24,19 @@ if (db && Platform.OS !== 'web')
     else db.auth.stopAutoRefresh();
   });
 
+let soon: ReturnType<typeof setTimeout> | undefined;
+/** Has the server send the notifications that wait. A few quick taps make one call. Nobody needs to know when it fails, because the next one takes them along. */
+const sendNews = () => {
+  clearTimeout(soon);
+  soon = setTimeout(() => { db?.functions.invoke('push').catch((e) => console.warn('Could not send notifications', e)); }, 700);
+};
+
 /** Call one of the functions in supabase/migrations. */
 export async function rpc<R = null>(name: string, args: Record<string, unknown> = {}): Promise<R> {
   if (!db) throw new Error('No server is set up');
   const { data, error } = await db.rpc(name, args);
   if (error) throw new Error(error.message);
+  if (TELLING.has(name)) sendNews();
   return data as R;
 }
 

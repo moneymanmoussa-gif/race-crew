@@ -9,8 +9,8 @@ const DIR = join(__dirname, '../supabase/migrations');
 export async function openDb() {
   const db = new PGlite();
   await db.exec(`
-    create role anon; create role authenticated;
-    create schema auth; grant usage on schema auth, public to anon, authenticated;
+    create role anon; create role authenticated; create role service_role;
+    create schema auth; grant usage on schema auth, public to anon, authenticated, service_role;
     create table auth.users (id uuid primary key);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
     -- Supabase opens new things in "public" to both roles by default, so our revokes must hold up against that.

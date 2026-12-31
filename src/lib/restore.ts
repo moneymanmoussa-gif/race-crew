@@ -47,5 +47,6 @@ export function restore(raw: string | null, blank: State): State | null {
   s.cities = s.cities.filter((x) => typeof x === 'string');
   if (!isLevel(s.level)) s.level = 0;
   if (s.units !== 'mi' && s.units !== 'km') s.units = 'mi';
+  if (s.push !== 'on' && s.push !== 'off') s.push = '';
   return s;
 }
