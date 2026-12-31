@@ -5,6 +5,7 @@ import { useWindowDimensions, View } from 'react-native';
 import { LIVE } from '@/lib/backend';
 import { calledMe, calloutKey } from '@/lib/callout';
 import { invites } from '@/lib/challenge';
+import { goldenNews } from '@/lib/golden';
 import { raceAsks } from '@/lib/private';
 import { extrasThisWeek, findPerson, findRace, firstName, friendsOf, hitGoal, mainRace, me, ME, nudgeRace, weekOf } from '@/lib/select';
 import { describe, nudgeWorked } from '@/lib/social';
@@ -12,6 +13,7 @@ import { useStore } from '@/lib/store';
 import { meetAsks, newComments } from '@/lib/together';
 import { CalledCard, MyCallouts } from './callout';
 import { Challenges, InviteCard } from './challenge-bits';
+import { GoldenCard } from './golden';
 import { ActRow, AskCard, Deck, openPerson, openTalk, PlanCard, RaceAskCard, WeekRow } from './friend-bits';
 import { MeetAskCard, Meets } from './meet-bits';
 import { SampleNote } from './race-bits';
@@ -54,6 +56,7 @@ export function FriendsView({ top }: { top: ReactNode }) {
         </>
       }>
       {top}
+      {goldenNews(state).map((g) => <GoldenCard key={g.n} bib={g} />)}
       {state.asks.map((a) => <AskCard key={a.id} ask={a} />)}
       {/* A call-out runs out, so it goes first. */}
       <Deck cards={[...called.map((x) => <CalledCard key={calloutKey(x.callout)} called={x} wide={wide} />), ...others]} />

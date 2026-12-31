@@ -3,6 +3,7 @@ import { CITIES } from './cities';
 import { clubsByCity } from './club';
 import { CLUBS } from './clubs';
 import { isPast } from './dates';
+import { isGold } from './golden';
 import { kmBetween } from './near';
 import { around, cityName, raceCity } from './places';
 import { allRaces, findRace, firstName, headcount, mapPeople, matches, ME } from './select';
@@ -20,6 +21,8 @@ export type Pin = {
   label?: string;
   /** Pictures of the people it names, if they have one */
   faces?: string[];
+  /** Someone here has a golden bib */
+  gold?: boolean;
   type?: RaceType;
   /** The top line of a race bib */
   top?: string;
@@ -90,7 +93,7 @@ export function pinsFor(s: State, filter: Filter, focus: Focus, faces: Record<st
     const title = list.slice(0, 2).map(firstName).join(', ') + (list.length > 2 ? ` +${list.length - 2}` : '');
     const mine = list.some((p) => p.id === ME), seen = list.slice(0, 2).flatMap((p) => faces[p.id] ?? []);
     pins.push({
-      faces: seen, key: city, kind: 'people', at: homeOf(list[0]), title, target: (list.find((p) => p.id !== ME) ?? list[0]).id,
+      faces: seen, gold: list.some((p) => isGold(p)), key: city, kind: 'people', at: homeOf(list[0]), title, target: (list.find((p) => p.id !== ME) ?? list[0]).id,
       count: list.length, mine, faded: !who.length,
       priority: (focused && who.length ? 900 : 0) + (mine ? 450 : n < 8 ? 300 : 16) + list.length * 9 - (who.length ? 0 : 900),
       width: title.length * 7.6 + 22 + seen.length * 19, height: seen.length ? 30 : 24,

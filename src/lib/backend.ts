@@ -53,6 +53,8 @@ const MESSAGES: [string, string][] = [
   ['not_race_week', 'You can wish friends luck in the week before their race.'],
   ['no_nudge', 'They’re not taking nudges right now.'],
   ['in_already', 'They’re already on this race.'],
+  ['golden_used', 'Someone already used this golden bib. Each one works once.'],
+  ['golden_new', 'Golden bibs are for people who are new to Race Crew. Ask for their normal friend code.'],
   ['no_callout', 'They’re not taking call-outs right now.'],
   ['called_already', 'You called them out for this race already. You can try again after a week.'],
   ['host_only', 'Only the person who added this race can do that.'],

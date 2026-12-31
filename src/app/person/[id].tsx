@@ -7,6 +7,7 @@ import { openCallOut } from '@/components/callout';
 import { openCompare } from '@/components/compare-bits';
 import { TheirClubs } from '@/components/club-bits';
 import { FriendButton, WeekRow } from '@/components/friend-bits';
+import { GoldLine } from '@/components/golden';
 import { Cabinet, GearUsed } from '@/components/medals';
 import { Close, DateTile } from '@/components/race-bits';
 import { useSafety } from '@/components/safety';
@@ -64,6 +65,7 @@ export default function PersonSheet() {
             <View style={s.flex}>
               <T kind="hero" color={FIXED.white} numberOfLines={2} style={person.name.length > 9 && { fontSize: 38, lineHeight: 38 }}>{person.name}</T>
               <T color={FIXED.white}>{person.home}</T>
+              <GoldLine person={person} />
             </View>
           </View>
           {!!both.length && <T kind="bold" color={FIXED.white}>You’re both on {both.join(' and ')}.</T>}

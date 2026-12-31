@@ -1,9 +1,9 @@
 import { ME, weekKey } from './select';
-import type { Act, Callout, Challenge, Division, Entry, Extra, Level, Medal, Meet, Nudge, Nudged, Person, Race, RaceType, SentPlan, State, Wish, Workout } from './types';
+import type { Act, Callout, Challenge, Division, Entry, Extra, Golden, Level, Medal, Meet, Nudge, Nudged, Person, Race, RaceType, SentPlan, State, Wish, Workout } from './types';
 
 /** What the server's snapshot function returns. */
 export type Snapshot = {
-  me: { name: string; home: string; level: Level; nudges: boolean; compare: boolean; agreed?: string; main?: string | null; clubs?: string[]; wins: number; code: string; reviewer: boolean } | null;
+  me: { name: string; home: string; level: Level; nudges: boolean; compare: boolean; agreed?: string; main?: string | null; clubs?: string[]; wins: number; code: string; reviewer: boolean; /** Missing until 0021 has been run */ gold?: string | null; golden?: Golden[] } | null;
   to_check: number;
   private: { entries?: Record<string, { bib?: string; aim?: number }>; gear?: Record<string, boolean>; extraGear?: Record<string, string[]>; division?: Division; cities?: string[] } | null;
   entries: Entry[];
@@ -79,6 +79,10 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     plans: x.plans,
     // Those to people without the app are only kept here.
     callouts: [...(x.callouts ?? []).map((c) => ({ ...c, from: me(c.from), to: me(c.to) })), ...s.callouts.filter((c) => !c.to)],
+    gold: x.me?.gold ?? null,
+    golden: x.me?.golden ?? [],
+    goldenTo: s.goldenTo,
+    goldenSeen: s.goldenSeen,
     raceAsks: x.race_asks,
     sent: x.sent,
     feed: x.feed.map((f) => ({ ...f, who: me(f.who), fives: f.fives.map(me), comments: f.comments.map((k) => ({ ...k, who: me(k.who) })) })),

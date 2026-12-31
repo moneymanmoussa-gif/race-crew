@@ -36,6 +36,7 @@
 - [x] `supabase/migrations/0016_invites.sql` is on the live database, so a friend’s code shows who sent it when someone signs up
 - [x] Run `supabase/migrations/0017_better_races.sql` on the live database
 - [ ] Run `supabase/migrations/0020_callouts.sql` on the live database, for calling friends out
+- [ ] Then run `supabase/migrations/0021_golden.sql`, for golden bibs
 - [ ] Invite 10 to 20 strong local athletes to get a result checked and turn on "Let others compare with me", so the Compare page is not empty at launch
 - [ ] Open every link in `src/lib/library.ts` (69 public plans and the sources) and check the weeks and days, see `docs/training-sources.md`
 - [ ] Check run club days and times with the clubs before launch, the ones in `docs/club-sources.md` first

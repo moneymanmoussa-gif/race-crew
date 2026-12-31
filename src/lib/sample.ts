@@ -1,4 +1,5 @@
 import { daysTo, iso, midnight, monday, parse } from './dates';
+import { yearFrom } from './golden';
 import { best, profileRank, rankFor, STANDARDS } from './medals';
 import { planWeek, sessionDate } from './plan';
 import { RACES } from './races';
@@ -118,6 +119,7 @@ const PEOPLE: Person[] = RAW.map(({ level, ...p }) => ({
   friend: FRIENDS.includes(p.id),
   gear: GEAR[p.id] ?? {},
   medals: MEDALS[p.id] ?? [],
+  gold: p.id === 'sofia' ? yearFrom(ago(600)) : null,
 }));
 
 /** The feed line for one of the sessions above */
@@ -177,6 +179,8 @@ export const demoState = (): State => ({
   asks: [{ id: 'priya', name: 'Priya S.', home: 'Dallas' }],
   plans: [{ from: 'sofia', race: fresh('hx-san'), level: 1 }],
   callouts: [{ from: 'theo', to: 'me', race: fresh('ma-aus'), at: ago(17).toISOString(), answer: 0 }],
+  // Sofia came with the first one, long enough ago that it is no news.
+  golden: [{ n: 1, code: null, used: ago(600).toISOString(), who: 'sofia' }, { n: 2, code: 'RCGD27KN', used: null, who: null }, { n: 3, code: 'RCGD35XT', used: null, who: null }],
   meets: MEETS,
   feed: FEED.flatMap(({ who, hours, item, fives }): Act[] => {
     const week = monday(ago(hours)), it = item(week);
@@ -262,9 +266,22 @@ export function demoActivity(s: State, now = new Date()): Omit<Activity, 'id' | 
   return { sport, start: `${today}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, meters: meters || null, secs };
 }
 
-/** A code to try in the demo */
-export const DEMO_CODE = 'MAYA24';
+/** Codes to try in the demo: a friend code, and one on a golden bib */
+export const DEMO_CODE = 'MAYA24', DEMO_GOLD = 'GOLD24';
 export const demoInviter = (s: State, code: string): Inviter | null => {
-  const maya = code.replace(/[^a-z0-9]/gi, '').toUpperCase() === DEMO_CODE && s.people.find((p) => p.id === 'maya');
-  return maya ? { id: maya.id, name: maya.name, races: maya.races.filter((r) => r.stage > 0).slice(0, 1).map((r) => r.race) } : null;
+  const typed = code.replace(/[^a-z0-9]/gi, '').toUpperCase(), maya = [DEMO_CODE, DEMO_GOLD].includes(typed) && s.people.find((p) => p.id === 'maya');
+  return maya ? { id: maya.id, name: maya.name, races: maya.races.filter((r) => r.stage > 0).slice(0, 1).map((r) => r.race), ...(typed === DEMO_GOLD && { gold: 2 }) } : null;
+};
+
+/** Whoever I gave a golden bib in the demo signs up by themselves a moment later. They live nearby and are on my race. */
+export const demoJoins = (s: State, n: number): State => {
+  const bib = s.golden.find((g) => g.n === n), name = s.goldenTo[n], id = `gold-${n}`;
+  if (!bib || bib.used || !name) return s;
+  const now = new Date(), race = mainRace(s, me(s)), gold = yearFrom(now), golden = s.golden.map((g) => (g.n === n ? { ...g, code: null, used: now.toISOString(), who: id } : g));
+  const like = PEOPLE.find((p) => p.id === 'marcus')!;
+  return {
+    ...s, golden, gold: golden.every((g) => g.used) ? gold : s.gold,
+    people: [...s.people, { ...like, id, name, home: ['', 'Chicago', 'Portland', 'Atlanta'][n], friend: true, gold, medals: [], extras: [], logs: {}, history: {}, done: {}, main: null, races: race ? [{ race: race.id, stage: 1, level: 0, goal: null }] : [] }],
+    feed: race ? [{ who: id, item: `race|${race.id}|1`, at: now.toISOString(), fives: [], comments: [], log: null }, ...s.feed] : s.feed,
+  };
 };

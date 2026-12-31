@@ -2,11 +2,11 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 
 import type { Pin, Shape } from '@/lib/map-model';
 import { TYPES } from '@/lib/types';
-import { CONDENSED, FIXED, Icon } from './ui';
+import { CONDENSED, FIXED, Icon, METALS } from './ui';
 
 /** A race bib, a name tag, a city or a city’s run clubs, drawn on the map. */
 export function PinView({ pin, shape, group = 1 }: { pin: Pin; shape: Shape; /** How many races the dot stands for */ group?: number }) {
-  const fill = pin.mine ? FIXED.red : pin.kind === 'race' ? FIXED.blue : FIXED.ink;
+  const fill = pin.gold ? METALS[3].fill : pin.mine ? FIXED.red : pin.kind === 'race' ? FIXED.blue : FIXED.ink;
   const fade = pin.faded ? { opacity: 0.35 } : null;
   if (pin.kind === 'race') {
     const t = TYPES[pin.type!];
@@ -49,7 +49,7 @@ export function PinView({ pin, shape, group = 1 }: { pin: Pin; shape: Shape; /**
   return (
     <View style={[p.tag, fade, { backgroundColor: fill }, !!pin.faces?.length && { height: 30, borderRadius: 15, paddingLeft: 3 }]}>
       {pin.faces?.map((uri, i) => <Image key={uri.slice(-40)} source={{ uri }} style={[p.face, { marginLeft: i ? -7 : 0 }]} />)}
-      <Text style={p.name} allowFontScaling={false}>{pin.title}</Text>
+      <Text style={[p.name, pin.gold && { color: METALS[3].on }]} allowFontScaling={false}>{pin.title}</Text>
     </View>
   );
 }

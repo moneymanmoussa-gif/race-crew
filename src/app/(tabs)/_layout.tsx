@@ -4,6 +4,7 @@ import { useColors } from '@/components/ui';
 import { useReminders } from '@/lib/remind';
 import { calledMe } from '@/lib/callout';
 import { invites } from '@/lib/challenge';
+import { goldenNews } from '@/lib/golden';
 import { raceAsks } from '@/lib/private';
 import { myNudges } from '@/lib/select';
 import { useStore } from '@/lib/store';
@@ -12,7 +13,7 @@ import { meetAsks, newComments } from '@/lib/together';
 export default function TabsLayout() {
   const c = useColors();
   const { state } = useStore();
-  const waiting = state.asks.length + calledMe(state).length + state.plans.length + raceAsks(state).length + invites(state).length + meetAsks(state).length + newComments(state).length;
+  const waiting = state.asks.length + goldenNews(state).length + calledMe(state).length + state.plans.length + raceAsks(state).length + invites(state).length + meetAsks(state).length + newComments(state).length;
   const nudges = myNudges(state).length;
   useReminders(state);
   return (
