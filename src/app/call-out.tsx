@@ -58,7 +58,7 @@ export default function CallOut() {
       if (!(await callOut(friend.person.id, race.id))) setSent('');
       return;
     }
-    await send(calloutWords(shownName, race, state.code));
+    if (!(await send(calloutWords(shownName, race, state.code)))) return;
     inviteTo(race);
     noteCallout({ name: shownName, race: race.id, answer: 0 });
     setSent(calloutKey({ from: 'me', to: '', name: shownName, race: race.id, at: '', answer: 0 }));

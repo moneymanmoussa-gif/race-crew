@@ -128,7 +128,7 @@ export function MedalPicture({ ref, medal, coming, big, lines, name, code, paint
     </View>
   );
 }
-const SINGLE = 460;
+export const SINGLE = 460;
 
 const TAGS: Record<Kind, string> = { run: '#d0362b', ride: '#1f7a78', swim: '#2f6ea8', gym: '#5d2c4f', race: '#b9790a' };
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -173,7 +173,7 @@ export function WeekPicture({ ref, title, days, totals, lines, race, name, code,
 }
 
 /** The last line of a picture */
-function Foot({ u, steel, soft, code, end }: { u: (n: number) => number; steel: string; soft: string; code: string; end: string }) {
+export function Foot({ u, steel, soft, code, end }: { u: (n: number) => number; steel: string; soft: string; code: string; end: string }) {
   const size = { fontSize: u(12.5), lineHeight: u(16) };
   return (
     <View style={{ position: 'absolute', left: u(20), right: u(20), bottom: u(12), flexDirection: 'row', justifyContent: 'space-between' }}>

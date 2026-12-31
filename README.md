@@ -33,6 +33,7 @@ Working on this with someone else? The rules both of you and your Claudes follow
 - What is on a medal: `src/lib/art`. `places.ts` says which drawing a place gets and `scenes.ts` holds the drawings, all our own. A race in a new city needs that city in `places.ts`, and a test says so
 - Photos of real medals: `src/lib/photo-store.ts`. They stay on the phone and are never sent to the server
 - Calling a friend out for a race: `src/lib/callout.ts`, `src/components/callout.tsx` draws the bib, and `supabase/migrations/0020_callouts.sql` decides who can
+- Puzzle medal, one piece of a race's medal for each friend on it: `src/lib/puzzle.ts` cuts it and says who holds what, `src/components/puzzle.tsx` draws it
 - Goal times and training paces: `src/lib/pace.ts`, with sources in `docs/pace-sources.md`
 - Recovery time between races: `src/lib/season.ts`, with sources in `docs/season-sources.md`
 
