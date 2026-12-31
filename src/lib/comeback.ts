@@ -10,11 +10,17 @@ const back = (week: string, n: number) => { const at = parse(week); at.setDate(a
 const trained = (s: State, week: string) =>
   Object.entries(s.done).some(([k, list]) => list.length > 0 && k.split('|')[1] === week) || s.extras.some((x) => monday(parse(x.day)) === week);
 
+/** This week's sessions I have not ticked off yet. Advice is only for what is still to come. */
+export const stillOpen = (s: State, race: Race, now?: Date) => {
+  const done = s.done[`${race.id}|${monday(now)}`] ?? [];
+  return planWeek(race, s.mine[race.id]?.level ?? 0, now).sessions.filter((_, i) => !done.includes(i));
+};
+
 export type Comeback = { /** Full weeks without any training */ away: number; /** How much of each session to do this week */ share: 0.5 | 0.75; /** More to come next week? */ next: boolean };
-/** Set in the first week back after a week away, and in the first two after a longer break. Only for the race I train for, and not in race week. */
+/** Set in the first week back after a week away, and in the first two after a longer break. Only for the race I train for, not in race week, and not once the week is done. */
 export function comeback(s: State, race: Race, now?: Date): Comeback | null {
   const week = monday(now), plan = planWeek(race, s.mine[race.id]?.level ?? 0, now);
-  if (plan.left === 1 || mainRace(s, me(s), now)?.id !== race.id) return null;
+  if (plan.left === 1 || mainRace(s, me(s), now)?.id !== race.id || !stillOpen(s, race, now).length) return null;
   // Someone who has never trained here is new, not back.
   const weeks = [...Object.entries(s.done).filter(([, l]) => l.length).map(([k]) => k.split('|')[1]), ...s.extras.map((x) => monday(parse(x.day)))].sort();
   const first = weeks[0];
@@ -32,12 +38,12 @@ function longest(s: State, now?: Date): number {
   const week = monday(now), from = back(week, 4), miles = s.extras.filter((x) => x.kind === 'run' && x.day >= from && x.day < week).map((x) => (x.log.meters ?? 0) / MILE);
   return Math.max(0, ...miles);
 }
-/** This week's longest run when it is far past what I have done lately, with what to run instead. A mile or 10% more is fine. */
+/** This week's longest run when it is still to come and far past what I have done lately, with what to run instead. A mile or 10% more is fine. */
 export function tooFar(s: State, race: Race, find: (id: string) => Race | undefined, now?: Date): { session: Session; miles: number; lately: number } | null {
   const week = monday(now), plan = planWeek(race, s.mine[race.id]?.level ?? 0, now);
   if (plan.left === 1 || plan.waiting || mainRace(s, me(s), now)?.id !== race.id || comeback(s, race, now)) return null;
   const long = plan.sessions.reduce((a, b) => (b.miles > a.miles ? b : a));
-  if (!long.miles) return null;
+  if (!long.miles || (s.done[`${race.id}|${week}`] ?? []).includes(plan.sessions.indexOf(long))) return null;
   let lately = longest(s, now), weeks = 0;
   for (const [key, list] of Object.entries(s.done)) {
     const [id, at] = key.split('|'), r = find(id);
@@ -62,7 +68,7 @@ export function lessOf(q: Session, share: Comeback['share']): string {
   if (q.miles) { const n = Math.max(1, Math.round(q.miles * share)); return `About ${n} ${n === 1 ? 'mile' : 'miles'} is plenty this week.`; }
   return q.mins ? `About ${time(Math.max(10, Math.round((q.mins * share) / 5) * 5))} is plenty this week.` : '';
 }
-/** What the card in the Train tab says */
+/** What the card in the Train tab says. `sessions` are the ones still open. */
 export function comebackWords(c: Comeback, plan: { left: number; sessions: Session[] }, aim: boolean): string[] {
   const big = plan.sessions.reduce((a, b) => (b.mins > a.mins ? b : a));
   return [

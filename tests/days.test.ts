@@ -4,7 +4,7 @@ import './clock';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { comeback, comebackWords, lessOf, tooFar, tooFarWords } from '../src/lib/comeback';
+import { comeback, comebackWords, lessOf, stillOpen, tooFar, tooFarWords } from '../src/lib/comeback';
 import { place } from '../src/lib/connect';
 import { iso, monday, parse } from '../src/lib/dates';
 import { canMove, dateOf, daysOn, moveSession, myWeek, patternOn, resetDays, spots, usualWeek } from '../src/lib/days';
@@ -138,6 +138,24 @@ test('moved days are kept with the private things, and a broken file does not ma
   const snap = { me: null, private: { days: s.days }, entries: [], checkins: [], extras: [], challenges: [], cheers: [], people: [], posts: [], races: [], feed: [], meets: [] } as unknown as Snapshot;
   assert.deepEqual(applySnapshot(EMPTY, snap, 'u').days, s.days);
   assert.deepEqual(applySnapshot(EMPTY, { ...snap, private: null }, 'u').days, {});
+});
+
+test('advice stops once there is nothing left to do it on', () => {
+  const week = (list: number[]) => ({ [`${race.id}|${WEEK}`]: list }), plan = planWeek(race, 1, NOW), long = plan.sessions[4];
+  // Missed the long runs: the word about this one goes when it is ticked off, not before
+  const skipped = trained([4, 3, 2, 1], 1, [0, 1, 2, 3]), far = (list: number[]) => tooFar({ ...skipped, done: { ...skipped.done, ...week(list) } }, race, find, NOW);
+  assert.equal(far([0, 1, 2, 3])?.session.title, long.title);
+  assert.equal(far([4]), null);
+  // Back after a break: the card talks about a session that is still open, and goes with the last one
+  const away = trained([5, 4]), on = (list: number[]): State => ({ ...away, done: { ...away.done, ...week(list) } });
+  const words = (list: number[]) => comebackWords(comeback(on(list), race, NOW)!, { left: plan.left, sessions: stillOpen(on(list), race, NOW) }, false)[1];
+  assert.match(words([]), new RegExp(`^${long.title}: `));
+  assert.doesNotMatch(words([4]), new RegExp(`^${long.title}: `));
+  assert.ok(comeback(on([0, 1, 2, 3]), race, NOW));
+  assert.equal(comeback(on([0, 1, 2, 3, 4]), race, NOW), null);
+  assert.equal(tooFar(on([0, 1, 2, 3, 4]), race, find, NOW), null);
+  // Undoing one brings it back
+  assert.equal(comeback(on([0, 1, 2, 4]), race, NOW)?.away, 3);
 });
 
 const weeksAgo = (n: number) => { const d = parse(WEEK); d.setDate(d.getDate() - 7 * n); return iso(d); };

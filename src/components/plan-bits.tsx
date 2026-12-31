@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { comeback, comebackWords, tooFar, tooFarWords } from '@/lib/comeback';
+import { comeback, comebackWords, stillOpen, tooFar, tooFarWords } from '@/lib/comeback';
 import { COMING_BACK, SOURCES, type SourceKey } from '@/lib/library';
 import { stepPace } from '@/lib/pace';
 import { planWeek, readyFor, type Session } from '@/lib/plan';
@@ -63,7 +63,7 @@ export function ComebackCard({ race }: { race: Race }) {
   const { level, aim } = state.mine[race.id];
   const back = comeback(state, race), far = tooFar(state, race, (id) => findRace(state, id));
   if (!back && !far) return null;
-  const lines = back ? comebackWords(back, planWeek(race, level), !!aim)
+  const lines = back ? comebackWords(back, { left: planWeek(race, level).left, sessions: stillOpen(state, race) }, !!aim)
     : [tooFarWords(far!)];
   return (
     <View style={[s.card, { backgroundColor: c.soft, gap: 6 }]}>
