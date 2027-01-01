@@ -1166,7 +1166,7 @@ test('my year: all of my own workouts, and only friends are named among those wh
   assert.deepEqual(await my(a), { checkins: [], extras: [], got: 0, gave: 0, fans: [] });
   await go(a, 'set_checkin', { p_race: PHX, p_week: WEEK, p_session: 0, p_done: true }); await go(a, 'set_checkin', { p_race: PHX, p_week: WEEK, p_session: 1, p_done: true }); await go(a, 'log_workout', { p_race: PHX, p_week: WEEK, p_session: 1, p_kind: 'run', p_meters: 5000, p_secs: 1800, p_feel: 2, p_note: 'between us' }); await go(b, 'set_checkin', { p_race: PHX, p_week: WEEK, p_session: 2, p_done: true });
   // Further back than the phone keeps, and one from the year before
-  await db.query(`insert into app.extras (id, user_id, kind, day, meters) values ($1, $3, 'run', make_date($4, 1, 2), 9000), ($2, $3, 'run', make_date($4 - 1, 12, 30), 7000)`, [randomUUID(), randomUUID(), a, year]);
+  await db.query(`insert into app.extras (id, user_id, kind, day, meters) values ($1, $3, 'run', make_date($4, 1, 1), 9000), ($2, $3, 'run', make_date($4 - 1, 12, 30), 7000)`, [randomUUID(), randomUUID(), a, year]);
   for (const p of [b, ex, foe]) await go(p, 'high_five', { p_to: a, p_item: item, p_on: true }); await go(b, 'high_five', { p_to: a, p_item: `done|${PHX}|${WEEK}|0`, p_on: true }); await go(a, 'high_five', { p_to: b, p_item: item, p_on: true });
   await go(a, 'remove_friend', { p_user: ex }); await go(a, 'set_block', { p_user: foe, p_on: true });
   const mine = await my(a), week = Number(WEEK.slice(0, 4)) === year || WEEK > `${year - 1}-12-25`;
