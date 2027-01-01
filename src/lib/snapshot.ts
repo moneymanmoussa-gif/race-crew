@@ -3,7 +3,7 @@ import type { Act, Callout, Challenge, Division, Entry, Extra, Golden, Level, Me
 
 /** What the server's snapshot function returns. */
 export type Snapshot = {
-  me: { name: string; home: string; level: Level; nudges: boolean; compare: boolean; agreed?: string; main?: string | null; clubs?: string[]; wins: number; code: string; reviewer: boolean; /** Missing until 0021 has been run */ gold?: string | null; golden?: Golden[] } | null;
+  me: { name: string; home: string; level: Level; nudges: boolean; compare: boolean; agreed?: string; main?: string | null; clubs?: string[]; wins: number; code: string; reviewer: boolean; /** Missing until 0021 has been run */ gold?: string | null; golden?: Golden[]; /** And until 0023 */ push_asks?: boolean; push_cheers?: boolean } | null;
   to_check: number;
   private: { entries?: Record<string, { bib?: string; aim?: number }>; gear?: Record<string, boolean>; extraGear?: Record<string, string[]>; division?: Division; cities?: string[] } | null;
   entries: Entry[];
@@ -99,6 +99,9 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     wishes: x.wishes,
     wished: x.wished,
     remind: s.remind,
+    push: s.push,
+    pushAsks: x.me?.push_asks ?? s.pushAsks,
+    pushCheers: x.me?.push_cheers ?? s.pushCheers,
     units: s.units,
     invitedBy: s.invitedBy,
     startHidden: s.startHidden,

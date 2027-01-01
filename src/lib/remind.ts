@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 
+import { screenFor } from './news';
 import { remindersFor, type Reminder } from './reminders';
 import type { State } from './types';
 
@@ -27,7 +28,7 @@ const replace = (list: Reminder[]) => {
 };
 export const clearReminders = () => replace([]);
 
-/** Keep this phone's reminders in step with the plan, and open the Train tab when one is tapped. */
+/** Keep this phone's reminders in step with the plan, and open the right screen when a reminder or notification is tapped. */
 export function useReminders(state: State, sealed: string[]) {
   const shut = sealed.join();
   useEffect(() => {
@@ -38,6 +39,6 @@ export function useReminders(state: State, sealed: string[]) {
   useEffect(() => {
     if (!tapped) return;
     Notifications.clearLastNotificationResponse();
-    router.navigate('/train');
+    router.navigate(screenFor(tapped.notification.request.content.data));
   }, [tapped]);
 }

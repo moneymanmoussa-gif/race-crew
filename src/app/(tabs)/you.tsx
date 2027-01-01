@@ -8,6 +8,7 @@ import { TheirClubs } from '@/components/club-bits';
 import { shareCode } from '@/components/friend-bits';
 import { GoldLine, MiniGold, openGolden } from '@/components/golden';
 import { Cabinet, GearUsed } from '@/components/medals';
+import { openNotifications } from '@/components/notices';
 import { PlusRow } from '@/components/plus-bits';
 import { GearSummary, RaceRow, SampleNote } from '@/components/race-bits';
 import { openConnect, openProgress, openSeason } from '@/components/training';
@@ -147,6 +148,7 @@ export default function YouScreen() {
         <Chips items={[['yes', 'Yes'], ['no', 'No']] as const} value={state.nudgeable ? 'yes' : 'no'} onChange={(v) => { setNudgeable(v === 'yes'); }} />
       </View>
       <CompareSwitch />
+      <Row first left={<Mark ios="bell.fill" web="notifications" />} title="Notifications" sub={state.push === 'on' ? 'On for this phone' : 'Hear from friends right away'} onPress={openNotifications} />
       <T kind="small">Only friends see you on the map. People on your races see your name in the race crew.</T>
       {!!state.blocked.length && (
         <View>

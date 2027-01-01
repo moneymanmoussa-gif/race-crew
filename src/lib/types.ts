@@ -240,6 +240,11 @@ export type State = {
   wished: { to: string; race: string; text: string }[];
   /** The hour this phone reminds me on training days. Never leaves the phone. */
   remind: number | null;
+  /** Notifications on this phone. Empty until I said yes or no. */
+  push: '' | 'on' | 'off';
+  /** Which ones I want, on every phone: friends and invitations, and cheers like high fives and comments */
+  pushAsks: boolean;
+  pushCheers: boolean;
   /** Miles or km. Kept on the phone. */
   units: Units;
   /** The friend whose code I signed up with, by the race they invited me to. Kept on the phone. */
@@ -331,6 +336,9 @@ export const EMPTY: State = {
   wishes: [],
   wished: [],
   remind: null,
+  push: '',
+  pushAsks: true,
+  pushCheers: true,
   units: 'mi',
   invitedBy: {},
   startHidden: false,

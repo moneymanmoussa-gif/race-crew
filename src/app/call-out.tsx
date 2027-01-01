@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { CalloutPicture } from '@/components/callout';
+import { PushCard } from '@/components/notices';
 import { useSend } from '@/components/pictures';
 import { Close } from '@/components/race-bits';
 import { Avatar, Button, Chips, Field, FIXED, Icon, s, Screen, success, T, tap, useColors } from '@/components/ui';
@@ -42,6 +43,7 @@ export default function CallOut() {
         )}
         <Button quiet={out && fate !== 'in' && fate !== 'dodged'} title="Send the picture" disabled={busy} onPress={() => { send(words); }} />
         <Button quiet title="Call out someone else" onPress={() => { setSent(''); setWho(''); setName(''); }} />
+        {!out && fate === 'waiting' && <PushCard title={`Hear it when ${shown.name} answers`} />}
       </Screen>
     );
   }
