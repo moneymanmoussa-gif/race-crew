@@ -71,6 +71,7 @@ function Root() {
           <Stack.Screen name="puzzle" options={{ presentation: 'modal' }} />
           <Stack.Screen name="golden" options={{ presentation: 'modal' }} />
           <Stack.Screen name="day-one" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="year" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="invite-race" options={{ presentation: 'modal' }} />
           <Stack.Screen name="picture" options={{ presentation: 'modal' }} />
           <Stack.Screen name="log" options={{ presentation: 'modal' }} />

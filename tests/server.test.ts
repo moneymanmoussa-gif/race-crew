@@ -19,6 +19,7 @@ import { myScore, standings, status } from '../src/lib/challenge';
 import { committed, headcount, ME, progress } from '../src/lib/select';
 import { applySnapshot, cheerKey, privatePart } from '../src/lib/snapshot';
 import { EMPTY } from '../src/lib/types';
+import { yearOf } from '../src/lib/year';
 import { call, openDb } from './db';
 
 let db: PGlite;
@@ -1157,6 +1158,23 @@ test('whoever gave all three away is gold too, and it stays used when someone le
   // Someone who is blocked cannot use one, and nobody can without signing in.
   const [host, foe] = [await person('Host'), await person('Foe')], code = (await go(host, 'golden_bibs'))[0].code; await go(host, 'set_block', { p_user: foe, p_on: true }); await assert.rejects(go(foe, 'add_friend', { p_code: code }), /nobody_there/); assert.equal(await go(foe, 'who_invited', { p_code: code }), null);
   await assert.rejects(go(null, 'golden_bibs'), /permission denied/); await assert.rejects(go(null, 'who_invited', { p_code: code }), /permission denied/); await assert.rejects(go(null, 'add_friend', { p_code: code }), /permission denied/);
+});
+
+test('my year: all of my own workouts, and only friends are named among those who high-fived me', async () => {
+  const [a, b, c, ex, foe] = [await person('Ann'), await person('Bo'), await person('Cy'), await person('Ex'), await person('Foe')]; for (const p of [b, c, ex, foe]) await befriend(a, p);
+  await join(a); await join(b); const year = new Date().getFullYear(), my = async (uid: string, p_year = year) => go(uid, 'my_year', { p_year }), item = `race|${PHX}|1`;
+  assert.deepEqual(await my(a), { checkins: [], extras: [], got: 0, gave: 0, fans: [] });
+  await go(a, 'set_checkin', { p_race: PHX, p_week: WEEK, p_session: 0, p_done: true }); await go(a, 'set_checkin', { p_race: PHX, p_week: WEEK, p_session: 1, p_done: true }); await go(a, 'log_workout', { p_race: PHX, p_week: WEEK, p_session: 1, p_kind: 'run', p_meters: 5000, p_secs: 1800, p_feel: 2, p_note: 'between us' }); await go(b, 'set_checkin', { p_race: PHX, p_week: WEEK, p_session: 2, p_done: true });
+  // Further back than the phone keeps, and one from the year before
+  await db.query(`insert into app.extras (id, user_id, kind, day, meters) values ($1, $3, 'run', make_date($4, 1, 1), 9000), ($2, $3, 'run', make_date($4 - 1, 12, 30), 7000)`, [randomUUID(), randomUUID(), a, year]);
+  for (const p of [b, ex, foe]) await go(p, 'high_five', { p_to: a, p_item: item, p_on: true }); await go(b, 'high_five', { p_to: a, p_item: `done|${PHX}|${WEEK}|0`, p_on: true }); await go(a, 'high_five', { p_to: b, p_item: item, p_on: true });
+  await go(a, 'remove_friend', { p_user: ex }); await go(a, 'set_block', { p_user: foe, p_on: true });
+  const mine = await my(a), week = Number(WEEK.slice(0, 4)) === year || WEEK > `${year - 1}-12-25`;
+  if (week) assert.deepEqual(mine.checkins.map((x: any) => [x.race, x.session, x.kind, x.meters]), [[PHX, 0, null, null], [PHX, 1, 'run', 5000]]);
+  assert.deepEqual(mine.extras.map((x: any) => x.meters), [9000]); assert.deepEqual((await my(a, year - 1)).extras.map((x: any) => x.meters), [7000]);
+  assert.deepEqual([mine.fans.map((f: any) => [f.name, f.n]), mine.gave], [[['Bo', 2]], 1]); const text = JSON.stringify(mine); for (const x of ['Ex', 'Foe', 'between us', foe, ex]) assert.ok(!text.includes(x), x);
+  assert.ok(yearOf({ ...EMPTY, home: 'Denver', mine: { [PHX]: { stage: 1, level: 0, goal: null, bib: '' } } }, mine, year).total >= 1, 'the app can count it');
+  for (const bad of [1999, year + 5, null]) await assert.rejects(go(a, 'my_year', { p_year: bad }), /bad_year/); await assert.rejects(go(null, 'my_year', { p_year: year }), /permission denied/);
 });
 
 test('cities on my map come back on another phone, and nobody else gets them', async () => {

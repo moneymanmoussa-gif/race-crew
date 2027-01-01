@@ -35,6 +35,7 @@ const SEEN = [
   ['Result checks', 'For a gold or elite medal, the people who run Race Crew see the result link, full name, bib number and age on race day you send. Your full name and birth date are erased once it’s decided. Everyone else only sees a verified tick.'],
   ['Only you', 'The cities you put on your map, your packing list, bib numbers (unless you send one for a result check), medals you keep to yourself, photos of your medals, which stay on your phone, and whose times you compare with, unless you let others compare with you.'],
   ['Your message from day one', 'Only you can see it. The video stays on your phone, and we never get it. It goes when you delete it, leave the race or delete the app.'],
+  ['Your year', 'In December and January the app adds up your workouts, medals and high fives. Only you see it, unless you share a page. The page that names friends can’t be shared.'],
   ['Your age', 'We ask it once, to check you’re 18 or older. It never leaves your phone and isn’t saved.'],
   ['Your location', 'We never read it. You pick a city yourself.'],
 ];

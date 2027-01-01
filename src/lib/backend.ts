@@ -71,6 +71,7 @@ const MESSAGES: [string, string][] = [
   ['too_many', 'You already have six extra workouts on that day.'],
   ['bad_day', 'Pick a day in the last two months.'],
   ['gone', 'That has already been removed.'],
+  ['bad_year', 'There’s no recap for that year.'],
   ['bad_date', 'Pick a race date that is still to come, within the next four years.'],
   ['not_signed_in', 'Please sign in again.'],
 ];

@@ -21,11 +21,12 @@ import { allowReminders, clearReminders } from './remind';
 import { restore } from './restore';
 import type { Offer } from './plus';
 import { yearFrom } from './golden';
-import { demoAnswer, demoInviter, demoJoins, demoState } from './sample';
+import { demoAnswer, demoInviter, demoJoins, demoState, demoYear } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, threadKey, type Snapshot } from './snapshot';
 import { EMPTY, type Activity, type Callout, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Inviter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Source, type Stage, type State, type Units, type Workout } from './types';
 import { isEmpty } from './workout';
+import { yearOf, type Year, type YearRows } from './year';
 
 const CACHE = 'race-crew/v7/';
 const DEMO_USER = 'demo';
@@ -416,6 +417,8 @@ function useStoreValue() {
         if (!LIVE) setTimeout(() => setState((s) => demoJoins(s, n)), 9000);
       },
       sawGolden: (n: number) => setState((s) => ({ ...s, goldenSeen: [...s.goldenSeen, n] })),
+      /** My year, for the recap. Fails when the phone is offline. */
+      getYear: async (year: number): Promise<Year> => (LIVE ? yearOf(now.current.state, await rpc<YearRows>('my_year', { p_year: year }), year) : demoYear(now.current.state, year)),
       /** I sent my friend code with this race, so whoever signs up with it may see that I am on it. */
       inviteTo: (race: Race) => { if (LIVE && !race.private) line.current = line.current.then(() => rpc('invite_to_race', { p_race: race.id })).then(() => {}, (e) => console.warn('Could not save the invitation', e)); },
       /** Someone too young was signing up. Nothing is kept, not even the sign-in. */

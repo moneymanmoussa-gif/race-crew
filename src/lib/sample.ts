@@ -4,7 +4,9 @@ import { best, profileRank, rankFor, STANDARDS } from './medals';
 import { planWeek, sessionDate } from './plan';
 import { RACES } from './races';
 import { mainRace, me, workouts } from './select';
+import { hung } from './wall';
 import { kindOf } from './workout';
+import type { Year } from './year';
 import { EMPTY, type Act, type Activity, type Athlete, type Callout, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Inviter, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
 
 // Made-up people for the demo, which is what runs when no server is set up. The real app never shows them.
@@ -265,6 +267,20 @@ export function demoActivity(s: State, now = new Date()): Omit<Activity, 'id' | 
   const secs = Math.round(mins * 60) + 17, meters = Math.round(next?.q.miles ? next.q.miles * 1609.344 * 1.02 : speed * secs);
   return { sport, start: `${today}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, meters: meters || null, secs };
 }
+
+/** A whole year for the recap. Whoever tries the demo only just joined, so it is made up, and the first page says so. */
+export const demoYear = (s: State, year: number): Year => ({
+  year, total: 143, months: [5, 8, 11, 10, 14, 12, 9, 13, 15, 19, 15, 12], days: [14, 36, 19, 24, 9, 26, 15], kinds: { run: 96, ride: 12, swim: 5, gym: 30 },
+  meters: { run: 663000, ride: 391000, swim: 7400 }, secs: 424800, longest: 24100, weeks: 44, span: 50, gap: 2, got: 96, gave: 131,
+  fans: [['maya', 41], ['theo', 28], ['ben', 17]].flatMap(([id, n]) => { const p = s.people.find((x) => x.id === id && x.friend); return p ? [{ id: p.id, name: p.name, n: Number(n) }] : []; }),
+  medals: [
+    ...hung(s).filter((m) => m.date.slice(0, 4) === String(year)),
+    { id: 'year-1', type: 'marathon' as const, name: 'Lakefront Marathon', date: `${year}-10-11`, secs: 14906, rank: 2 as const, city: 'Chicago' },
+    { id: 'year-2', type: 'hyrox' as const, name: 'City Hybrid Race', date: `${year}-06-14`, secs: 4320, rank: 3 as const, city: 'Miami' },
+    { id: 'year-3', type: 'half' as const, name: 'Red Rock Half', date: `${year}-04-19`, secs: 6920, rank: 1 as const, city: 'Moab, UT' },
+  ].slice(0, 6),
+  made: true,
+});
 
 /** Codes to try in the demo: a friend code, and one on a golden bib */
 export const DEMO_CODE = 'MAYA24', DEMO_GOLD = 'GOLD24';

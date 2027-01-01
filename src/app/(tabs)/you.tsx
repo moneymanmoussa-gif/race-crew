@@ -11,6 +11,7 @@ import { Cabinet, GearUsed } from '@/components/medals';
 import { PlusRow } from '@/components/plus-bits';
 import { GearSummary, RaceRow, SampleNote } from '@/components/race-bits';
 import { openConnect, openProgress, openSeason } from '@/components/training';
+import { YearCard } from '@/components/year-pages';
 import { Avatar, Bib, Button, Chips, CityField, Field, FIXED, Icon, Mark, Row, Screen, T, tap, useColors } from '@/components/ui';
 import { ask, tell } from '@/lib/ask';
 import { explain, LIVE } from '@/lib/backend';
@@ -20,10 +21,11 @@ import { GIVE, goldenLeft } from '@/lib/golden';
 import { SUPPORT } from '@/lib/legal';
 import { profileRank } from '@/lib/medals';
 import { weeksBack } from '@/lib/progress';
-import { friendsOf, lastWeeks, listNames, mainRace, ME, me, myRaces, nextRace, streak } from '@/lib/select';
+import { friendsOf, lastWeeks, listNames, mainRace, ME, me, myRaces, nextRace, streak, workouts } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import type { Source } from '@/lib/types';
 import { APPS, kindOf } from '@/lib/workout';
+import { ENOUGH, yearNow } from '@/lib/year';
 
 /** Streak, workouts and distance: the numbers people come back for. */
 function Numbers() {
@@ -81,6 +83,8 @@ export default function YouScreen() {
   const name = state.name || 'You';
   const self = me(state), main = mainRace(state, self);
   const links = (Object.keys(state.links) as Source[]).map((k) => APPS[k]), left = goldenLeft(state);
+  // Only when there is enough to tell. The demo always has one to look at.
+  const year = LIVE ? (workouts(state, self).length >= ENOUGH ? yearNow() : null) : yearNow() ?? new Date().getFullYear() - 1;
 
   const saveName = () => {
     if (!draft.trim()) setDraft(state.name);
@@ -108,6 +112,7 @@ export default function YouScreen() {
           <GoldLine person={self} />
         </>
       }>
+      {!!year && <YearCard year={year} />}
       {state.reviewer && <Row first title="Results to check" sub={state.toCheck ? `${state.toCheck} waiting for you` : 'Nothing waiting'} onPress={() => router.push('/review')} />}
       <Numbers />
       <PlusRow />
