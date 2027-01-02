@@ -2,6 +2,8 @@
 
 In this order. Most waiting is for the company and Apple, so start with step 1. `npm run launch-check` says what is still missing.
 
+**A faster start, chosen on January 2, 2027:** moneymanmoussa-gif joins Apple in their own name first, so the app can be tested on real iPhones soon. That means steps 3, 7, 9 and 10 with a few friends come first. The company (step 1) follows before the public launch. Then ask Apple to change the membership to the company, which a founder can do with its D-U-N-S number. Do that early, because it can be slow. Until it’s done, that person’s legal name is the seller.
+
 | | Step | Who | How long |
 | --- | --- | --- | --- |
 | 1 | **Start a company** such as an LLC, and ask for its free D-U-N-S number. Then the company’s name is on the App Store, and not yours | Both | Days to weeks |
