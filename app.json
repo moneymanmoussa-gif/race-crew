@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Race Crew",
-    "slug": "race-crew",
+    "slug": "racecrew",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -84,6 +84,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "178441f8-fa19-4efc-8364-76af02963660"
+      }
     }
   }
 }

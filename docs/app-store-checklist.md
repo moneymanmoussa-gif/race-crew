@@ -4,7 +4,7 @@
 
 ## Only the owner can do
 - [ ] Join the Apple Developer Program, as an individual or a company
-- [ ] Create an Expo account, which builds the app without a Mac
+- [x] Create an Expo account, which builds the app without a Mac. The project’s number is in `app.json`
 - [ ] Confirm the name is free. A web search on December 30, 2026 found no app called exactly Race Crew (there is a Run Crew) and one old trademark for tool bags that is no longer active. App Store Connect and a lawyer have the last word
 - [ ] Settle the app's ID (now `com.racecrew.app` in `app.json`). It is permanent after the first release
 - [x] Write the website in `site/`: a front page, terms, privacy policy, health data policy and support. Update the policies whenever the app collects, shares or keeps something new
