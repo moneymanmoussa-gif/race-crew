@@ -9,6 +9,8 @@ export type Race = {
   name: string;
   /** Short name for the bib on the map */
   label: string;
+  /** What its organizer calls it, and their website, when the app has a plain name for it. Only for the small print of the race page. */
+  real?: { name: string; site: string };
   city: string;
   /** Local dates as YYYY-MM-DD. `end` is empty for one-day races. */
   start: string;

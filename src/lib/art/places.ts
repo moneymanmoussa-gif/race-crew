@@ -122,7 +122,7 @@ const hash = (t: string) => [...t].reduce((n, ch) => (n * 33 + ch.charCodeAt(0))
 const turn = (n: number, of: number) => ((n % of) + of) % of;
 
 /** Where the races in the app are held, by name, for medals of friends that only come with a name */
-const KNOWN = new Map(RACES.map((r) => [r.name.toLowerCase(), r.city]));
+const KNOWN = new Map(RACES.flatMap((r) => [r.name, r.real?.name ?? r.name].map((name) => [name.toLowerCase(), r.city] as const)));
 
 /** How the medal of a race looks. The same race looks the same everywhere in the app, and gets a new sky and ribbon each year, like the real ones. */
 export function lookOf(race: { type: RaceType; name: string; date: string; /** Without it, the name has to say where it is. */ city?: string }): Look {

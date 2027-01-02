@@ -27,6 +27,7 @@ For the owner and a lawyer. Written December 30, 2026, from search summaries: th
 - [ ] Put `site/` online, then set `EXPO_PUBLIC_SITE_URL` and `EXPO_PUBLIC_SUPPORT_EMAIL` in `eas.json`
 - [ ] Have a lawyer read the four pages in `site/`
 - [x] Run `supabase/migrations/0014_hardening.sql` on the live database, after `0013`
+- [ ] Ask the lawyer about race names. Races with a company’s brand have a plain name of ours, like “Chicago Hybrid Race”, on the map, bibs, medals and shared pictures. The organizer’s own name stands once in the small print of the race page, to say which race it is
 - [ ] Agree who sees profile pictures. Only friends do now, which keeps strangers’ photos out of the app. Reported ones have to be looked at every day, see `docs/accounts-setup.md`
 - [ ] Let the lawyer look at the drawings on the medals (`src/lib/art/scenes.ts`). They are our own and carry no race’s name or logo, but some show famous buildings, and the owners of a few buildings protect how they look
 - [x] Make the App Store privacy answers match `site/privacy.html`. They are in `app-store-listing.md`

@@ -205,7 +205,7 @@ test('recovery weeks, peak and taper have the right size', () => {
   for (const { type, name, all } of PLANS) {
     const { easy, peak, taper } = SHAPE[type], mins = all.map((w) => w.mins), top = Math.max(...mins);
     for (const n of easy) assert.ok(mins[n - 1] < mins[n - 2] * 0.88 && all[n - 1].phase === 'Recovery week', `${name} week ${n}`);
-    // A HYROX plan peaks in how hard it is, because the day after a rehearsal is short.
+    // A hybrid race plan peaks in how hard it is, because the day after a rehearsal is short.
     const load = type === 'hyrox' ? all.map((w) => w.sessions.reduce((n, q) => n + (q.day === 'Race' ? 0 : q.hard), 0)) : mins, big = load.indexOf(Math.max(...load)) + 1;
     assert.ok(big > SHAPE[type].build && big <= peak, `${name} is biggest in week ${big}`);
     assert.ok(mins[taper - 1] < top * 0.65, `${name} last week before the race: ${mins[taper - 1]} of ${top}`);
@@ -343,7 +343,7 @@ test('the feed reads well', () => {
   assert.equal(listNames(['A', 'B', 'C', 'D']), 'A, B and 2 more');
   assert.equal(usedBy(me, 'hyrox', 'shoes')[0][0], 'Saucony Endorphin Pro 5');
   const phx = RACES.find((x) => x.id === 'hx-phx')!, text = planMessage(phx, 1, 'ABC234', 'mi');
-  for (const part of ['HYROX Phoenix', 'ABC234', ...planWeek(phx, 1).sessions.map((q) => q.title)]) assert.ok(text.includes(part), part);
+  for (const part of ['Phoenix Hybrid Race', 'ABC234', ...planWeek(phx, 1).sessions.map((q) => q.title)]) assert.ok(text.includes(part), part);
 });
 
 test('ranks follow the standards, and times read back as typed', () => {
@@ -505,9 +505,9 @@ test('workouts: kinds, distances, pace and words', () => {
 test('workouts show in the feed and in the log', () => {
   const act = DEMO.feed.find((f) => f.who === 'maya' && f.item.startsWith('done|'))!;
   const said = describe(me, act)!;
-  assert.match(said.title, /^Maya ran 4 miles in 37 min$/); assert.match(said.sub, /^[A-Z].+ · felt strong · HYROX .+ · /); assert.equal(said.note, 'First time every rep felt even.');
+  assert.match(said.title, /^Maya ran 4 miles in 37 min$/); assert.match(said.sub, /^[A-Z].+ · felt strong · .+ Hybrid Race · /); assert.equal(said.note, 'First time every rep felt even.');
   assert.match(describe({ ...me, units: 'km' }, act)!.title, /6\.44 km/); assert.match(describe(me, { ...act, log: null })!.title, /checked off [A-Z]/);
-  assert.match(describe(me, DEMO.feed.find((f) => f.who === 'theo' && f.item.startsWith('done|'))!)!.sub, /^Felt hard · HYROX /);
+  assert.match(describe(me, DEMO.feed.find((f) => f.who === 'theo' && f.item.startsWith('done|'))!)!.sub, /^Felt hard · .+ Hybrid Race/);
   for (const p of friendsOf(me)) for (const x of workouts(me, p)) { const k = kindOf(x.title); assert.ok(!tooQuick(k, x.log!.meters, x.log!.secs), p.id + x.title); assert.ok(!(k === 'gym' && x.log!.meters), `${p.id}: ${x.title} has no distance`); }
   const s: State = { ...me, done: { [weekKey('hx-phx')]: [0, 3], 'hx-phx|2026-12-07': [1] }, logs: { [`${weekKey('hx-phx')}|3`]: { meters: 6437, secs: 2160, feel: 1, note: null } } };
   assert.deepEqual(workouts(s, self(s)).map((x) => [x.title, !!x.log]), [['Easy run', true], ['Strength', false], ['Race-pace runs', false]]);
@@ -791,7 +791,7 @@ test('getting started ticks off as you go', () => {
 const racing = (ids: string[], more: Partial<State> = {}): State => ({ ...EMPTY, onboarded: true, mine: Object.fromEntries(ids.map((id) => [id, { stage: 1 as const, level: 0 as const, goal: null, bib: '' }])), ...more });
 
 test('people train for one race at a time', () => {
-  // Four months before Chicago, two before the HYROX in the same summer
+  // Four months before Chicago, two before the hybrid race in the same summer
   const now = new Date(2027, 6, 7), all = ['ma-chi', 'ma-nyc', 'ha-den', 'tr-kon'], s = racing(all);
   const left = (id: string) => daysTo(RACES.find((r) => r.id === id)!, now);
   assert.ok(left('ha-den') < 0, 'the half is over');

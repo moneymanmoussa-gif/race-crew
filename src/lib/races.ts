@@ -1,7 +1,9 @@
+import { plainly } from './also';
 import type { Race } from './types';
 
 // Dates come from public 2027 listings, see docs/race-sources.md. Confirm each one with the organiser before launch.
-export const RACES: Race[] = [
+// Write each name the way its organizer does. The app shows a plain name for races with a company's brand, see also.ts.
+const LISTED: Race[] = [
   {"id":"hx-hkg","type":"hyrox","name":"HYROX Hong Kong","label":"Hong Kong","city":"Hong Kong","start":"2027-01-07","end":"2027-01-10","lat":22.32,"lon":113.94,"dist":"8 × 1 km run + 8 stations","site":"hyrox.com"},
   {"id":"hx-noi","type":"hyrox","name":"HYROX Noida","label":"Noida","city":"Greater Noida, India","start":"2027-01-16","end":"2027-01-17","lat":28.46,"lon":77.5,"dist":"8 × 1 km run + 8 stations","site":"hyrox.com"},
   {"id":"hx-man","type":"hyrox","name":"HYROX Manchester","label":"Manchester","city":"Manchester, UK","start":"2027-01-20","end":"2027-01-31","lat":53.48,"lon":-2.24,"dist":"8 × 1 km run + 8 stations","site":""},
@@ -502,3 +504,5 @@ export const RACES: Race[] = [
   {"id":"ul-brc","type":"ultra","name":"Patagonia Bariloche","label":"Bariloche","city":"Bariloche, Argentina","start":"2027-11-17","end":"2027-11-22","lat":-41.134,"lon":-71.31,"dist":"Mountain trail races","site":"utmb.world"},
   {"id":"ul-kos","type":"ultra","name":"Ultra-Trail Kosciuszko","label":"Kosciuszko","city":"Thredbo, Australia","start":"2027-11-25","end":"2027-11-27","lat":-36.504,"lon":148.306,"dist":"32 km to 100 miles trail","site":"utmb.world"},
 ];
+
+export const RACES = LISTED.map(plainly);

@@ -59,7 +59,7 @@
 ## Check before submitting
 - [ ] Move Supabase to a paid plan. Free projects pause after about a week without use
 - [ ] Confirm every race date with its organizer (start with the list in `docs/race-sources.md`)
-- [ ] Add new races before the list runs dry: the last hybrid race in it is on June 10, 2027, and the last of all in December 2027
+- [ ] Add new races before the list runs dry: the last hybrid race in it is on June 10, 2027, and the last of all in December 2027. Write the name the way its organizer does: `src/lib/also.ts` turns brands into plain names by itself
 - [ ] Have a coach review the training plans in `src/lib/sessions.ts` (Ironman and ultra above all), the session guides in `src/lib/guide.ts`, the exercises in `src/lib/moves.ts` and the goal-time paces in `src/lib/pace.ts` (`docs/pace-sources.md`)
 - [ ] Make yourself a reviewer (`docs/accounts-setup.md`) and list full name, birth date and result links in the App Store privacy answers
 - [ ] Check the gear picks and race tips (`docs/gear-sources.md`) and the medal times (`docs/medal-standards.md`) against their sources
