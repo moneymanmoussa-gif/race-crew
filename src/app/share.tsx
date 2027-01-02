@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
+import { DayOneCard } from '@/components/day-one';
 import { MedalPicture, WallColors, WeekPicture, type Paint } from '@/components/medal-wall';
 import { Picture, useSend } from '@/components/pictures';
 import { Close } from '@/components/race-bits';
@@ -36,6 +37,7 @@ export default function ShareScreen() {
   const wide = Math.min(width - 32, 400), main = mainRace(state, me(state));
   const sums = totalsLine(workouts(state, me(state)).filter((x) => x.week === monday()), state.units);
   const picture = { ref: view, name: state.name, code, paint, width: wide };
+  const raced = findRace(state, medal?.race ?? '');
   // One medal, or the one waiting at the finish of a race
   const won: Hung | undefined = medal ? dressed(state, state.medals).find((m) => m.id === medal.id)
     : race && look === 'medal' ? { ...wonAt(race), id: race.id, secs: null, rank: state.medals.find((m) => m.race === race.id)?.rank ?? 1 } : undefined;
@@ -45,6 +47,8 @@ export default function ShareScreen() {
         <T kind="title" style={s.flex}>{done ? 'Your medal is up' : 'Share a picture'}</T>
         <Close />
       </View>
+      {/* Right after someone says they finished */}
+      {!!done && raced && <DayOneCard race={raced} />}
       {race && <Chips items={LOOKS} value={look} onChange={setLook} />}
       <View style={{ alignSelf: 'center', borderRadius: 18, overflow: 'hidden' }}>
         {won ? <MedalPicture {...picture} medal={won} coming={!medal} big={words.big} lines={words.lines} />
@@ -58,7 +62,7 @@ export default function ShareScreen() {
         {!!medal?.secs && <Row first title="Show my time" left={<Check on={showTime} />} checked={showTime} onPress={() => setShowTime(!showTime)} />}
         {!!state.code && <Row first={!medal?.secs} title="Add my friend code" sub="So friends can add you. Leave it off for public posts." left={<Check on={withCode} />} checked={withCode} onPress={() => setWithCode(!withCode)} />}
       </View>
-      {(race ?? findRace(state, medal?.race ?? ''))?.private && <T kind="bold">This race is private, and the picture shows its name.</T>}
+      {(race ?? raced)?.private && <T kind="bold">This race is private, and the picture shows its name.</T>}
       {race && look === 'map' && <T kind="small">Your line starts in your home city. Pick another look to leave the map out.</T>}
     </Screen>
   );

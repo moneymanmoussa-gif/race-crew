@@ -67,6 +67,7 @@ export const me = (s: State): Person => ({
   nudges: false,
   main: s.main,
   clubs: s.clubs,
+  gold: s.gold,
 });
 export const friendsOf = (s: State) => s.people.filter((p) => p.friend);
 /** Who goes on the map: me and my friends, nobody else. */

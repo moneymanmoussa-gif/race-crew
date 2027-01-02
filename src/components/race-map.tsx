@@ -64,7 +64,7 @@ export function RaceMap({ onPin, onCity, look }: RaceMapProps) {
         const bib = pin.kind === 'race' && shape === 'full';
         return (
           <Marker
-            key={`${pin.key}-${shape}-${pin.mine}-${pin.faded}-${pin.title}-${group?.length ?? 1}`} coordinate={pin.at} anchor={{ x: 0.5, y: bib ? 1 : 0.5 }}
+            key={`${pin.key}-${shape}-${pin.mine}-${pin.gold}-${pin.faded}-${pin.title}-${group?.length ?? 1}`} coordinate={pin.at} anchor={{ x: 0.5, y: bib ? 1 : 0.5 }}
             centerOffset={{ x: dx, y: bib ? -pin.height / 2 : dy }} zIndex={shape === 'dot' ? 1 : pin.priority + 1000}
             accessibilityLabel={group ? `${group.length} races` : pin.label ?? pin.title} tracksViewChanges={Platform.OS === 'ios'} onPress={() => press(pin, group)}>
             <PinView pin={pin} shape={shape} group={group?.length} />

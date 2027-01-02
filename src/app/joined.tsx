@@ -2,7 +2,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Animated, View } from 'react-native';
 
+import { openCallOut } from '@/components/callout';
+import { DayOneCard } from '@/components/day-one';
 import { InvitedBy } from '@/components/race-bits';
+import { PuzzleCard } from '@/components/puzzle';
 import { MedalCard } from '@/components/race-medal';
 import { openShare } from '@/components/training';
 import { Bib, Button, Faces, FIXED, IconButton, s, Screen, success, T, Tiles } from '@/components/ui';
@@ -59,8 +62,12 @@ export default function Joined() {
           <T kind="bold" style={s.flex}>{more > 0 ? `${nameList(others, more)} ${more > 1 ? 'are' : 'is'} in too.` : 'You’re the first one in.'} It’s better with your people.</T>
         </View>
         <Button title="Bring your crew" onPress={invite} />
+        {(!race.private || race.mine) && <Button quiet title="Call someone out" onPress={() => { router.back(); openCallOut({ race: race.id }); }} />}
       </View>
-      <MedalCard race={race} title="Finish, and this is yours." text="It hangs on your medal wall for your friends to see." />
+      <DayOneCard race={race} />
+      {others.some((m) => m.person.friend)
+        ? <PuzzleCard race={race} title="You just got a piece." text="Your friends on this race hold the rest. Finish, and yours clicks in." />
+        : <MedalCard race={race} title="Finish, and this is yours." text="It hangs on your medal wall for your friends to see." />}
       <Tiles
         items={[
           { ios: 'checklist', web: 'checklist', label: 'My plan', onPress: () => router.dismissTo({ pathname: '/train', params: { race: race.id } }) },

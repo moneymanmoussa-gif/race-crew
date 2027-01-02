@@ -43,7 +43,7 @@
       [
         "expo-notifications",
         {
-          "enableRemoteNotifications": false
+          "enableRemoteNotifications": true
         }
       ],
       [
@@ -60,8 +60,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Race Crew uses the photos you pick for your profile picture and your medals. It can’t see your other photos.",
-          "cameraPermission": "Race Crew uses the camera when you take a profile picture or a photo of a medal.",
-          "microphonePermission": false
+          "cameraPermission": "Race Crew uses the camera when you take a profile picture or a photo of a medal, and when you film a message for the finish.",
+          "microphonePermission": "Race Crew records your voice when you film a message for the finish. The video stays on your phone."
         }
       ]
     ],

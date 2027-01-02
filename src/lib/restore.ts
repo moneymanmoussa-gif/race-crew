@@ -16,6 +16,8 @@ const GOOD: Partial<Record<keyof State, (x: Bag) => boolean>> = {
   people: (x) => typeof x.id === 'string' && typeof x.name === 'string' && bags(x.races) && bags(x.medals) && bags(x.extras) && Array.isArray(x.clubs) && Array.isArray(x.rests) && [x.done, x.gear, x.history, x.logs].every(isBag),
   feed: (x) => typeof x.who === 'string' && typeof x.item === 'string' && typeof x.at === 'string' && Array.isArray(x.fives) && bags(x.comments),
   posts: (x) => typeof x.id === 'string' && typeof x.who === 'string' && typeof x.text === 'string',
+  callouts: (x) => [x.from, x.to, x.race, x.at].every((v) => typeof v === 'string') && [0, 1, 2].includes(x.answer as number),
+  golden: (x) => Number.isInteger(x.n) && [x.code, x.used, x.who].every((v) => v === null || typeof v === 'string'),
   challenges: (x) => typeof x.id === 'string' && isDay(x.starts) && typeof x.weeks === 'number' && bags(x.board) && Array.isArray(x.asked),
   meets: (x) => typeof x.id === 'string' && isDay(x.day) && typeof x.time === 'string' && bags(x.going) && Array.isArray(x.asked),
 };
@@ -46,8 +48,10 @@ export function restore(raw: string | null, blank: State): State | null {
   s.done = Object.fromEntries(Object.entries(s.done).filter(([k, list]) => isDay(k.split('|')[1]) && Array.isArray(list)).map(([k, list]) => [k, list.filter(Number.isInteger)]));
   s.logs = Object.fromEntries(Object.entries(s.logs).filter(([k, w]) => isDay(k.split('|')[1]) && isBag(w)));
   s.invitedBy = Object.fromEntries(Object.entries(s.invitedBy).filter(([, p]) => isBag(p) && typeof p.id === 'string' && typeof p.name === 'string'));
+  s.goldenTo = Object.fromEntries(Object.entries(s.goldenTo).filter(([, name]) => typeof name === 'string'));
   s.cities = s.cities.filter((x) => typeof x === 'string');
   if (!isLevel(s.level)) s.level = 0;
   if (s.units !== 'mi' && s.units !== 'km') s.units = 'mi';
+  if (s.push !== 'on' && s.push !== 'off') s.push = '';
   return s;
 }

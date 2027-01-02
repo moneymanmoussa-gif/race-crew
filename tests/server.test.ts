@@ -19,6 +19,7 @@ import { myScore, standings, status } from '../src/lib/challenge';
 import { committed, headcount, ME, progress } from '../src/lib/select';
 import { applySnapshot, cheerKey, privatePart } from '../src/lib/snapshot';
 import { EMPTY } from '../src/lib/types';
+import { yearOf } from '../src/lib/year';
 import { call, openDb } from './db';
 
 let db: PGlite;
@@ -52,7 +53,7 @@ test('nobody gets in without signing in, and tables cannot be read directly', as
   await assert.rejects(go(null, 'snapshot', { p_week: WEEK }), /permission denied/);
   await assert.rejects(go(null, 'delete_account'), /permission denied/);
   for (const role of ['anon', 'authenticated'])
-    for (const t of ['profiles', 'entries', 'posts', 'reports', 'private_data', 'faces', 'races', 'friends', 'plans', 'gear_picks', 'high_fives', 'medals', 'claims', 'reviewers', 'rests', 'nudges', 'extras', 'challenges', 'players', 'wishes', 'comments', 'meets', 'meet_guests'])
+    for (const t of ['profiles', 'entries', 'posts', 'reports', 'private_data', 'faces', 'races', 'friends', 'plans', 'gear_picks', 'high_fives', 'medals', 'claims', 'reviewers', 'rests', 'nudges', 'extras', 'challenges', 'players', 'wishes', 'comments', 'meets', 'meet_guests', 'callouts', 'golden'])
       await assert.rejects(db.transaction(async (tx) => { await tx.exec(`set local role ${role}`); await tx.query(`select * from app.${t}`); }), /permission denied/, `${role} ${t}`);
 });
 
@@ -1098,6 +1099,85 @@ test('a race someone adds keeps its spot, last day, distance and website, and on
   await go(other, 'report', { p_kind: 'race', p_target: id, p_reason: 'Spam' });
   const [{ evidence }] = (await db.query<any>('select evidence from app.reports where target = $1', [id])).rows;
   for (const x of ['Mesa Trail Half', 'Chautauqua Park', 'mesatrail.example/half', 'Park early']) assert.ok(evidence.includes(x), x);
+});
+
+test('calling a friend out: a yes is joining, a dodge is seen by both, and nobody else learns of it', async () => {
+  const [a, b, crew, stranger] = [await person('Ann'), await person('Bo'), await person('Cy'), await person('Dee')];
+  await befriend(a, b); await befriend(a, crew); await join(a); await join(crew);
+  const call = (who: string, to: string, race = PHX) => go(who, 'call_out', { p_to: to, p_race: race }), seen = async (who: string) => (await snap(who)).callouts.map((c: any) => [c.from, c.to, c.race, c.answer]);
+  await assert.rejects(call(a, stranger), /not_friends/); await assert.rejects(call(a, b, 'ma-bos'), /not_on_race/); await assert.rejects(call(a, crew), /in_already/); await assert.rejects(call(b, a), /not_on_race/);
+  await call(a, b); assert.deepEqual([await seen(a), await seen(b), await seen(crew), await seen(stranger)], [[[a, b, PHX, 0]], [[a, b, PHX, 0]], [], []]);
+  await assert.rejects(call(a, b), /called_already/);
+  // Only whoever it is for can dodge it.
+  await go(crew, 'dodge', { p_from: a, p_race: PHX }); assert.equal((await seen(a))[0][3], 0); await go(b, 'dodge', { p_from: a, p_race: PHX }); assert.equal((await seen(a))[0][3], 2);
+  await join(b, PHX, 0); assert.equal((await seen(a))[0][3], 2, 'being interested is not a yes'); await join(b); assert.equal((await seen(a))[0][3], 1, 'and they can still change their mind');
+  await go(b, 'leave_race', { p_race: PHX }); await db.query(`update app.callouts set created_at = now() - interval '8 days' where from_user = $1`, [a]); await call(a, b); assert.equal((await seen(b))[0][3], 0, 'after a week it can be done again');
+  assert.deepEqual((await go(b, 'my_data')).call_outs.map((c: any) => [c.race, c.sent_by_me]), [[PHX, false]]);
+  // It ends with the friendship, a block and the race.
+  await go(b, 'remove_friend', { p_user: a }); assert.deepEqual([await seen(a), await seen(b)], [[], []]);
+  await befriend(a, b); assert.deepEqual(await seen(a), [], 'and doesn’t come back with it'); await call(a, b); await go(b, 'set_block', { p_user: a, p_on: true }); await go(b, 'set_block', { p_user: a, p_on: false });
+  assert.equal((await db.query('select 1 from app.callouts where from_user = $1', [a])).rows.length, 0);
+});
+
+test('nobody is called out who turned nudges off, ten a day is enough, and private races stay with whoever added them', async () => {
+  const [host, guest, pal, quiet] = [await person('Host'), await person('Guest'), await person('Pal'), await person('Quiet')], race = `added-${randomUUID()}`;
+  for (const p of [guest, pal, quiet]) await befriend(host, p); await befriend(guest, pal); await go(quiet, 'set_nudges', { p_on: false }); await join(host);
+  await assert.rejects(go(host, 'call_out', { p_to: quiet, p_race: PHX }), /no_callout/);
+  await go(host, 'add_race', { p_id: race, p_type: 'half', p_race: { name: 'Backyard Half', city: 'Denver', start: '2027-08-01', lat: 39, lon: -104 }, p_private: true, p_to: [guest] }); await join(guest, race);
+  await assert.rejects(go(guest, 'call_out', { p_to: pal, p_race: race }), /host_only/); assert.deepEqual((await snap(pal)).callouts, []);
+  await go(host, 'call_out', { p_to: pal, p_race: race }); const got = await snap(pal); assert.equal(got.callouts[0].race, race); assert.ok(got.races.some((r: any) => r.id === race), 'they can see the race they are called out for');
+  const many = await Promise.all(Array.from({ length: 10 }, (_, i) => person(`P${i}`))); for (const p of many) await befriend(host, p);
+  for (const p of many.slice(0, 9)) await go(host, 'call_out', { p_to: p, p_race: PHX }); await assert.rejects(go(host, 'call_out', { p_to: many[9], p_race: PHX }), /slow_down/);
+  for (const [fn, args] of [['call_out', { p_to: pal, p_race: PHX }], ['dodge', { p_from: host, p_race: PHX }]] as const) await assert.rejects(go(null, fn, args), /permission denied/);
+});
+
+test('golden bibs: three each, for people who are new, and they are friends and gold right away', async () => {
+  const [a, pal, stranger] = [await person('Ann'), await person('Pal'), await person('Dee')]; await befriend(a, pal); await join(a); await go(a, 'invite_to_race', { p_race: PHX });
+  assert.deepEqual((await snap(a)).me.golden, [], 'nobody has any until they ask'); const mine = await go(a, 'golden_bibs'), codes = mine.map((g: any) => g.code);
+  assert.deepEqual(mine.map((g: any) => [g.n, g.used, g.who]), [[1, null, null], [2, null, null], [3, null, null]]); for (const code of codes) assert.match(code, /^[B-DF-HJ-NP-TV-Z2-9]{8}$/); assert.equal(new Set(codes).size, 3);
+  assert.deepEqual(await go(a, 'golden_bibs'), mine, 'the same three every time'); assert.deepEqual((await snap(a)).me.golden, mine); assert.ok(!JSON.stringify([await snap(pal), await snap(stranger)]).includes(codes[0]), 'and nobody else sees them');
+  // Someone who is signing up sees who it is from, also with spaces in it.
+  const fresh = randomUUID(); await db.query('insert into auth.users values ($1)', [fresh]);
+  assert.deepEqual(await go(fresh, 'who_invited', { p_code: ` ${codes[0].slice(0, 4).toLowerCase()} ${codes[0].slice(4)}` }), { id: a, name: 'Ann', gold: 1, races: [PHX] });
+  const code = (await db.query<{ code: string }>('select code from app.profiles where id = $1', [a])).rows[0].code; assert.equal((await go(fresh, 'who_invited', { p_code: code })).gold, undefined, 'a friend code is not gold');
+  await go(fresh, 'save_profile', { p_name: 'Sam', p_home: 'Denver', p_level: 0 }); assert.equal(await go(fresh, 'add_friend', { p_code: codes[0] }), 'golden');
+  const [mineNow, theirs] = [await snap(a), await snap(fresh)], year = new Date().getFullYear() + 1; assert.ok(theirs.people.find((p: any) => p.id === a).friend, 'friends without asking'); assert.equal(theirs.me.gold.slice(0, 4), String(year));
+  assert.deepEqual(mineNow.me.golden.map((g: any) => [g.n, g.code === null, g.who]), [[1, true, fresh], [2, false, null], [3, false, null]]); assert.equal(mineNow.people.find((p: any) => p.id === fresh).gold, theirs.me.gold); assert.equal(mineNow.me.gold, null);
+  // It works once, not for me, and not for people who have been here a while.
+  const late = randomUUID(); await db.query('insert into auth.users values ($1)', [late]); await assert.rejects(go(late, 'who_invited', { p_code: codes[0] }), /golden_used/); await go(late, 'save_profile', { p_name: 'Lee', p_home: 'Denver', p_level: 0 });
+  await assert.rejects(go(late, 'add_friend', { p_code: codes[0] }), /golden_used/); await assert.rejects(go(a, 'add_friend', { p_code: codes[1] }), /that_is_you/); await assert.rejects(go(pal, 'add_friend', { p_code: codes[1] }), /golden_new/);
+  await db.query(`update app.profiles set created_at = now() - interval '8 days' where id = $1`, [stranger]); await assert.rejects(go(stranger, 'add_friend', { p_code: codes[1] }), /golden_new/);
+  const other = (await go(stranger, 'golden_bibs'))[0].code; await assert.rejects(go(fresh, 'add_friend', { p_code: other }), /golden_new/, 'one each');
+  // A crewmate who is not a friend does not see gold.
+  await join(fresh); await join(stranger); assert.equal((await snap(stranger)).people.find((p: any) => p.id === fresh).gold, null);
+});
+
+test('whoever gave all three away is gold too, and it stays used when someone leaves', async () => {
+  const [a, ...three] = [await person('Ann'), await person('B1'), await person('B2'), await person('B3')], codes = (await go(a, 'golden_bibs')).map((g: any) => g.code);
+  for (const [i, p] of three.entries()) { assert.equal((await snap(a)).me.gold, null); await go(p, 'add_friend', { p_code: codes[i] }); }
+  assert.ok((await snap(a)).me.gold); await go(three[0], 'delete_account'); assert.deepEqual((await snap(a)).me.golden.map((g: any) => [!!g.used, g.who]), [[true, null], [true, three[1]], [true, three[2]]]);
+  await go(three[1], 'remove_friend', { p_user: a }); assert.equal((await snap(a)).me.golden[1].who, null); assert.ok((await snap(three[1])).me.gold, 'theirs to keep');
+  const copy = await go(a, 'my_data'); assert.equal(copy.golden_bibs.length, 3); assert.ok(!JSON.stringify(copy.golden_bibs).includes(three[2]), 'without who has them');
+  // Someone who is blocked cannot use one, and nobody can without signing in.
+  const [host, foe] = [await person('Host'), await person('Foe')], code = (await go(host, 'golden_bibs'))[0].code; await go(host, 'set_block', { p_user: foe, p_on: true }); await assert.rejects(go(foe, 'add_friend', { p_code: code }), /nobody_there/); assert.equal(await go(foe, 'who_invited', { p_code: code }), null);
+  await assert.rejects(go(null, 'golden_bibs'), /permission denied/); await assert.rejects(go(null, 'who_invited', { p_code: code }), /permission denied/); await assert.rejects(go(null, 'add_friend', { p_code: code }), /permission denied/);
+});
+
+test('my year: all of my own workouts, and only friends are named among those who high-fived me', async () => {
+  const [a, b, c, ex, foe] = [await person('Ann'), await person('Bo'), await person('Cy'), await person('Ex'), await person('Foe')]; for (const p of [b, c, ex, foe]) await befriend(a, p);
+  await join(a); await join(b); const year = new Date().getFullYear(), my = async (uid: string, p_year = year) => go(uid, 'my_year', { p_year }), item = `race|${PHX}|1`;
+  assert.deepEqual(await my(a), { checkins: [], extras: [], got: 0, gave: 0, fans: [] });
+  await go(a, 'set_checkin', { p_race: PHX, p_week: WEEK, p_session: 0, p_done: true }); await go(a, 'set_checkin', { p_race: PHX, p_week: WEEK, p_session: 1, p_done: true }); await go(a, 'log_workout', { p_race: PHX, p_week: WEEK, p_session: 1, p_kind: 'run', p_meters: 5000, p_secs: 1800, p_feel: 2, p_note: 'between us' }); await go(b, 'set_checkin', { p_race: PHX, p_week: WEEK, p_session: 2, p_done: true });
+  // Further back than the phone keeps, and one from the year before
+  await db.query(`insert into app.extras (id, user_id, kind, day, meters) values ($1, $3, 'run', make_date($4, 1, 1), 9000), ($2, $3, 'run', make_date($4 - 1, 12, 30), 7000)`, [randomUUID(), randomUUID(), a, year]);
+  for (const p of [b, ex, foe]) await go(p, 'high_five', { p_to: a, p_item: item, p_on: true }); await go(b, 'high_five', { p_to: a, p_item: `done|${PHX}|${WEEK}|0`, p_on: true }); await go(a, 'high_five', { p_to: b, p_item: item, p_on: true });
+  await go(a, 'remove_friend', { p_user: ex }); await go(a, 'set_block', { p_user: foe, p_on: true });
+  const mine = await my(a), week = Number(WEEK.slice(0, 4)) === year || WEEK > `${year - 1}-12-25`;
+  if (week) assert.deepEqual(mine.checkins.map((x: any) => [x.race, x.session, x.kind, x.meters]), [[PHX, 0, null, null], [PHX, 1, 'run', 5000]]);
+  assert.deepEqual(mine.extras.map((x: any) => x.meters), [9000]); assert.deepEqual((await my(a, year - 1)).extras.map((x: any) => x.meters), [7000]);
+  assert.deepEqual([mine.fans.map((f: any) => [f.name, f.n]), mine.gave], [[['Bo', 2]], 1]); const text = JSON.stringify(mine); for (const x of ['Ex', 'Foe', 'between us', foe, ex]) assert.ok(!text.includes(x), x);
+  assert.ok(yearOf({ ...EMPTY, home: 'Denver', mine: { [PHX]: { stage: 1, level: 0, goal: null, bib: '' } } }, mine, year).total >= 1, 'the app can count it');
+  for (const bad of [1999, year + 5, null]) await assert.rejects(go(a, 'my_year', { p_year: bad }), /bad_year/); await assert.rejects(go(null, 'my_year', { p_year: year }), /permission denied/);
 });
 
 test('cities on my map come back on another phone, and nobody else gets them', async () => {

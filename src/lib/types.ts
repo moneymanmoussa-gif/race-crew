@@ -61,6 +61,8 @@ export type Person = {
   main?: string | null;
   /** Friends only: the run clubs they run with, by id, the newest first */
   clubs: string[];
+  /** Friends only: their name is gold until this day */
+  gold?: string | null;
 };
 /** `goal` is how many sessions a week they aim for. Empty means all of them. */
 export type Entry = { race: string; stage: Stage; level: Level; goal: number | null };
@@ -154,6 +156,12 @@ export type Meet = {
 /** A training plan a friend sent me */
 export type SentPlan = { from: string; race: string; level: Level };
 
+/** Someone called out for a race: their name on its bib, and 48 hours to answer. `to` is empty for someone without the app, and then only this phone knows about it, by `name`. */
+export type Callout = { from: string; to: string; name?: string; race: string; at: string; /** 0 no answer yet, 1 in, 2 dodged */ answer: 0 | 1 | 2 };
+
+/** One of my three golden bibs. The code is there while it can be used, and `who` has it while we are friends. */
+export type Golden = { n: number; code: string | null; used: string | null; who: string | null };
+
 export type Post = { id: string; race: string; who: string; text: string; at: string };
 
 export type State = {
@@ -202,6 +210,14 @@ export type State = {
   /** People I asked, still waiting */
   asked: string[];
   plans: SentPlan[];
+  /** Friends who called me out, and whoever I called out */
+  callouts: Callout[];
+  /** My name is gold until this day */
+  gold: string | null;
+  /** My three golden bibs, once I have opened them. The names I put on them and the ones I have seen come in stay on this phone. */
+  golden: Golden[];
+  goldenTo: Record<string, string>;
+  goldenSeen: number[];
   /** Private races friends invited me to */
   raceAsks: { race: string; from: string }[];
   /** Plans I sent */
@@ -230,6 +246,11 @@ export type State = {
   wished: { to: string; race: string; text: string }[];
   /** The hour this phone reminds me on training days. Never leaves the phone. */
   remind: number | null;
+  /** Notifications on this phone. Empty until I said yes or no. */
+  push: '' | 'on' | 'off';
+  /** Which ones I want, on every phone: friends and invitations, and cheers like high fives and comments */
+  pushAsks: boolean;
+  pushCheers: boolean;
   /** Miles or km. Kept on the phone. */
   units: Units;
   /** The friend whose code I signed up with, by the race they invited me to. Kept on the phone. */
@@ -301,6 +322,11 @@ export const EMPTY: State = {
   asks: [],
   asked: [],
   plans: [],
+  callouts: [],
+  gold: null,
+  golden: [],
+  goldenTo: {},
+  goldenSeen: [],
   raceAsks: [],
   sent: [],
   feed: [],
@@ -319,6 +345,9 @@ export const EMPTY: State = {
   wishes: [],
   wished: [],
   remind: null,
+  push: '',
+  pushAsks: true,
+  pushCheers: true,
   units: 'mi',
   invitedBy: {},
   startHidden: false,
@@ -333,8 +362,8 @@ export const LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;
 export const STAGES = ['Interested', 'Committed', 'Registered', 'Finished'] as const;
 
 /** `clubs` shows run clubs instead of races. */
-/** Whose friend code this is, and the races they invited people to */
-export type Inviter = { id: string; name: string; races: string[] };
+/** Whose friend code this is, and the races they invited people to. `gold` is which of their three golden bibs it was on, if it was. */
+export type Inviter = { id: string; name: string; races: string[]; gold?: number };
 
 export type Filter = 'all' | 'friends' | 'clubs' | 'hyrox' | 'marathon' | 'half' | 'tri' | 'obstacle' | 'ultra';
 

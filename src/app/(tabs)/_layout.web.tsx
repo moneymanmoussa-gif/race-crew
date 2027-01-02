@@ -1,7 +1,9 @@
 import { Tabs } from 'expo-router';
 
 import { Icon, useColors } from '@/components/ui';
+import { calledMe } from '@/lib/callout';
 import { invites } from '@/lib/challenge';
+import { goldenNews } from '@/lib/golden';
 import { myNudges } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { meetAsks, newComments } from '@/lib/together';
@@ -12,7 +14,7 @@ const TABS = [['index', 'Map', 'map'], ['races', 'Races', 'flag'], ['friends', '
 export default function TabsLayout() {
   const c = useColors();
   const { state } = useStore();
-  const waiting = state.asks.length + state.plans.length + invites(state).length + meetAsks(state).length + newComments(state).length;
+  const waiting = state.asks.length + goldenNews(state).length + calledMe(state).length + state.plans.length + invites(state).length + meetAsks(state).length + newComments(state).length;
   return (
     <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: c.red, tabBarInactiveTintColor: c.dim, tabBarStyle: { position: 'absolute', height: 62, backgroundColor: c.bg } }}>
       {TABS.map(([name, title, web]) => (

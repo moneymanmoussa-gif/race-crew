@@ -27,7 +27,7 @@ export function Paints({ list }: { list: Paint[] }) {
 }
 
 /** One medal in a square of 100, with its loop on top. `clip` names the outline its drawing is cut to. */
-function Struck({ art, clip }: { art: Art; clip: string }) {
+export function Struck({ art, clip }: { art: Art; clip: string }) {
   const [dx, dy, k] = art.at;
   return (
     <>

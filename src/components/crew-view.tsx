@@ -12,6 +12,7 @@ import { newPosts, withNew } from '@/lib/together';
 import { STAGES } from '@/lib/types';
 import { openPerson, WeekRow } from './friend-bits';
 import { NoRace } from './no-race';
+import { PuzzleCard } from './puzzle';
 import { SampleNote } from './race-bits';
 import { TopMedal } from './race-medal';
 import { useSafety } from './safety';
@@ -89,6 +90,7 @@ export function CrewView({ top, pick, setPick }: { top: ReactNode; pick: string;
         })}
         {short ? <Button quiet title={crew.length > SHOWN ? 'Show more' : `See all ${crew.length}`} onPress={() => setOpen(race.id)} /> : more > 0 && <T kind="small" style={{ paddingTop: 8 }}>And {more} more on this race.</T>}
       </View>
+      <PuzzleCard race={race} />
       {state.cheered > 0 && <T kind="bold" color={c.red}>{state.cheered === 1 ? 'Someone' : `${state.cheered} people`} cheered you on this week.</T>}
       <Button quiet title="Send this plan to friends" onPress={() => router.push({ pathname: '/send-plan', params: { race: race.id } })} />
       <View style={{ gap: 10 }}>

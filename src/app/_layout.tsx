@@ -6,11 +6,14 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { Agree } from '@/components/agree';
+import { Notices } from '@/components/notices';
 import { Offline } from '@/components/offline';
 
 import { LIVE } from '@/lib/backend';
 import { FacesProvider } from '@/lib/faces';
+import { ClipsProvider } from '@/lib/clips';
 import { PhotosProvider } from '@/lib/medal-photos';
+import { usePush } from '@/lib/push';
 import { TERMS } from '@/lib/terms';
 import { StoreProvider, useStore } from '@/lib/store';
 
@@ -24,7 +27,9 @@ export default function RootLayout() {
     <StoreProvider>
       <FacesProvider>
         <PhotosProvider>
-          <Root />
+          <ClipsProvider>
+            <Root />
+          </ClipsProvider>
         </PhotosProvider>
       </FacesProvider>
     </StoreProvider>
@@ -33,7 +38,8 @@ export default function RootLayout() {
 
 function Root() {
   const scheme = useColorScheme();
-  const { ready, state, uid, unreachable } = useStore();
+  const { ready, state, uid, unreachable, refresh } = useStore();
+  usePush(state, uid, refresh);
   const [fonts, fontError] = useFonts({ BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold_Italic });
   const show = ready && (fonts || !!fontError);
   useEffect(() => {
@@ -64,6 +70,11 @@ function Root() {
           <Stack.Screen name="gear/[id]" options={{ presentation: 'modal' }} />
           <Stack.Screen name="add-friend" options={{ presentation: 'modal' }} />
           <Stack.Screen name="send-plan" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="call-out" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="puzzle" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="golden" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="day-one" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="year" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="invite-race" options={{ presentation: 'modal' }} />
           <Stack.Screen name="picture" options={{ presentation: 'modal' }} />
           <Stack.Screen name="log" options={{ presentation: 'modal' }} />
@@ -102,8 +113,10 @@ function Root() {
           <Stack.Screen name="challenge" options={{ presentation: 'modal' }} />
           <Stack.Screen name="new-challenge" options={{ presentation: 'modal' }} />
           <Stack.Screen name="rules" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="notifications" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>
+      <Notices />
       <StatusBar style="auto" />
     </ThemeProvider>
   );

@@ -1,11 +1,14 @@
 import { daysTo, iso, midnight, monday, parse } from './dates';
+import { yearFrom } from './golden';
 import { best, profileRank, rankFor, STANDARDS } from './medals';
 import { dateOf } from './days';
 import { planWeek } from './plan';
 import { RACES } from './races';
 import { mainRace, me, workouts } from './select';
+import { hung } from './wall';
 import { kindOf } from './workout';
-import { EMPTY, type Act, type Activity, type Athlete, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Inviter, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
+import type { Year } from './year';
+import { EMPTY, type Act, type Activity, type Athlete, type Callout, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Inviter, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
 
 // Made-up people for the demo, which is what runs when no server is set up. The real app never shows them.
 
@@ -119,6 +122,7 @@ const PEOPLE: Person[] = RAW.map(({ level, ...p }) => ({
   friend: FRIENDS.includes(p.id),
   gear: GEAR[p.id] ?? {},
   medals: MEDALS[p.id] ?? [],
+  gold: p.id === 'sofia' ? yearFrom(ago(600)) : null,
 }));
 
 /** The feed line for one of the sessions above */
@@ -177,6 +181,9 @@ export const demoState = (): State => ({
   challenges: CHALLENGES,
   asks: [{ id: 'priya', name: 'Priya S.', home: 'Dallas' }],
   plans: [{ from: 'sofia', race: fresh('hx-san'), level: 1 }],
+  callouts: [{ from: 'theo', to: 'me', race: fresh('ma-aus'), at: ago(17).toISOString(), answer: 0 }],
+  // Sofia came with the first one, long enough ago that it is no news.
+  golden: [{ n: 1, code: null, used: ago(600).toISOString(), who: 'sofia' }, { n: 2, code: 'RCGD27KN', used: null, who: null }, { n: 3, code: 'RCGD35XT', used: null, who: null }],
   meets: MEETS,
   feed: FEED.flatMap(({ who, hours, item, fives }): Act[] => {
     const week = monday(ago(hours)), it = item(week);
@@ -185,6 +192,17 @@ export const demoState = (): State => ({
   }),
   posts: POSTS.map(({ hours, ...p }) => ({ ...p, at: ago(hours).toISOString() })),
 });
+
+/** Friends in the demo answer a call-out by themselves. Two of them always have something else on. */
+export const demoAnswer = (s: State, c: Callout): State => {
+  if (!s.callouts.some((x) => x.at === c.at && x.to === c.to)) return s;
+  const no = ['ben', 'nina'].includes(c.to);
+  return {
+    ...s, callouts: s.callouts.map((x) => (x.at === c.at && x.to === c.to ? { ...x, answer: no ? 2 as const : 1 as const } : x)),
+    people: s.people.map((p) => (p.id === c.to && !no ? { ...p, races: [...p.races.filter((r) => r.race !== c.race), { race: c.race, stage: 1 as const, level: p.races[0]?.level ?? 0, goal: null }] } : p)),
+    feed: no ? s.feed : [{ who: c.to, item: `race|${c.race}|1`, at: new Date().toISOString(), fives: [], comments: [], log: null }, ...s.feed],
+  };
+};
 
 /** Made-up people who are not friends and let others compare. `pace` is their easy pace in seconds a km. */
 type Open = { id: string; name: string; home: string; field: 'm' | 'w'; race: string; level: Level; pace: number; medals: Medal[] };
@@ -251,9 +269,36 @@ export function demoActivity(s: State, now = new Date()): Omit<Activity, 'id' | 
   return { sport, start: `${today}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, meters: meters || null, secs };
 }
 
-/** A code to try in the demo */
-export const DEMO_CODE = 'MAYA24';
+/** A whole year for the recap. Whoever tries the demo only just joined, so it is made up, and the first page says so. */
+export const demoYear = (s: State, year: number): Year => ({
+  year, total: 143, months: [5, 8, 11, 10, 14, 12, 9, 13, 15, 19, 15, 12], days: [14, 36, 19, 24, 9, 26, 15], kinds: { run: 96, ride: 12, swim: 5, gym: 30 },
+  meters: { run: 663000, ride: 391000, swim: 7400 }, secs: 424800, longest: 24100, weeks: 44, span: 50, gap: 2, got: 96, gave: 131,
+  fans: [['maya', 41], ['theo', 28], ['ben', 17]].flatMap(([id, n]) => { const p = s.people.find((x) => x.id === id && x.friend); return p ? [{ id: p.id, name: p.name, n: Number(n) }] : []; }),
+  medals: [
+    ...hung(s).filter((m) => m.date.slice(0, 4) === String(year)),
+    { id: 'year-1', type: 'marathon' as const, name: 'Lakefront Marathon', date: `${year}-10-11`, secs: 14906, rank: 2 as const, city: 'Chicago' },
+    { id: 'year-2', type: 'hyrox' as const, name: 'City Hybrid Race', date: `${year}-06-14`, secs: 4320, rank: 3 as const, city: 'Miami' },
+    { id: 'year-3', type: 'half' as const, name: 'Red Rock Half', date: `${year}-04-19`, secs: 6920, rank: 1 as const, city: 'Moab, UT' },
+  ].slice(0, 6),
+  made: true,
+});
+
+/** Codes to try in the demo: a friend code, and one on a golden bib */
+export const DEMO_CODE = 'MAYA24', DEMO_GOLD = 'GOLD24';
 export const demoInviter = (s: State, code: string): Inviter | null => {
-  const maya = code.replace(/[^a-z0-9]/gi, '').toUpperCase() === DEMO_CODE && s.people.find((p) => p.id === 'maya');
-  return maya ? { id: maya.id, name: maya.name, races: maya.races.filter((r) => r.stage > 0).slice(0, 1).map((r) => r.race) } : null;
+  const typed = code.replace(/[^a-z0-9]/gi, '').toUpperCase(), maya = [DEMO_CODE, DEMO_GOLD].includes(typed) && s.people.find((p) => p.id === 'maya');
+  return maya ? { id: maya.id, name: maya.name, races: maya.races.filter((r) => r.stage > 0).slice(0, 1).map((r) => r.race), ...(typed === DEMO_GOLD && { gold: 2 }) } : null;
+};
+
+/** Whoever I gave a golden bib in the demo signs up by themselves a moment later. They live nearby and are on my race. */
+export const demoJoins = (s: State, n: number): State => {
+  const bib = s.golden.find((g) => g.n === n), name = s.goldenTo[n], id = `gold-${n}`;
+  if (!bib || bib.used || !name) return s;
+  const now = new Date(), race = mainRace(s, me(s)), gold = yearFrom(now), golden = s.golden.map((g) => (g.n === n ? { ...g, code: null, used: now.toISOString(), who: id } : g));
+  const like = PEOPLE.find((p) => p.id === 'marcus')!;
+  return {
+    ...s, golden, gold: golden.every((g) => g.used) ? gold : s.gold,
+    people: [...s.people, { ...like, id, name, home: ['', 'Chicago', 'Portland', 'Atlanta'][n], friend: true, gold, medals: [], extras: [], logs: {}, history: {}, done: {}, main: null, races: race ? [{ race: race.id, stage: 1, level: 0, goal: null }] : [] }],
+    feed: race ? [{ who: id, item: `race|${race.id}|1`, at: now.toISOString(), fives: [], comments: [], log: null }, ...s.feed] : s.feed,
+  };
 };

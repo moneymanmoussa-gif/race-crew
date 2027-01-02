@@ -11,7 +11,8 @@ On your own computer the app still runs as a demo with made-up people. To use th
 
 1. **Turn on Apple sign-in in Supabase.** Under Authentication, Providers, Apple, add the app's bundle ID (`com.racecrew.app`) as a client ID. On the same page, turn off Email, because the app only uses Apple.
 2. **Let deleted accounts be unlinked from Apple.** In the Apple Developer account, create a Sign in with Apple key. Deploy `supabase/functions/revoke-apple` and set its secrets: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` and `APPLE_CLIENT_ID`. This needs the Apple Developer membership.
-3. **Move to a paid plan before launch.** Free projects pause after about a week without use.
+3. **Switch on notifications.** In the Apple Developer account, under Keys, create a second key and tick Apple Push Notifications service. Pick Team Scoped, and an environment that covers testing and the App Store if Apple lets you choose both. Download it right away, because Apple shows it once. Run `0023_push.sql` on the live database, deploy `supabase/functions/push`, and set two more secrets: `APPLE_PUSH_KEY_ID` and `APPLE_PUSH_KEY`, the text of the file. The app's ID at Apple needs Push Notifications turned on, which Expo's tool does by itself with the first build. Try it on two real iPhones: turn notifications on in the Friends tab, and have a friend call you out. If nothing comes, the function's log in Supabase says what Apple answered. Reviewers (below) also hear when a report or a result comes in.
+4. **Move to a paid plan before launch.** Free projects pause after about a week without use.
 
 ## Looking after the community
 
