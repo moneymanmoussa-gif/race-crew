@@ -13,7 +13,7 @@ The routines are in `src/lib/routines.ts`. The words are our own. A qualified co
 
 ## Our own judgment
 
-- **The hip and core moves, sets and rests.** The part of the paper we could read names lunges and planks but not the whole list, so we picked moves the app already explains. We can’t promise the same result.
+- **The hip and core moves, sets and rests.** The part of the paper we could read names lunges and planks but not the whole list, so we picked moves the app already explains. We can’t promise the same result, so the app says the moves are our own and leaves out the 39%.
 - **The 5 and 10 seconds to get ready or switch sides** in Follow along, and one minute of rest where a session names no rest.
 - **No foot and ankle routine.** The same trial found no benefit from one and more sudden injuries, while [a trial from 2020](https://www.pubmed.gov/33156692/) of experienced runners found the opposite.
 
