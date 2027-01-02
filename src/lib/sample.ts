@@ -1,10 +1,14 @@
 import { daysTo, iso, midnight, monday, parse } from './dates';
+import { yearFrom } from './golden';
 import { best, profileRank, rankFor, STANDARDS } from './medals';
-import { planWeek, sessionDate } from './plan';
+import { dateOf } from './days';
+import { planWeek } from './plan';
 import { RACES } from './races';
 import { mainRace, me, workouts } from './select';
+import { hung } from './wall';
 import { kindOf } from './workout';
-import { EMPTY, type Act, type Activity, type Athlete, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Inviter, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
+import type { Year } from './year';
+import { EMPTY, type Act, type Activity, type Athlete, type Callout, type Challenge, type Division, type Extra, type ExtraKind, type Level, type Inviter, type Listed, type Meet, type Medal, type Person, type Post, type RaceType, type Rank, type Stage, type State, type Workout } from './types';
 
 // Made-up people for the demo, which is what runs when no server is set up. The real app never shows them.
 
@@ -65,11 +69,11 @@ const GEAR: Record<string, Person['gear']> = {
 };
 const medal = (type: RaceType, name: string, date: string, secs: number | null, rank: Rank): Medal => ({ id: name + date, type, name, date, secs, rank, shown: true, verified: rank > 2 });
 const MEDALS: Record<string, Medal[]> = {
-  theo: [medal('hyrox', 'HYROX Dallas', '2026-11-14', 4131, 3), medal('hyrox', 'HYROX Houston', '2025-11-01', 4705, 2), medal('marathon', 'Chicago Marathon', '2025-10-12', 12890, 2)],
-  ben: [medal('marathon', 'New York City Marathon', '2026-11-01', 9742, 4), medal('marathon', 'Boston Marathon', '2026-04-20', 9981, 3), medal('half', 'Brooklyn Half', '2026-05-16', 4702, 4), medal('full', 'Ironman Lake Placid', '2025-07-20', 36120, 3)],
+  theo: [medal('hyrox', 'Dallas Hybrid Race', '2026-11-14', 4131, 3), medal('hyrox', 'Houston Hybrid Race', '2025-11-01', 4705, 2), medal('marathon', 'Chicago Marathon', '2025-10-12', 12890, 2)],
+  ben: [medal('marathon', 'New York City Marathon', '2026-11-01', 9742, 4), medal('marathon', 'Boston Marathon', '2026-04-20', 9981, 3), medal('half', 'Brooklyn Half', '2026-05-16', 4702, 4), medal('full', 'Lake Placid Full Triathlon', '2025-07-20', 36120, 3)],
   nina: [medal('ultra', 'Leadville 100', '2026-08-15', 102840, 1), medal('ultra', 'Black Canyon 100K', '2026-02-14', 48600, 1), medal('ultra', 'Javelina 100', '2025-10-25', 99000, 1), medal('half', 'Moab Half', '2025-11-02', 6920, 3)],
   maya: [medal('half', 'Austin Half', '2026-02-15', 8890, 1)],
-  sofia: [medal('hyrox', 'HYROX Los Angeles', '2026-12-05', 5640, 2), medal('obstacle', 'Spartan Big Bear', '2026-06-06', null, 1)],
+  sofia: [medal('hyrox', 'Los Angeles Hybrid Race', '2026-12-05', 5640, 2), medal('obstacle', 'Big Bear Obstacle Race', '2026-06-06', null, 1)],
 };
 /** Seven earlier weeks for a friend: mostly on plan, with a dip here and there. */
 const pastWeeks = (id: string, level: Level, races: Raw['races']) =>
@@ -118,6 +122,7 @@ const PEOPLE: Person[] = RAW.map(({ level, ...p }) => ({
   friend: FRIENDS.includes(p.id),
   gear: GEAR[p.id] ?? {},
   medals: MEDALS[p.id] ?? [],
+  gold: p.id === 'sofia' ? yearFrom(ago(600)) : null,
 }));
 
 /** The feed line for one of the sessions above */
@@ -176,6 +181,9 @@ export const demoState = (): State => ({
   challenges: CHALLENGES,
   asks: [{ id: 'priya', name: 'Priya S.', home: 'Dallas' }],
   plans: [{ from: 'sofia', race: fresh('hx-san'), level: 1 }],
+  callouts: [{ from: 'theo', to: 'me', race: fresh('ma-aus'), at: ago(17).toISOString(), answer: 0 }],
+  // Sofia came with the first one, long enough ago that it is no news.
+  golden: [{ n: 1, code: null, used: ago(600).toISOString(), who: 'sofia' }, { n: 2, code: 'RCGD27KN', used: null, who: null }, { n: 3, code: 'RCGD35XT', used: null, who: null }],
   meets: MEETS,
   feed: FEED.flatMap(({ who, hours, item, fives }): Act[] => {
     const week = monday(ago(hours)), it = item(week);
@@ -185,16 +193,27 @@ export const demoState = (): State => ({
   posts: POSTS.map(({ hours, ...p }) => ({ ...p, at: ago(hours).toISOString() })),
 });
 
+/** Friends in the demo answer a call-out by themselves. Two of them always have something else on. */
+export const demoAnswer = (s: State, c: Callout): State => {
+  if (!s.callouts.some((x) => x.at === c.at && x.to === c.to)) return s;
+  const no = ['ben', 'nina'].includes(c.to);
+  return {
+    ...s, callouts: s.callouts.map((x) => (x.at === c.at && x.to === c.to ? { ...x, answer: no ? 2 as const : 1 as const } : x)),
+    people: s.people.map((p) => (p.id === c.to && !no ? { ...p, races: [...p.races.filter((r) => r.race !== c.race), { race: c.race, stage: 1 as const, level: p.races[0]?.level ?? 0, goal: null }] } : p)),
+    feed: no ? s.feed : [{ who: c.to, item: `race|${c.race}|1`, at: new Date().toISOString(), fives: [], comments: [], log: null }, ...s.feed],
+  };
+};
+
 /** Made-up people who are not friends and let others compare. `pace` is their easy pace in seconds a km. */
 type Open = { id: string; name: string; home: string; field: 'm' | 'w'; race: string; level: Level; pace: number; medals: Medal[] };
 const OPEN = fresh<Open[]>([
   { id: 'kofi', name: 'Kofi A.', home: 'Boulder', field: 'm', race: 'ma-bos', level: 2, pace: 268, medals: [medal('marathon', 'Chicago Marathon', '2026-10-11', 8954, 4), medal('half', 'Houston Half Marathon', '2026-01-11', 4180, 4)] },
   { id: 'ingrid', name: 'Ingrid L.', home: 'Portland', field: 'w', race: 'ma-bos', level: 2, pace: 292, medals: [medal('marathon', 'California International Marathon', '2026-12-06', 10102, 4), medal('half', 'Portland Half', '2026-06-07', 4890, 4)] },
-  { id: 'mateo', name: 'Mateo F.', home: 'Tucson', field: 'm', race: 'tr-tex', level: 2, pace: 285, medals: [medal('full', 'Ironman Arizona', '2026-11-22', 32310, 4), medal('mid', 'Ironman 70.3 Oceanside', '2026-03-28', 15620, 4), medal('marathon', 'Tucson Marathon', '2025-12-14', 11020, 3)] },
-  { id: 'yuna', name: 'Yuna P.', home: 'San Jose', field: 'w', race: 'hx-phx', level: 2, pace: 300, medals: [medal('hyrox', 'HYROX Los Angeles', '2026-12-05', 4010, 4), medal('half', 'San Jose Half', '2026-10-04', 5860, 2)] },
-  { id: 'dre', name: 'Dre W.', home: 'Dallas', field: 'm', race: 'hx-phx', level: 2, pace: 310, medals: [medal('hyrox', 'HYROX Dallas', '2026-11-14', 3905, 3), ...Array.from({ length: 6 }, (_, i) => ({ ...medal('obstacle', `Mud Run ${i + 1}`, `2026-0${3 + i}-08`, null, 1), verified: true }))] },
+  { id: 'mateo', name: 'Mateo F.', home: 'Tucson', field: 'm', race: 'tr-tex', level: 2, pace: 285, medals: [medal('full', 'Arizona Full Triathlon', '2026-11-22', 32310, 4), medal('mid', 'Oceanside Half Triathlon', '2026-03-28', 15620, 4), medal('marathon', 'Tucson Marathon', '2025-12-14', 11020, 3)] },
+  { id: 'yuna', name: 'Yuna P.', home: 'San Jose', field: 'w', race: 'hx-phx', level: 2, pace: 300, medals: [medal('hyrox', 'Los Angeles Hybrid Race', '2026-12-05', 4010, 4), medal('half', 'San Jose Half', '2026-10-04', 5860, 2)] },
+  { id: 'dre', name: 'Dre W.', home: 'Dallas', field: 'm', race: 'hx-phx', level: 2, pace: 310, medals: [medal('hyrox', 'Dallas Hybrid Race', '2026-11-14', 3905, 3), ...Array.from({ length: 6 }, (_, i) => ({ ...medal('obstacle', `Mud Run ${i + 1}`, `2026-0${3 + i}-08`, null, 1), verified: true }))] },
   { id: 'elena', name: 'Elena V.', home: 'Denver', field: 'w', race: 'ma-chi', level: 1, pace: 372, medals: [medal('marathon', 'Marine Corps Marathon', '2026-10-25', 14250, 2), medal('half', 'Colfax Half', '2026-05-16', 7020, 2)] },
-  { id: 'ravi', name: 'Ravi N.', home: 'Austin', field: 'm', race: 'ma-chi', level: 1, pace: 365, medals: [medal('marathon', 'Austin Marathon', '2026-02-15', 13990, 2), medal('hyrox', 'HYROX Houston', '2026-10-31', 5180, 2)] },
+  { id: 'ravi', name: 'Ravi N.', home: 'Austin', field: 'm', race: 'ma-chi', level: 1, pace: 365, medals: [medal('marathon', 'Austin Marathon', '2026-02-15', 13990, 2), medal('hyrox', 'Houston Hybrid Race', '2026-10-31', 5180, 2)] },
   { id: 'joy', name: 'Joy K.', home: 'Chicago', field: 'w', race: 'ma-chi', level: 1, pace: 385, medals: [medal('marathon', 'Chicago Marathon', '2026-10-11', 14395, 2)] },
   { id: 'wren', name: 'Wren H.', home: 'Flagstaff', field: 'w', race: 'ul-wes', level: 2, pace: 380, medals: Array.from({ length: 11 }, (_, i) => ({ ...medal('ultra', `Mountain Ultra ${i + 1}`, `20${26 - Math.floor(i / 3)}-0${1 + (i % 9)}-10`, null, 1), verified: true })) },
 ]);
@@ -240,7 +259,7 @@ export function demoActivity(s: State, now = new Date()): Omit<Activity, 'id' | 
   const self = me(s), race = mainRace(s, self, now), today = iso(midnight(now)), week = monday(now);
   const plan = race ? planWeek(race, s.mine[race.id].level, now).sessions : [];
   const near = (d: string) => Math.round((+parse(d) - +parse(today)) / 864e5);
-  const [next] = plan.map((q, i) => ({ q, off: near(sessionDate(race!, week, q)), open: !(s.done[`${race!.id}|${week}`] ?? []).includes(i) }))
+  const [next] = plan.map((q, i) => ({ q, off: near(dateOf(s, race!, week, q)), open: !(s.done[`${race!.id}|${week}`] ?? []).includes(i) }))
     .filter(({ q, off, open }) => open && q.mins && kindOf(q.title) !== 'race' && Math.abs(off) <= 1).sort((a, b) => Math.abs(a.off) - Math.abs(b.off));
   const kind = next && kindOf(next.q.title);
   // Each extra one is a little longer than the last, so no two look the same.
@@ -250,9 +269,36 @@ export function demoActivity(s: State, now = new Date()): Omit<Activity, 'id' | 
   return { sport, start: `${today}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, meters: meters || null, secs };
 }
 
-/** A code to try in the demo */
-export const DEMO_CODE = 'MAYA24';
+/** A whole year for the recap. Whoever tries the demo only just joined, so it is made up, and the first page says so. */
+export const demoYear = (s: State, year: number): Year => ({
+  year, total: 143, months: [5, 8, 11, 10, 14, 12, 9, 13, 15, 19, 15, 12], days: [14, 36, 19, 24, 9, 26, 15], kinds: { run: 96, ride: 12, swim: 5, gym: 30 },
+  meters: { run: 663000, ride: 391000, swim: 7400 }, secs: 424800, longest: 24100, weeks: 44, span: 50, gap: 2, got: 96, gave: 131,
+  fans: [['maya', 41], ['theo', 28], ['ben', 17]].flatMap(([id, n]) => { const p = s.people.find((x) => x.id === id && x.friend); return p ? [{ id: p.id, name: p.name, n: Number(n) }] : []; }),
+  medals: [
+    ...hung(s).filter((m) => m.date.slice(0, 4) === String(year)),
+    { id: 'year-1', type: 'marathon' as const, name: 'Lakefront Marathon', date: `${year}-10-11`, secs: 14906, rank: 2 as const, city: 'Chicago' },
+    { id: 'year-2', type: 'hyrox' as const, name: 'City Hybrid Race', date: `${year}-06-14`, secs: 4320, rank: 3 as const, city: 'Miami' },
+    { id: 'year-3', type: 'half' as const, name: 'Red Rock Half', date: `${year}-04-19`, secs: 6920, rank: 1 as const, city: 'Moab, UT' },
+  ].slice(0, 6),
+  made: true,
+});
+
+/** Codes to try in the demo: a friend code, and one on a golden bib */
+export const DEMO_CODE = 'MAYA24', DEMO_GOLD = 'GOLD24';
 export const demoInviter = (s: State, code: string): Inviter | null => {
-  const maya = code.replace(/[^a-z0-9]/gi, '').toUpperCase() === DEMO_CODE && s.people.find((p) => p.id === 'maya');
-  return maya ? { id: maya.id, name: maya.name, races: maya.races.filter((r) => r.stage > 0).slice(0, 1).map((r) => r.race) } : null;
+  const typed = code.replace(/[^a-z0-9]/gi, '').toUpperCase(), maya = [DEMO_CODE, DEMO_GOLD].includes(typed) && s.people.find((p) => p.id === 'maya');
+  return maya ? { id: maya.id, name: maya.name, races: maya.races.filter((r) => r.stage > 0).slice(0, 1).map((r) => r.race), ...(typed === DEMO_GOLD && { gold: 2 }) } : null;
+};
+
+/** Whoever I gave a golden bib in the demo signs up by themselves a moment later. They live nearby and are on my race. */
+export const demoJoins = (s: State, n: number): State => {
+  const bib = s.golden.find((g) => g.n === n), name = s.goldenTo[n], id = `gold-${n}`;
+  if (!bib || bib.used || !name) return s;
+  const now = new Date(), race = mainRace(s, me(s)), gold = yearFrom(now), golden = s.golden.map((g) => (g.n === n ? { ...g, code: null, used: now.toISOString(), who: id } : g));
+  const like = PEOPLE.find((p) => p.id === 'marcus')!;
+  return {
+    ...s, golden, gold: golden.every((g) => g.used) ? gold : s.gold,
+    people: [...s.people, { ...like, id, name, home: ['', 'Chicago', 'Portland', 'Atlanta'][n], friend: true, gold, medals: [], extras: [], logs: {}, history: {}, done: {}, main: null, races: race ? [{ race: race.id, stage: 1, level: 0, goal: null }] : [] }],
+    feed: race ? [{ who: id, item: `race|${race.id}|1`, at: now.toISOString(), fives: [], comments: [], log: null }, ...s.feed] : s.feed,
+  };
 };

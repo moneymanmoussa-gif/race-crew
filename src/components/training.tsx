@@ -17,12 +17,18 @@ import { KIND_ICONS } from './week-strip';
 export const openSession = (race: Race, level: Level, week: string, i: number) =>
   router.push({ pathname: '/session', params: { race: race.id, level: String(level), week, i: String(i) } });
 
+/** Pick another day for a session of my plan */
+export const openMove = (race: Race, week: string, i: number, every = false) => router.push({ pathname: '/move', params: { race: race.id, week, i: String(i), ...(every && { every: '1' }) } });
 export const openWorkout = (race: string, week: string, i: number) => router.push({ pathname: '/workout', params: { race, week, i: String(i) } });
 export const openExtra = (id?: string) => router.push({ pathname: '/extra', params: id ? { id } : {} });
 /** A picture to send: of a race, a medal, or this week when neither is given */
 export const openShare = (of: { race?: string; medal?: string } = {}) => router.push({ pathname: '/share', params: of });
 export const openProgress = () => router.push('/progress');
 export const openSeason = () => router.push('/season');
+/** A session or a routine, one part at a time */
+export const openFollow = (of: { race: string; level: string; week: string; i: string } | { routine: string }) => router.push({ pathname: '/follow', params: of });
+export const openLibrary = () => router.push('/library');
+export const openRoutine = (id: string) => router.push({ pathname: '/routine', params: { id } });
 export const openConnect = () => router.push('/connect');
 export const openWorkouts = (person: string) => router.push({ pathname: '/workouts', params: { person } });
 
@@ -68,8 +74,9 @@ export function HowItWent({ title, log, onPress }: { title: string; log?: Workou
 }
 
 /** One session of my week: tap to tick it off, or open how to do it. */
-export function SessionRow({ session, on, log, others, pace, first, onToggle, onInfo, onLog }: {
-  onLog: () => void; pace?: string; log?: Workout; session: Session; on: boolean; others: Person[]; first?: boolean; onToggle: () => void; onInfo: () => void;
+export function SessionRow({ session, day = session.day, on, log, others, pace, first, onToggle, onInfo, onLog }: {
+  /** The day I do it on, when I moved it */
+  day?: string; onLog: () => void; pace?: string; log?: Workout; session: Session; on: boolean; others: Person[]; first?: boolean; onToggle: () => void; onInfo: () => void;
 }) {
   const c = useColors();
   const { state: { units } } = useStore();
@@ -82,7 +89,7 @@ export function SessionRow({ session, on, log, others, pace, first, onToggle, on
         <Check on={on} />
         <View style={s.flex}>
           <T kind="bold">{session.title}</T>
-          <T kind="small">{session.day} · {inUnits(session.detail, units)}</T>
+          <T kind="small">{day} · {inUnits(session.detail, units)}</T>
           {!!pace && !on && <T kind="small" color={c.blue} style={{ fontWeight: '600' }}>{pace}</T>}
           {!!others.length && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 5 }}>

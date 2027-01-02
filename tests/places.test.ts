@@ -15,7 +15,7 @@ import { RACES } from '../src/lib/races';
 import { restore } from '../src/lib/restore';
 import { demoState } from '../src/lib/sample';
 import { findCities, searchRaces, upcoming } from '../src/lib/select';
-import { EMPTY, type Race, type State } from '../src/lib/types';
+import { EMPTY, TYPES, type Race, type State } from '../src/lib/types';
 
 const by = (id: string) => RACES.find((r) => r.id === id)!;
 const soon = (n = 90) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
@@ -164,19 +164,22 @@ test('a long name is cut between words on the map', () => {
   for (const [name, short] of [['Mine Road Half Marathon', 'Mine Road Half'], ['Moab Half', 'Moab Half'], ['Backyard Canyon Half', 'Backyard Canyon'], ['Llanfairpwllgwyngyll Run', 'Llanfairpwllgwyn'], ['Exactly Sixteen! x', 'Exactly Sixteen!']]) assert.equal(shortName(name), short);
 });
 
-test('a bib carries the name of the event, and a brand only when it is part of that name', () => {
+test('a bib says what kind of race it is and where, and never adds a brand', () => {
   const says = (type: Race['type'], name: string) => { const b = bibOf({ type, name, label: shortName(name) }); return `${b.top} / ${b.title}`; };
   const of = (id: string) => { const b = bibOf(RACES.find((r) => r.id === id)!); return `${b.top} / ${b.title}`; };
-  assert.deepEqual(['hx-chi', 'hx-wch', 'tr-lak', 'tr-oce', 'ma-bos'].map(of), ['HYROX / Chicago', 'HYROX / Worlds', 'IRONMAN / Lake Placid', 'IRONMAN 70.3 / Oceanside', 'Marathon / Boston']);
-  assert.equal(says('hyrox', 'HYROX New York City'), 'HYROX / New York City');
-  assert.equal(says('mid', 'Ironman 70.3 Michigan'), 'IRONMAN 70.3 / Michigan');
-  // Not the name of an event, or not that kind of race
+  assert.deepEqual(['tr-ni7', 'tr-wch', 'ob-tau', 'ob-big'].map(of), ['Half tri / Nice', 'Half tri / Worlds', 'Obstacle / Austin Mud Run', 'Obstacle / Big Bear']);
+  assert.deepEqual(['hx-chi', 'hx-wch', 'tr-lak', 'tr-oce', 'ma-bos'].map(of), ['Hybrid / Chicago', 'Hybrid / Worlds', 'Full tri / Lake Placid', 'Half tri / Oceanside', 'Marathon / Boston']);
+  // Someone may type a brand in the name of a race they add. The place still fits on the bib.
+  assert.equal(says('hyrox', 'HYROX New York City'), 'Hybrid / New York City');
+  assert.equal(says('mid', 'Ironman 70.3 Michigan'), 'Half tri / Michigan');
+  assert.equal(says('obstacle', 'Spartan Race Green Valley'), 'Obstacle / Green Valley');
+  // Nothing else in the name, or not that kind of race
   assert.equal(says('hyrox', 'Gym HYROX sim'), 'Hybrid / Gym HYROX sim');
   assert.equal(says('hyrox', 'HYROX'), 'Hybrid / HYROX');
   assert.equal(says('full', 'Ironmanly Tri'), 'Full tri / Ironmanly Tri');
   assert.equal(says('marathon', 'HYROX Marathon'), 'Marathon / HYROX Marathon');
   for (const r of RACES) { const b = bibOf(r); assert.ok(b.title && b.title.length <= 17 && b.width >= 66 && b.width <= 170, `${r.name}: ${b.title}`); }
-  assert.ok(RACES.filter((r) => r.type === 'hyrox').every((r) => bibOf(r).top === 'HYROX'));
+  assert.ok(RACES.every((r) => bibOf(r).top === TYPES[r.type].short));
   // Whichever word someone types, they find them.
   assert.equal(guessType('hyrox dallas'), 'hyrox');
 });

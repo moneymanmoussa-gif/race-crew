@@ -13,12 +13,12 @@ import { demoActivity, demoState } from '../src/lib/sample';
 import { me as self, workouts } from '../src/lib/select';
 import { applySnapshot, type Snapshot } from '../src/lib/snapshot';
 import { describe } from '../src/lib/social';
-import type { Activity, Source, State } from '../src/lib/types';
+import type { Activity, State } from '../src/lib/types';
 import { EXTRAS, kindOf, tooQuick } from '../src/lib/workout';
 
 // A Wednesday. This week's plan: Mon Strength 20 min, Wed Race-pace runs 3 miles, Fri Stations 35 min, Sun Easy run 3 miles
 const NOW = new Date(2026, 11, 30, 18, 0), WEEK = 'hx-phx|2026-12-28';
-const me: State = { ...demoState(), onboarded: true, name: 'Alex', mine: { 'hx-phx': { stage: 1, level: 0, goal: null, bib: '' } }, links: { garmin: { last: null }, strava: { last: null } } };
+const me: State = { ...demoState(), onboarded: true, name: 'Alex', mine: { 'hx-phx': { stage: 1, level: 0, goal: null, bib: '' } }, links: { garmin: { last: null } } };
 let n = 0;
 const sent = (o: Partial<Activity> = {}): Activity => ({ id: `a${++n}`, source: 'garmin', sport: 'running', start: '2026-12-30T07:10', meters: 5000, secs: 1700, ...o });
 const get = (s: State, ...list: Activity[]) => receive(s, list, NOW);
@@ -52,21 +52,18 @@ test('a day early or late still counts, two days do not', () => {
   assert.equal((place(did, sent({ sport: 'strength_training', secs: 1500, start: '2026-12-29T07:00' }), NOW) as { race?: string }).race, undefined, 'done already');
 });
 
-test('the same workout from two apps is kept once', () => {
-  const garmin = sent(), strava = sent({ source: 'strava', sport: 'Run', meters: 5060, secs: 1655 });
-  for (const list of [[garmin, strava], [strava, garmin]]) { const x = get(me, ...list); assert.deepEqual([x.landed.length, x.left, workouts(x.state, self(x.state)).length], [1, ['twice'], 1]); }
-  const swim = { sport: 'lap_swimming', meters: 1500, secs: 1900 };
-  assert.deepEqual(get(me, sent(swim), sent({ ...swim, source: 'strava', sport: 'Swim', secs: 1700 })).left, ['twice'], 'extra workouts too');
-  const lift = { sport: 'strength_training', meters: null, secs: 2400 };
-  assert.deepEqual(get(me, sent(lift), sent({ ...lift, source: 'strava', sport: 'WeightTraining', secs: 2460 })).left, ['twice'], 'and ones without a distance');
-  // A session done a day late is found again
-  const day = { start: '2026-12-29T07:00', sport: 'strength_training', meters: null, secs: 1500 };
-  assert.deepEqual(get(me, sent(day), sent({ ...day, source: 'strava', sport: 'Workout' })).left, ['twice']);
-  // Typed in by hand first, and rounded
-  const typed: State = { ...me, extras: [{ id: 'x', kind: 'ride', day: '2026-12-30', log: { meters: 32187, secs: 3600, feel: 2, note: null } }] };
-  assert.deepEqual(get(typed, sent({ sport: 'road_biking', meters: 32700, secs: 3712 })).left, ['twice']);
+test('a workout I typed in already is not added again', () => {
+  const typed = (x: Omit<State['extras'][number], 'id'>): State => ({ ...me, extras: [{ id: 'x', ...x }] }), log = (meters: number | null, secs: number) => ({ meters, secs, feel: 2, note: null });
+  // People round, and a watch measures a little differently
+  assert.deepEqual(get(typed({ kind: 'ride', day: '2026-12-30', log: log(32187, 3600) }), sent({ sport: 'road_biking', meters: 32700, secs: 3712 })).left, ['twice']);
+  assert.deepEqual(get(typed({ kind: 'swim', day: '2026-12-30', log: log(1500, 1700) }), sent({ sport: 'lap_swimming', meters: 1500, secs: 1900 })).left, ['twice']);
+  assert.deepEqual(get(typed({ kind: 'gym', day: '2026-12-30', log: log(null, 2460) }), sent({ sport: 'strength_training', meters: null, secs: 2400 })).left, ['twice'], 'and ones without a distance');
+  assert.equal(get(typed({ kind: 'ride', day: '2026-12-30', log: log(32187, 3600) }), sent({ sport: 'road_biking', meters: 52000, secs: 6100 })).landed.length, 1, 'a much longer ride is another one');
+  // A session of the plan, typed in and done a day late
+  const did: State = { ...me, done: { [WEEK]: [0] }, logs: { [`${WEEK}|0`]: log(null, 1500) } };
+  assert.deepEqual(get(did, sent({ sport: 'strength_training', meters: null, secs: 1500, start: '2026-12-29T07:00' })).left, ['twice']);
   // Riding to work and back is two rides, even at the same length
-  assert.equal(get(me, sent({ sport: 'Ride', source: 'strava', meters: 8000, secs: 1500 }), sent({ sport: 'Ride', source: 'strava', meters: 8000, secs: 1500, start: '2026-12-30T17:00' })).landed.length, 2);
+  assert.equal(get(me, sent({ sport: 'Ride', meters: 8000, secs: 1500 }), sent({ sport: 'Ride', meters: 8000, secs: 1500, start: '2026-12-30T17:00' })).landed.length, 2);
 });
 
 test('a session ticked by hand gets its numbers and keeps its high fives', () => {
@@ -94,10 +91,10 @@ test('nothing is added twice, and what I remove stays away', () => {
   const run = sent({ sport: 'cycling', meters: 30000, secs: 4000 }), once = get(me, run).state;
   assert.deepEqual(get(once, run).left, ['seen']);
   assert.deepEqual(get({ ...once, extras: [] }, run).left, ['seen']);
-  const off = get({ ...me, links: { strava: { last: null } } }, sent()); assert.deepEqual([off.left, off.state.seen, off.state.links], [['off'], [], { strava: { last: null } }]);
+  const off = get({ ...me, links: {} }, sent()); assert.deepEqual([off.left, off.state.seen, off.state.links], [['off'], [], {}]);
 });
 
-test('Garmin and Strava names for a sport are understood', () => {
+test('names for a sport are understood', () => {
   const is = (kind: string | null, names: string) => { for (const x of names.split(' ')) assert.equal(sportOf(x), kind, x); };
   is('run', 'RUNNING TRAIL_RUNNING TREADMILL_RUNNING INDOOR_RUNNING Run TrailRun VirtualRun');
   is('ride', 'CYCLING ROAD_BIKING MOUNTAIN_BIKING INDOOR_CYCLING GRAVEL_CYCLING Ride GravelRide MountainBikeRide VirtualRide');
@@ -113,8 +110,8 @@ test('the demo always has a workout that lands somewhere', () => {
     const kinds = new Set<string>();
     for (let k = 0; k < 5; k++) {
       const w = demoActivity(s, now), at = `${id}${d}${k}`;
-      const got = receive(s, (['garmin', 'strava'] as Source[]).map((source) => ({ ...w, source, id: source + at })), now);
-      assert.deepEqual([got.landed.length, got.left], [1, ['twice']], `${id} ${iso(now)} ${k}`);
+      const got = receive(s, [{ ...w, source: 'garmin', id: at }], now);
+      assert.deepEqual([got.landed.length, got.left], [1, []], `${id} ${iso(now)} ${k}`);
       const { kind, log } = got.landed[0]; assert.ok(!tooQuick(kind, log.meters, log.secs)); kinds.add(kind);
       s = got.state;
     }

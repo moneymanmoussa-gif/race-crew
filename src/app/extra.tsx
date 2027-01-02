@@ -37,7 +37,7 @@ export default function ExtraForm() {
         </View>
         <Close />
       </View>
-      {!old && !LIVE && !Object.keys(state.links).length && <Button quiet title="Skip the typing: connect Garmin or Strava" onPress={openConnect} />}
+      {!old && !LIVE && !Object.keys(state.links).length && <Button quiet title="Skip the typing: connect Garmin" onPress={openConnect} />}
       <Chips items={EXTRA_CHIPS} value={kind} onChange={setKind} />
       <View style={{ gap: 6 }}>
         <DateField label="Day" past from={parse(old && old.day < iso(first) ? old.day : iso(first))} value={day} onChange={setDay} />

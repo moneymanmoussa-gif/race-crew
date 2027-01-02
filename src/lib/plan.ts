@@ -29,7 +29,9 @@ const FOCUS: Record<RaceType, Record<Phase, string>> = {
   ultra: { Base: 'Build your miles slowly, mostly easy.', Build: 'Back-to-back long days and longer climbs.', Peak: 'Your longest days, in race gear, eating race food.', Taper: 'Let your legs come back. Don’t add anything new.' },
 };
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/** Every session on the day the plan gives it, see days.ts */
+export const SAME = '0123456';
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
 /** The Monday of race week. For a race on a Monday or Tuesday that is the week before, so the last easy runs still fit. */
@@ -38,10 +40,10 @@ const raceWeek = (race: Race) => {
   return monday(d.getDay() === 1 || d.getDay() === 2 ? addDays(d, -3) : d);
 };
 
-/** The date of a session in the week that starts on `week`, a Monday. */
-export function sessionDate(race: Race, week: string, session: Session): string {
+/** The date of a session in the week that starts on `week`, a Monday. For my own plan use dateOf, which knows what I moved. */
+export function sessionDate(race: Race, week: string, session: Session, days = SAME): string {
   const start = parse(week);
-  if (DAYS.includes(session.day)) return iso(addDays(start, DAYS.indexOf(session.day)));
+  if (DAYS.includes(session.day)) return iso(addDays(start, Number(days[DAYS.indexOf(session.day)])));
   const day = addDays(parse(race.start), session.day === 'Race' ? 0 : session.day === 'Mid' ? -2 : -4);
   return iso(day < start ? start : day);
 }

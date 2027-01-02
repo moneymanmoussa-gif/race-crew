@@ -2,26 +2,34 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { shortName } from './new-race';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Linking } from 'react-native';
 
 import { revokeApple } from './apple';
-import { tell } from './ask';
+import { ask, tell } from './ask';
 import { db, explain, LIVE, rpc } from './backend';
+import { calloutKey } from './callout';
 import { receive } from './connect';
 import { iso, midnight, monday } from './dates';
+import { moveSession, resetDays } from './days';
 import { TERMS } from './terms';
+import { newFives, newPosts } from './together';
 import type { Focus } from './map-model';
 import { hangs } from './medals';
 import { MOST_CITIES } from './places';
 import { dropPhotos } from './photo-store';
+import { dropFilm } from './clip-files';
+import { takeClips } from './clip-store';
+import { askPhone, forgetPhone } from './push';
 import { allowReminders, clearReminders } from './remind';
 import { restore } from './restore';
 import type { Offer } from './plus';
-import { demoInviter, demoState } from './sample';
+import { yearFrom } from './golden';
+import { demoAnswer, demoInviter, demoJoins, demoState, demoYear } from './sample';
 import { gearKey, ME, weekKey } from './select';
 import { applySnapshot, cheerKey, privatePart, threadKey, type Snapshot } from './snapshot';
-import { EMPTY, type Activity, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Inviter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Source, type Stage, type State, type Units, type Workout } from './types';
+import { EMPTY, type Activity, type Callout, type Challenge, type Claim, type Division, type Extra, type ExtraKind, type Filter, type Inviter, type Level, type Medal, type Meet, type Race, type RaceType, type Rank, type Source, type Stage, type State, type Units, type Workout } from './types';
 import { isEmpty } from './workout';
+import { yearOf, type Year, type YearRows } from './year';
 
 const CACHE = 'race-crew/v7/';
 const DEMO_USER = 'demo';
@@ -208,15 +216,39 @@ function useStoreValue() {
         if (hour !== null && !(await allowReminders())) return tell('Reminders are off', 'Turn on notifications for Race Crew in your iPhone’s Settings, then try again.');
         setState((s) => ({ ...s, remind: hour }));
       },
+      /** Notifications on this phone. The iPhone has to agree first. */
+      setPush: async (on: boolean) => {
+        const said = on ? await askPhone() : 'no', set = (push: State['push']) => setState((s) => ({ ...s, push }));
+        // They start as soon as the iPhone lets them.
+        if (said === 'settings') return ask('Your iPhone has them turned off', 'Open Settings, tap Notifications and allow them for Race Crew.', [{ text: 'Open Settings', onPress: () => { set('on'); Linking.openSettings().catch(() => {}); } }]);
+        if (said === 'no') forgetPhone();
+        set(said === 'yes' ? 'on' : 'off');
+      },
+      /** Which ones, on every phone I use */
+      setPushes: (asks: boolean, cheers: boolean) => act((s) => ({ ...s, pushAsks: asks, pushCheers: cheers }), () => rpc('set_pushes', { p_asks: asks, p_cheers: cheers })),
       setEntry: (race: string, e: { bib?: string; aim?: number | null }) => {
         setState((s) => (s.mine[race] ? { ...s, mine: { ...s.mine, [race]: { ...s.mine[race], ...e } } } : s));
         savePrivate();
       },
+      /** Put a session of my plan on another day. Gives the Monday it holds from. */
+      move: (...[race, week, i, to, how]: Parameters<typeof moveSession> extends [State, ...infer R] ? R : never) => {
+        const { days, from } = moveSession(now.current.state, race, week, i, to, how);
+        setState((s) => ({ ...s, days }));
+        savePrivate();
+        return from;
+      },
+      /** Go back to the plan's own days. */
+      resetDays: (race: Race) => {
+        const { days, from } = resetDays(now.current.state, race);
+        setState((s) => ({ ...s, days }));
+        savePrivate();
+        return from;
+      },
       leave: (race: string) =>
         act(
           (s) => {
-            const { [race]: _, ...mine } = s.mine;
-            return { ...log(log(s, `race|${race}|`), `done|${race}|`), mine, added: s.added.filter((r) => r.id !== race || (LIVE && s.people.some((p) => p.races.some((x) => x.race === race)))) };
+            const { [race]: _, ...mine } = s.mine, { [race]: __, ...days } = s.days;
+            return { ...log(log(s, `race|${race}|`), `done|${race}|`), mine, days, added: s.added.filter((r) => r.id !== race || (LIVE && s.people.some((p) => p.races.some((x) => x.race === race)))) };
           },
           () => rpc('leave_race', { p_race: race }), true,
         ),
@@ -336,7 +368,7 @@ function useStoreValue() {
       setBlock: (id: string, name: string, on: boolean) =>
         act(
           (s) => on
-            ? { ...s, people: s.people.filter((p) => p.id !== id), asks: s.asks.filter((p) => p.id !== id), plans: s.plans.filter((p) => p.from !== id), raceAsks: s.raceAsks.filter((x) => x.from !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: without(s, id), meets: s.meets.filter((m) => m.host !== id), wishes: s.wishes.filter((w) => w.from !== id), posts: s.posts.filter((p) => p.who !== id), blocked: [...s.blocked, { id, name }] }
+            ? { ...s, people: s.people.filter((p) => p.id !== id), asks: s.asks.filter((p) => p.id !== id), plans: s.plans.filter((p) => p.from !== id), callouts: s.callouts.filter((c) => c.from !== id && c.to !== id), raceAsks: s.raceAsks.filter((x) => x.from !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: without(s, id), meets: s.meets.filter((m) => m.host !== id), wishes: s.wishes.filter((w) => w.from !== id), posts: s.posts.filter((p) => p.who !== id), blocked: [...s.blocked, { id, name }] }
             : { ...s, blocked: s.blocked.filter((b) => b.id !== id) },
           () => rpc('set_block', { p_user: id, p_on: on }), true,
         ),
@@ -393,17 +425,27 @@ function useStoreValue() {
         }
         let got = '';
         const ok = await send(async () => { got = await rpc<string>('add_friend', { p_code: code }); }, now.current.state, true, 'Not added');
-        if (ok) tell(got === 'friends' ? 'You’re friends now' : 'Request sent', got === 'friends' ? undefined : 'You’ll see each other once they say yes.');
+        if (ok) tell(got === 'asked' ? 'Request sent' : 'You’re friends now', got === 'asked' ? 'You’ll see each other once they say yes.' : got === 'golden' ? 'And friends see your name in gold for a year.' : undefined);
         return ok;
       },
       /** Whose friend code is this? Null when it is nobody's. */
       whoInvited: async (code: string): Promise<Inviter | null> => (LIVE ? rpc<Inviter | null>('who_invited', { p_code: code }) : demoInviter(now.current.state, code)),
       /** I signed up with this friend's code. Remember who it was on their races, and ask to be friends. */
       acceptInvite: (from: Inviter, code: string) => {
-        setState((s) => ({ ...s, invitedBy: { ...s.invitedBy, ...Object.fromEntries(from.races.map((id) => [id, { id: from.id, name: from.name }])) } }));
+        setState((s) => ({ ...s, gold: from.gold && !LIVE ? yearFrom(new Date()) : s.gold, invitedBy: { ...s.invitedBy, ...Object.fromEntries(from.races.map((id) => [id, { id: from.id, name: from.name }])) } }));
         // Signing up must not stop here if they are gone by now.
         return send(() => rpc('add_friend', { p_code: code }).catch((e) => console.warn('Could not add who invited me', e)), now.current.state, true);
       },
+      /** Get my three golden bibs. They are made the first time. */
+      getGolden: () => send(() => rpc('golden_bibs'), now.current.state, true),
+      /** Whose name goes on one. Only this phone knows, and in the demo they turn up a moment later. */
+      giveGolden: (n: number, name: string) => {
+        setState((s) => ({ ...s, goldenTo: { ...s.goldenTo, [n]: name } }));
+        if (!LIVE) setTimeout(() => setState((s) => demoJoins(s, n)), 9000);
+      },
+      sawGolden: (n: number) => setState((s) => ({ ...s, goldenSeen: [...s.goldenSeen, n] })),
+      /** My year, for the recap. Fails when the phone is offline. */
+      getYear: async (year: number): Promise<Year> => (LIVE ? yearOf(now.current.state, await rpc<YearRows>('my_year', { p_year: year }), year) : demoYear(now.current.state, year)),
       /** I sent my friend code with this race, so whoever signs up with it may see that I am on it. */
       inviteTo: (race: Race) => { if (LIVE && !race.private) line.current = line.current.then(() => rpc('invite_to_race', { p_race: race.id })).then(() => {}, (e) => console.warn('Could not save the invitation', e)); },
       /** Someone too young was signing up. Nothing is kept, not even the sign-in. */
@@ -420,7 +462,7 @@ function useStoreValue() {
         ),
       removeFriend: (id: string) =>
         act(
-          (s) => ({ ...s, people: s.people.map((p) => (p.id === id ? { ...p, friend: false } : p)), plans: s.plans.filter((p) => p.from !== id), sent: s.sent.filter((p) => p.to !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: without(s, id), meets: s.meets.filter((m) => m.host !== id) }),
+          (s) => ({ ...s, people: s.people.map((p) => (p.id === id ? { ...p, friend: false } : p)), plans: s.plans.filter((p) => p.from !== id), callouts: s.callouts.filter((c) => c.from !== id && c.to !== id), sent: s.sent.filter((p) => p.to !== id), nudges: s.nudges.filter((n) => n.from !== id), nudged: s.nudged.filter((n) => n.to !== id), feed: without(s, id), meets: s.meets.filter((m) => m.host !== id) }),
           () => rpc('remove_friend', { p_user: id }), true,
         ),
       sendPlan: (race: string, to: string[]) =>
@@ -438,6 +480,18 @@ function useStoreValue() {
           },
           () => rpc('answer_plan', { p_from: from, p_race: race, p_yes: yes }), true,
         ),
+      /** Put a friend's name on the bib of a race. In the demo they answer after a moment. */
+      callOut: (to: string, race: string) => {
+        const c: Callout = { from: ME, to, race, at: new Date().toISOString(), answer: 0 };
+        if (!LIVE) setTimeout(() => setState((s) => demoAnswer(s, c)), 5000);
+        return act((s) => ({ ...s, callouts: [c, ...s.callouts.filter((x) => calloutKey(x) !== calloutKey(c))] }), () => rpc('call_out', { p_to: to, p_race: race }), true);
+      },
+      /** Someone without the app got a bib with their name on it, or I say how it went. Kept on this phone. */
+      noteCallout: (c: Pick<Callout, 'race' | 'answer'> & { name: string; at?: string }) =>
+        setState((s) => { const made: Callout = { from: ME, to: '', at: new Date().toISOString(), ...c }; return { ...s, callouts: [made, ...s.callouts.filter((x) => calloutKey(x) !== calloutKey(made))].slice(0, 60) }; }),
+      /** Not this time. Whoever called me out sees that. */
+      dodge: (from: string, race: string) =>
+        act((s) => ({ ...s, callouts: s.callouts.map((c) => (c.from === from && c.to === ME && c.race === race ? { ...c, answer: 2 as const } : c)) }), () => rpc('dodge', { p_from: from, p_race: race })),
       comment: (who: string, item: string, text: string) => {
         const id = Crypto.randomUUID();
         return act(
@@ -451,6 +505,18 @@ function useStoreValue() {
         setState((s) => {
           const key = threadKey({ who, item }), last = s.feed.find((f) => f.who === who && f.item === item)?.comments.at(-1)?.at;
           return last && s.read[key] !== last ? { ...s, read: { ...s.read, [key]: last } } : s;
+        }),
+      /** I have seen the high fives I got so far. */
+      markFives: () =>
+        setState((s) => {
+          const fresh = newFives(s);
+          return fresh.length ? { ...s, fived: { ...s.fived, ...Object.fromEntries(fresh.map(({ act: a }) => [threadKey(a), a.fives])) } } : s;
+        }),
+      /** I have seen this crew chat so far. */
+      markChat: (race: string) =>
+        setState((s) => {
+          const last = newPosts(s, race).map((p) => p.at).sort((a, b) => +new Date(b) - +new Date(a))[0];
+          return last ? { ...s, chats: { ...s.chats, [race]: last } } : s;
         }),
       planMeet: (m: Pick<Meet, 'kind' | 'day' | 'time' | 'place' | 'note'>, to: string[]) => {
         const id = Crypto.randomUUID();
@@ -478,6 +544,7 @@ function useStoreValue() {
         const id = now.current.uid;
         clearReminders();
         await line.current;
+        await forgetPhone();
         await db?.auth.signOut({ scope: 'local' });
         if (id) await AsyncStorage.removeItem(CACHE + id);
       },
@@ -496,9 +563,11 @@ function useStoreValue() {
           return;
         }
         clearReminders();
+        await forgetPhone();
         await db?.auth.signOut({ scope: 'local' });
         if (id) await AsyncStorage.removeItem(CACHE + id);
         if (id) await dropPhotos(id).catch(() => {});
+        for (const f of id ? await takeClips(id).catch(() => []) : []) await dropFilm(f).catch(() => {});
         tell('Account deleted', 'Your profile, races, check-ins and posts are gone.');
       },
     };

@@ -42,10 +42,10 @@ test('the drawn faces are only for made-up friends in the browser preview', () =
   for (const [id, uri] of Object.entries(SAMPLE_FACES)) assert.ok(friends.has(id) && uri.startsWith('data:image/svg+xml,'), id);
 });
 
-test('the iPhone says why it wants the camera and photos, and never asks for the microphone', () => {
+test('the iPhone says why it wants the camera, photos and the microphone, which is only for a message from day one', () => {
   const plugins = JSON.parse(readFileSync('app.json', 'utf8')).expo.plugins as (string | [string, Record<string, unknown>])[];
   const [, picker] = plugins.find((p) => p[0] === 'expo-image-picker') as [string, Record<string, unknown>];
-  assert.match(String(picker.photosPermission), /profile picture/); assert.match(String(picker.cameraPermission), /profile picture/); assert.equal(picker.microphonePermission, false);
+  assert.match(String(picker.photosPermission), /profile picture/); assert.match(String(picker.cameraPermission), /profile picture.*film a message/); assert.match(String(picker.microphonePermission), /film a message.*stays on your phone/);
 });
 
 test('a picture is one of the first steps, and gets ticked off', () => {

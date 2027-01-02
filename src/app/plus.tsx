@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -26,7 +26,7 @@ export default function Plus() {
   // What brought someone here comes first.
   const perks = [...PERKS].sort((a, b) => Number(b.key === perk) - Number(a.key === perk));
   if (terms) return <Rules onClose={() => setTerms(false)} />;
-  if (!SELLING) return <Screen sheet><View style={s.between}><T kind="title">Race Crew Plus</T><X /></View><T>Everything in the app is free for now.</T></Screen>;
+  if (!SELLING) return <Redirect href="/" />;
 
   const start = async () => {
     await startPlus(offer, offer === 'year' && remind);

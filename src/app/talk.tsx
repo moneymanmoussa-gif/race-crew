@@ -5,12 +5,12 @@ import { View } from 'react-native';
 import { ActMedal, FiveButton, openPerson } from '@/components/friend-bits';
 import { Close } from '@/components/race-bits';
 import { useSafety } from '@/components/safety';
-import { Avatar, Button, Field, IconButton, Row, s, Screen, T, useColors } from '@/components/ui';
+import { Avatar, Button, Chip, Field, IconButton, Row, s, Screen, T, useColors } from '@/components/ui';
 import { ask } from '@/lib/ask';
 import { LIVE } from '@/lib/backend';
 import { timeAgo } from '@/lib/dates';
 import { findPerson, firstName, ME } from '@/lib/select';
-import { describe, fivesLine, medalOf } from '@/lib/social';
+import { describe, fivesLine, medalOf, quickLines } from '@/lib/social';
 import { useStore } from '@/lib/store';
 import { commentsOn } from '@/lib/together';
 
@@ -33,7 +33,7 @@ export default function Talk() {
   useEffect(() => { if (last) markRead(who, item); }, [last, who, item, markRead]);
   if (!act || !person || !words) return <Screen sheet><View style={s.between}><T kind="title">Comments</T><Close /></View><T>This has left the feed. It shows the last two weeks.</T></Screen>;
 
-  const mine = who === ME, fives = fivesLine(state, act);
+  const mine = who === ME, fives = fivesLine(state, act), lines = quickLines(state, act);
   const send = () => {
     const body = text.trim();
     if (!body) return;
@@ -76,6 +76,7 @@ export default function Talk() {
         })}
         {!said.length && <T>{mine ? 'Nobody has written anything yet.' : `Say something nice to ${firstName(person)}.`}</T>}
       </View>
+      {!!lines.length && <View style={s.wrap}>{lines.map((line) => <Chip key={line} label={line} on={text === line} onPress={() => setText(line)} />)}</View>}
       <View style={s.pair}>
         <Field placeholder={mine ? 'Write back' : `Write to ${firstName(person)}`} value={text} onChangeText={setText} maxLength={240} onSubmitEditing={send} returnKeyType="send" />
         <Button title="Send" disabled={!text.trim()} onPress={send} />

@@ -1,10 +1,11 @@
 import { iso, midnight, monday, parse } from './dates';
-import { planWeek, sessionDate, type Session } from './plan';
+import { dateOf } from './days';
+import { planWeek, type Session } from './plan';
 import { mainRace, me, ME, workouts } from './select';
 import type { Activity, ExtraKind, State, Workout } from './types';
 import { kindOf, tooQuick } from './workout';
 
-// Where a workout from Garmin or Strava goes. Nothing here needs a phone, so the server can use the same rules.
+// Where a workout from Garmin goes. Nothing here needs a phone, so the server can use the same rules.
 
 /** Their names for the workouts we know. A walk, yoga or anything with a motor is left out. */
 const SPORTS: [ExtraKind, RegExp][] = [
@@ -60,7 +61,7 @@ export function place(s: State, a: Activity, now = new Date()): Landed | Left {
   if (race) {
     const key = `${race.id}|${week}`, done = s.done[key] ?? [];
     const [best] = planWeek(race, s.mine[race.id].level, parse(week)).sessions
-      .map((q, i) => ({ q, i, off: days(sessionDate(race, week, q), day) }))
+      .map((q, i) => ({ q, i, off: days(dateOf(s, race, week, q), day) }))
       // One I ticked by hand today gets its numbers. Another day's is only taken while it is open.
       .filter(({ q, i, off }) => kindOf(q.title) === kind && !s.logs[`${key}|${i}`] && (off === 0 || (off === 1 && !done.includes(i))) && enough(q, log))
       .sort((x, y) => x.off - y.off);

@@ -9,6 +9,8 @@ export type Race = {
   name: string;
   /** Short name for the bib on the map */
   label: string;
+  /** What its organizer calls it, and their website, when the app has a plain name for it. Only for the small print of the race page. */
+  real?: { name: string; site: string };
   city: string;
   /** Local dates as YYYY-MM-DD. `end` is empty for one-day races. */
   start: string;
@@ -61,13 +63,15 @@ export type Person = {
   main?: string | null;
   /** Friends only: the run clubs they run with, by id, the newest first */
   clubs: string[];
+  /** Friends only: their name is gold until this day */
+  gold?: string | null;
 };
 /** `goal` is how many sessions a week they aim for. Empty means all of them. */
 export type Entry = { race: string; stage: Stage; level: Level; goal: number | null };
 
 /** Apps that can add my workouts by themselves */
-export type Source = 'garmin' | 'strava';
-/** A workout the way Garmin or Strava sends it. `sport` is their word for it, and `start` is local time as YYYY-MM-DDTHH:MM. */
+export type Source = 'garmin';
+/** A workout the way Garmin sends it. `sport` is their word for it, and `start` is local time as YYYY-MM-DDTHH:MM. */
 export type Activity = { id: string; source: Source; sport: string; start: string; meters: number | null; secs: number | null };
 
 /** How a session went. Everything is optional. `feel` picks the words from FEELS, and `from` is the app that sent it. */
@@ -154,6 +158,12 @@ export type Meet = {
 /** A training plan a friend sent me */
 export type SentPlan = { from: string; race: string; level: Level };
 
+/** Someone called out for a race: their name on its bib, and 48 hours to answer. `to` is empty for someone without the app, and then only this phone knows about it, by `name`. */
+export type Callout = { from: string; to: string; name?: string; race: string; at: string; /** 0 no answer yet, 1 in, 2 dodged */ answer: 0 | 1 | 2 };
+
+/** One of my three golden bibs. The code is there while it can be used, and `who` has it while we are friends. */
+export type Golden = { n: number; code: string | null; used: string | null; who: string | null };
+
 export type Post = { id: string; race: string; who: string; text: string; at: string };
 
 export type State = {
@@ -173,6 +183,8 @@ export type State = {
   cities: string[];
   /** `aim` is the finish time I want, in seconds. Only I see it. */
   mine: Record<string, { stage: Stage; level: Level; goal: number | null; bib: string; aim?: number | null }>;
+  /** The days I moved sessions to, by race: for one week, and for every week from a Monday on. See days.ts. Only I see it. */
+  days: Record<string, { week: Record<string, string>; from: Record<string, string> }>;
   /** Ticked session numbers, keyed by race id and the Monday of that week */
   done: Record<string, number[]>;
   /** How my sessions went, by race|week|session */
@@ -200,6 +212,14 @@ export type State = {
   /** People I asked, still waiting */
   asked: string[];
   plans: SentPlan[];
+  /** Friends who called me out, and whoever I called out */
+  callouts: Callout[];
+  /** My name is gold until this day */
+  gold: string | null;
+  /** My three golden bibs, once I have opened them. The names I put on them and the ones I have seen come in stay on this phone. */
+  golden: Golden[];
+  goldenTo: Record<string, string>;
+  goldenSeen: number[];
   /** Private races friends invited me to */
   raceAsks: { race: string; from: string }[];
   /** Plans I sent */
@@ -207,6 +227,10 @@ export type State = {
   feed: Act[];
   /** The last comment I have seen under something in the feed, by who and item. Kept on the phone. */
   read: Record<string, string>;
+  /** Who had high fived the things I did when I last looked, by who and item. Kept on the phone. */
+  fived: Record<string, string[]>;
+  /** The newest post I have seen in each crew chat, by race. Kept on the phone. */
+  chats: Record<string, string>;
   meets: Meet[];
   /** What I use. Same keys as Person.gear */
   picks: Record<string, string>;
@@ -224,6 +248,11 @@ export type State = {
   wished: { to: string; race: string; text: string }[];
   /** The hour this phone reminds me on training days. Never leaves the phone. */
   remind: number | null;
+  /** Notifications on this phone. Empty until I said yes or no. */
+  push: '' | 'on' | 'off';
+  /** Which ones I want, on every phone: friends and invitations, and cheers like high fives and comments */
+  pushAsks: boolean;
+  pushCheers: boolean;
   /** Miles or km. Kept on the phone. */
   units: Units;
   /** The friend whose code I signed up with, by the race they invited me to. Kept on the phone. */
@@ -276,6 +305,7 @@ export const EMPTY: State = {
   clubs: [],
   cities: [],
   mine: {},
+  days: {},
   done: {},
   logs: {},
   extras: [],
@@ -294,10 +324,17 @@ export const EMPTY: State = {
   asks: [],
   asked: [],
   plans: [],
+  callouts: [],
+  gold: null,
+  golden: [],
+  goldenTo: {},
+  goldenSeen: [],
   raceAsks: [],
   sent: [],
   feed: [],
   read: {},
+  fived: {},
+  chats: {},
   meets: [],
   picks: {},
   medals: [],
@@ -310,6 +347,9 @@ export const EMPTY: State = {
   wishes: [],
   wished: [],
   remind: null,
+  push: '',
+  pushAsks: true,
+  pushCheers: true,
   units: 'mi',
   invitedBy: {},
   startHidden: false,
@@ -324,12 +364,12 @@ export const LEVELS = ['Beginner', 'Intermediate', 'Advanced'] as const;
 export const STAGES = ['Interested', 'Committed', 'Registered', 'Finished'] as const;
 
 /** `clubs` shows run clubs instead of races. */
-/** Whose friend code this is, and the races they invited people to */
-export type Inviter = { id: string; name: string; races: string[] };
+/** Whose friend code this is, and the races they invited people to. `gold` is which of their three golden bibs it was on, if it was. */
+export type Inviter = { id: string; name: string; races: string[]; gold?: number };
 
 export type Filter = 'all' | 'friends' | 'clubs' | 'hyrox' | 'marathon' | 'half' | 'tri' | 'obstacle' | 'ultra';
 
-/** Plain words for each kind of race. HYROX, IRONMAN and 70.3 are trademarks, so they may only appear in the name of a real event. */
+/** Plain words for each kind of race. Brands of race companies are trademarks, so they are not used anywhere people can see: see `also.ts`. */
 export const TYPES: Record<RaceType, { name: string; short: string; filter: Filter; weeks: number; ios: string; web: string }> = {
   hyrox: { name: 'Hybrid race', short: 'Hybrid', filter: 'hyrox', weeks: 12, ios: 'dumbbell.fill', web: 'fitness_center' },
   marathon: { name: 'Marathon', short: 'Marathon', filter: 'marathon', weeks: 16, ios: 'figure.run', web: 'directions_run' },

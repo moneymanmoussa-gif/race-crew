@@ -14,7 +14,7 @@ export const FEELS = [['1', 'Easy'], ['2', 'Strong'], ['3', 'Hard'], ['4', 'A st
 const FELT = ['', 'felt easy', 'felt strong', 'felt hard', 'a struggle'];
 export const felt = (w: Workout) => FELT[w.feel ?? 0] ?? '';
 
-export const APPS: Record<Source, string> = { garmin: 'Garmin', strava: 'Strava' };
+export const APPS: Record<Source, string> = { garmin: 'Garmin' };
 /** "From Garmin", for a workout that added itself */
 export const via = (w?: Workout | null) => (w?.from ? `From ${APPS[w.from]}` : '');
 

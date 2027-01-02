@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GoldBib, NIGHT } from '@/components/golden';
 import { Pitch } from '@/components/pitch';
 import { DateTile } from '@/components/race-bits';
 import { RaceMedal, wonAt } from '@/components/race-medal';
@@ -12,7 +13,7 @@ import { isPast } from '@/lib/dates';
 import { DREAMS, firstRaces, planFit } from '@/lib/first-race';
 import { getFirstName } from '@/lib/first-name';
 import { farAway, kmFrom } from '@/lib/near';
-import { DEMO_CODE } from '@/lib/sample';
+import { DEMO_CODE, DEMO_GOLD } from '@/lib/sample';
 import { committed, findRace, firstName, listNames } from '@/lib/select';
 import { useStore } from '@/lib/store';
 import { ADULT, readAge } from '@/lib/terms';
@@ -21,7 +22,7 @@ import type { Inviter, Race, RaceType } from '@/lib/types';
 /** The first minute: what this is, your bib, who invited you, what you’re training for, and a race to say yes to. */
 export default function Welcome() {
   const { state, saveProfile, setStage, setParty, whoInvited, acceptInvite, turnAway } = useStore();
-  const c = useColors(), inset = useSafeAreaInsets(), { height } = useWindowDimensions();
+  const c = useColors(), inset = useSafeAreaInsets(), { height, width } = useWindowDimensions();
   // People who signed in have seen the pitch already.
   const [step, setStep] = useState<'pitch' | 'bib' | 'invited' | 'dream' | 'race'>(LIVE ? 'bib' : 'pitch');
   const [name, setName] = useState(getFirstName);
@@ -56,7 +57,7 @@ export default function Welcome() {
       const who = await whoInvited(code);
       setFrom(who);
       if (!who) tell('No one has that code', 'Check it with your friend, or clear it and add them later.');
-      else setStep(who.races.some((id) => { const r = findRace(state, id); return r && !isPast(r); }) ? 'invited' : 'dream');
+      else setStep(who.gold || who.races.some((id) => { const r = findRace(state, id); return r && !isPast(r); }) ? 'invited' : 'dream');
     } catch (e) { tell('We couldn’t check that code', explain(e)); }
     setBusy(false);
   };
@@ -92,7 +93,7 @@ export default function Welcome() {
         <CityField label="Home city" value={home} onChange={setHome} />
         <T kind="small">Your city puts you on your friends’ maps, and nobody else’s. We never ask for your exact location.</T>
         <Field label="Did a friend invite you?" value={code} onChangeText={setCode} placeholder="Their friend code, if you have one" maxLength={10} autoCapitalize="characters" autoCorrect={false} autoComplete="off" returnKeyType="done" />
-        {!LIVE && <T kind="small">This is a demo. To see how an invite looks, type {DEMO_CODE}.</T>}
+        {!LIVE && <T kind="small">This is a demo. To see how an invite looks, type {DEMO_CODE}, or {DEMO_GOLD} for a golden bib.</T>}
         <Button title="Next" disabled={!name.trim() || !age.trim() || busy} onPress={next} />
       </Screen>
     );
@@ -120,7 +121,15 @@ export default function Welcome() {
   if (step === 'invited' && from)
     return (
       <Screen
-        header={
+        tone={from.gold ? NIGHT : undefined}
+        header={from.gold ? (
+          <>
+            <Back onPress={() => setStep('bib')} />
+            <T kind="hero" color="#ffd257">You got a golden bib.</T>
+            <View style={{ alignItems: 'center', paddingVertical: 6 }}><GoldBib n={from.gold} name={name.trim() || 'You'} by={firstName(from)} width={Math.min(width - 48, 340)} shine /></View>
+            <T color={FIXED.onBlue}>{firstName(from)} only gets three of these to give away, ever. You’re friends from the start, and friends see your name in gold for a year.</T>
+          </>
+        ) : (
           <>
             <Back onPress={() => setStep('bib')} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -129,15 +138,16 @@ export default function Welcome() {
             </View>
             <T color={FIXED.onBlue}>Say yes and you’ll train for the same race, counting down together.</T>
           </>
-        }>
+        )}>
+        {from.gold && !!theirs.length && <T kind="heading">{firstName(from)} is doing this one</T>}
         {theirs.map((race) => card(race, kmFrom(home, race), 'I’m in too'))}
-        <Button quiet title="See other races" disabled={busy} onPress={() => setStep('dream')} />
+        <Button quiet={!!theirs.length} title={theirs.length ? 'See other races' : 'Pick a race'} disabled={busy} onPress={() => setStep('dream')} />
       </Screen>
     );
 
   if (step === 'dream')
     return (
-      <Screen header={<><Back onPress={() => setStep(theirs.length ? 'invited' : 'bib')} /><T kind="hero" color={FIXED.white}>What’s the dream?</T><T color={FIXED.onBlue}>Pick one to see races you could do.</T></>}>
+      <Screen header={<><Back onPress={() => setStep(theirs.length || from?.gold ? 'invited' : 'bib')} /><T kind="hero" color={FIXED.white}>What’s the dream?</T><T color={FIXED.onBlue}>Pick one to see races you could do.</T></>}>
         <View style={w.grid}>
           {DREAMS.map(([key, label, like]) => (
             <Pressable key={key} accessibilityRole="button" onPress={() => { tap(); setDream(key); setStep('race'); }} style={({ pressed }) => [w.dream, { borderColor: c.edge, backgroundColor: c.bg }, pressed && { opacity: 0.6 }]}>

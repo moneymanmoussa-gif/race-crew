@@ -57,6 +57,7 @@ Later, and only with a clear label: links to gear that pay a commission, or race
 
 ## Switching payments on
 
+- [ ] Put the Plus parts back on the website, and ask everyone to agree to the new terms: `plus-texts.md`
 - [ ] Agree with everyone involved, in writing, who owns the app and how money is shared
 - [ ] In App Store Connect, sign the paid apps agreement and add bank and tax details. Join the Small Business Program
 - [ ] Make two subscriptions in one group, `plus_year` with a 7-day free trial and `plus_month`

@@ -1,15 +1,16 @@
 import { daysTo, iso, midnight, monday, parse } from './dates';
-import { planWeek, sessionDate } from './plan';
+import { dateOf } from './days';
+import { planWeek } from './plan';
 import { OFFERS, plusOf } from './plus';
 import { inUnits } from './sessions';
-import { doneThisWeek, levelOn, mainRace, me, packed, progress, training, weekKey } from './select';
+import { doneThisWeek, findRace, levelOn, mainRace, me, packed, progress, training, weekKey } from './select';
 import { hour, meetTitle, myMeets } from './together';
 import type { State } from './types';
 
 export type Reminder = { at: Date; title: string; body: string };
 
 /** One reminder for each training day in the next two weeks and one the evening before a race, leaving out what is done, weeks off, and weeks that reached the goal. */
-export function remindersFor(s: State, now = new Date()): Reminder[] {
+export function remindersFor(s: State, now = new Date(), /** Races with a message from day one that nobody has opened */ sealed: string[] = []): Reminder[] {
   const out: Reminder[] = [];
   // Nobody should be surprised by a charge.
   const plus = s.plusRemind ? plusOf(s, now) : null;
@@ -25,6 +26,11 @@ export function remindersFor(s: State, now = new Date()): Reminder[] {
     const [h, min] = m.time.split(':').map(Number), at = parse(m.day);
     at.setHours(h - 1, min);
     if (at > now && +at < +now + 14 * 864e5) out.push({ at, title: `${meetTitle(m)} at ${hour(m.time)}`, body: [m.place, m.note].filter(Boolean).join('. ') });
+  }
+  for (const race of sealed.map((id) => findRace(s, id)).filter((r) => r && s.mine[r.id]?.stage)) {
+    const at = parse(race!.end || race!.start);
+    at.setHours(19);
+    if (at > now && +at < +now + 14 * 864e5) out.push({ at, title: 'You’ve got a message', body: `From you, on day one of ${race!.name}. It opens when you’re across the line.` });
   }
   for (let i = 0; i < 14; i++) {
     const day = midnight(now);
@@ -45,7 +51,7 @@ export function remindersFor(s: State, now = new Date()): Reminder[] {
       const [x, y] = progress(s, me(s), race, day);
       const done = s.done[weekKey(race.id, day)] ? doneThisWeek(s, race, day) : [];
       return planWeek(race, levelOn(me(s), race.id), day).sessions
-        .filter((session, n) => sessionDate(race, week, session) === iso(day) && !done.includes(n) && (race.id === main?.id || session.day === 'Race') && (x < y || session.day === 'Race'))
+        .filter((session, n) => dateOf(s, race, week, session) === iso(day) && !done.includes(n) && (race.id === main?.id || session.day === 'Race') && (x < y || session.day === 'Race'))
         .map((session) => ({ race, session }));
     });
     if (!today.length) continue;
