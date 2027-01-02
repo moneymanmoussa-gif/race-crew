@@ -24,7 +24,7 @@ In this order. Most waiting is for the company and Apple, so start with step 1. 
 ## The first build
 
 1. On [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list), under Identifiers, add an App ID for `com.racecrew.app`. Turn on **Sign in with Apple** and **Declared Age Range**. The second one matters: Expo’s tool can’t turn it on by itself (checked in version 28.5), and without it the build stops with a message about the provisioning profile.
-2. `npx eas-cli login`, then `npx eas-cli init`. It adds the project’s number to `app.json`. Commit that.
+2. `npx eas-cli login`, with the Expo account that owns the project. Its number is already in `app.json`, so don’t make a second project.
 3. `npx eas-cli build -p ios --profile production`
 4. `npx eas-cli submit -p ios`. A little later the build shows up under TestFlight in App Store Connect.
 
