@@ -173,6 +173,8 @@ export type State = {
   cities: string[];
   /** `aim` is the finish time I want, in seconds. Only I see it. */
   mine: Record<string, { stage: Stage; level: Level; goal: number | null; bib: string; aim?: number | null }>;
+  /** The days I moved sessions to, by race: for one week, and for every week from a Monday on. See days.ts. Only I see it. */
+  days: Record<string, { week: Record<string, string>; from: Record<string, string> }>;
   /** Ticked session numbers, keyed by race id and the Monday of that week */
   done: Record<string, number[]>;
   /** How my sessions went, by race|week|session */
@@ -276,6 +278,7 @@ export const EMPTY: State = {
   clubs: [],
   cities: [],
   mine: {},
+  days: {},
   done: {},
   logs: {},
   extras: [],

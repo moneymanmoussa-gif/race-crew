@@ -9,6 +9,7 @@ import { tell } from './ask';
 import { db, explain, LIVE, rpc } from './backend';
 import { receive } from './connect';
 import { iso, midnight, monday } from './dates';
+import { moveSession, resetDays } from './days';
 import { TERMS } from './terms';
 import type { Focus } from './map-model';
 import { hangs } from './medals';
@@ -212,11 +213,25 @@ function useStoreValue() {
         setState((s) => (s.mine[race] ? { ...s, mine: { ...s.mine, [race]: { ...s.mine[race], ...e } } } : s));
         savePrivate();
       },
+      /** Put a session of my plan on another day. Gives the Monday it holds from. */
+      move: (...[race, week, i, to, how]: Parameters<typeof moveSession> extends [State, ...infer R] ? R : never) => {
+        const { days, from } = moveSession(now.current.state, race, week, i, to, how);
+        setState((s) => ({ ...s, days }));
+        savePrivate();
+        return from;
+      },
+      /** Go back to the plan's own days. */
+      resetDays: (race: Race) => {
+        const { days, from } = resetDays(now.current.state, race);
+        setState((s) => ({ ...s, days }));
+        savePrivate();
+        return from;
+      },
       leave: (race: string) =>
         act(
           (s) => {
-            const { [race]: _, ...mine } = s.mine;
-            return { ...log(log(s, `race|${race}|`), `done|${race}|`), mine, added: s.added.filter((r) => r.id !== race || (LIVE && s.people.some((p) => p.races.some((x) => x.race === race)))) };
+            const { [race]: _, ...mine } = s.mine, { [race]: __, ...days } = s.days;
+            return { ...log(log(s, `race|${race}|`), `done|${race}|`), mine, days, added: s.added.filter((r) => r.id !== race || (LIVE && s.people.some((p) => p.races.some((x) => x.race === race)))) };
           },
           () => rpc('leave_race', { p_race: race }), true,
         ),

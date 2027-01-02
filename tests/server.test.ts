@@ -510,8 +510,11 @@ test('the app understands what the server sends', async () => {
   await go(a, 'set_checkin', { p_race: 'ul-wes', p_week: WEEK, p_session: 0, p_done: true });
   await go(a, 'send_cheer', { p_to: b, p_race: 'ul-wes', p_week: WEEK });
   await post(a, 'mine', 'ul-wes');
-  await go(a, 'save_private', { p_data: privatePart({ ...EMPTY, mine: { 'ul-wes': { stage: 2, level: 0, goal: null, bib: '77', aim: 91234 } }, gear: { x: true, y: false } }) });
+  const days = { 'ul-wes': { week: {}, from: { [WEEK]: '0123465' } } };
+  await go(a, 'save_private', { p_data: privatePart({ ...EMPTY, mine: { 'ul-wes': { stage: 2, level: 0, goal: null, bib: '77', aim: 91234 } }, days, gear: { x: true, y: false } }) });
   const s = applySnapshot(EMPTY, await snap(a), a);
+  assert.deepEqual(s.days, days);
+  assert.ok(!JSON.stringify(await snap(b)).includes('0123465'), 'nobody else sees my training days');
   assert.equal(s.onboarded, true);
   assert.deepEqual(s.mine['ul-wes'], { stage: 2, level: 0, goal: null, bib: '77', aim: 91234 });
   assert.deepEqual(s.gear, { x: true });

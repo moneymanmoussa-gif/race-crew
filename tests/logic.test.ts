@@ -11,7 +11,7 @@ import { CONDITIONS } from '../src/lib/conditions';
 import { COURSES, raceFacts } from '../src/lib/facts';
 import { GEAR, TIPS } from '../src/lib/gear';
 import { MOVES, STATIONS } from '../src/lib/moves';
-import { BUILT_ON, LIBRARY, plansFor, SOURCES } from '../src/lib/library';
+import { BUILT_ON, COMING_BACK, LIBRARY, MOVING, plansFor, SOURCES } from '../src/lib/library';
 import { inUnits, isShort, sessionsIn, SHAPE } from '../src/lib/sessions';
 import { arc, declutter, linesFor, pinsFor, project, USA } from '../src/lib/map-model';
 import { GUIDES } from '../src/lib/guide';
@@ -270,7 +270,7 @@ test('the public plans cover every race and level, with safe links', () => {
   for (const type of Object.keys(TYPES) as RaceType[]) { const urls = plansFor(type, null).map((p) => p.url); assert.equal(new Set(urls).size, urls.length, `${type} has a link twice`); }
   assert.ok(LIBRARY.every((p) => p.note.endsWith('.') && p.levels.length && p.weeks));
   // Every source is used somewhere
-  const used = new Set([...Object.values(BUILT_ON).flat(), ...Object.values(GUIDES).flatMap((g) => g.links)]);
+  const used = new Set([...Object.values(BUILT_ON).flat(), ...MOVING, ...COMING_BACK, ...Object.values(GUIDES).flatMap((g) => g.links)]);
   assert.deepEqual(Object.keys(SOURCES).filter((k) => !used.has(k as keyof typeof SOURCES)), []);
 });
 

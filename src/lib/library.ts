@@ -20,6 +20,9 @@ export const SOURCES = {
   tri: src('Runna: running for triathlon', `${RUNNA}/7338896-top-running-tips-for-triathlon-training`),
   jump: src('Study: long runs and injuries in 5,205 runners', 'https://findresearcher.sdu.dk/ws/files/295073070/1203.full.pdf'),
   taperStudy: src('Study review: how much to cut in a taper', `${NCBI}/PMC10171681/`),
+  spacing: src('RunnersConnect: where to put your long run', 'https://runnersconnect.net/running-questions/scheduling-long-runs/'),
+  away: src('RunVermont: back on track after missed weeks', 'https://www.runvermont.org/blog/how-to-get-back-on-track-when-your-marathon-training-takes-a-detour/'),
+  missed: src('RunnersConnect: what missed runs really cost', 'https://runnersconnect.net/training-flexibility/'),
   strength: src('Study review: strength training for runners', `${NCBI}/PMC11052887/`),
   carbs: src('Study review: carbs during long exercise', 'https://www.tandfonline.com/doi/full/10.1080/15502783.2025.2529910'),
   css: src('MyProCoach: find your swim threshold pace', 'https://www.myprocoach.net/calculators/critical-swim-speed/'),
@@ -36,6 +39,10 @@ export const SOURCES = {
   obstacle: src('Outside: obstacle race plan', 'https://www.outsideonline.com/health/training-performance/ultimate-obstacle-course-race-training-plan/'),
 } satisfies Record<string, Source>;
 export type SourceKey = keyof typeof SOURCES;
+
+/** What we say about moving sessions, and about coming back after time away */
+export const MOVING: SourceKey[] = ['spacing'];
+export const COMING_BACK: SourceKey[] = ['away', 'missed'];
 
 /** What each of our plans is built on */
 export const BUILT_ON: Record<RaceType, SourceKey[]> = {

@@ -1,5 +1,6 @@
 import { daysTo, iso, midnight, monday, parse } from './dates';
-import { planWeek, sessionDate } from './plan';
+import { dateOf } from './days';
+import { planWeek } from './plan';
 import { OFFERS, plusOf } from './plus';
 import { inUnits } from './sessions';
 import { doneThisWeek, levelOn, mainRace, me, packed, progress, training, weekKey } from './select';
@@ -45,7 +46,7 @@ export function remindersFor(s: State, now = new Date()): Reminder[] {
       const [x, y] = progress(s, me(s), race, day);
       const done = s.done[weekKey(race.id, day)] ? doneThisWeek(s, race, day) : [];
       return planWeek(race, levelOn(me(s), race.id), day).sessions
-        .filter((session, n) => sessionDate(race, week, session) === iso(day) && !done.includes(n) && (race.id === main?.id || session.day === 'Race') && (x < y || session.day === 'Race'))
+        .filter((session, n) => dateOf(s, race, week, session) === iso(day) && !done.includes(n) && (race.id === main?.id || session.day === 'Race') && (x < y || session.day === 'Race'))
         .map((session) => ({ race, session }));
     });
     if (!today.length) continue;
