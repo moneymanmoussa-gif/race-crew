@@ -37,10 +37,11 @@
 - [x] Run `supabase/migrations/0015_pictures.sql` on the live database, for profile pictures
 - [x] `supabase/migrations/0016_invites.sql` is on the live database, so a friend’s code shows who sent it when someone signs up
 - [x] Run `supabase/migrations/0017_better_races.sql` on the live database
-- [ ] Run `supabase/migrations/0020_callouts.sql` on the live database, for calling friends out
-- [ ] Then run `supabase/migrations/0021_golden.sql`, for golden bibs
-- [ ] Then run `supabase/migrations/0022_year.sql`, for the recap of the year
-- [ ] Then run `supabase/migrations/0023_push.sql` and switch on notifications, step 3 in `docs/accounts-setup.md`
+- [x] Run `supabase/migrations/0020_callouts.sql` on the live database, for calling friends out
+- [x] Then run `supabase/migrations/0021_golden.sql`, for golden bibs
+- [x] Then run `supabase/migrations/0022_year.sql`, for the recap of the year
+- [x] Then run `supabase/migrations/0023_push.sql`
+- [ ] Switch on notifications, step 3 in `docs/accounts-setup.md`
 - [x] “Device ID” is in the privacy list in `app.json` and in the App Store privacy answers in `app-store-listing.md`. It’s the address Apple gives a phone for notifications. Tick it in App Store Connect too, with the other answers
 - [ ] Invite 10 to 20 strong local athletes to get a result checked and turn on "Let others compare with me", so the Compare page is not empty at launch
 - [ ] Open every link in `src/lib/library.ts` (69 public plans and the sources) and check the weeks and days, see `docs/training-sources.md`
