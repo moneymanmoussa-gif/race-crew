@@ -41,7 +41,7 @@
 - [ ] Then run `supabase/migrations/0021_golden.sql`, for golden bibs
 - [ ] Then run `supabase/migrations/0022_year.sql`, for the recap of the year
 - [ ] Then run `supabase/migrations/0023_push.sql` and switch on notifications, step 3 in `docs/accounts-setup.md`
-- [ ] Add “Device ID” to the App Store privacy answers and to the privacy list in `app.json`: linked to the person, only to make the app work. It’s the address Apple gives a phone for notifications
+- [x] “Device ID” is in the privacy list in `app.json` and in the App Store privacy answers in `app-store-listing.md`. It’s the address Apple gives a phone for notifications. Tick it in App Store Connect too, with the other answers
 - [ ] Invite 10 to 20 strong local athletes to get a result checked and turn on "Let others compare with me", so the Compare page is not empty at launch
 - [ ] Open every link in `src/lib/library.ts` (69 public plans and the sources) and check the weeks and days, see `docs/training-sources.md`
 - [ ] Check run club days and times with the clubs before launch, the ones in `docs/club-sources.md` first

@@ -51,6 +51,7 @@ First question, “Do you or your partners collect data from this app?”: **Yes
 | User Content: Photos or Videos | The profile picture |
 | User Content: Other User Content | Posts, comments, notes, meetups, medals and races people add |
 | Identifiers: User ID | The account number |
+| Identifiers: Device ID | The address Apple gives a phone for notifications, if someone turns them on |
 | Other Data | Birth date and bib number for a result check, and the technical details in `site/privacy.html` |
 
 Leave everything else empty. The same list is in `app.json` under `privacyManifests` and the longer version in `site/privacy.html`. Change all three together.

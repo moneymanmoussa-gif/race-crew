@@ -30,3 +30,17 @@ test('one command fills in every blank, on the website, the App Store page and i
   assert.deepEqual([JSON.parse(read('eas.json')).build.live.env.EXPO_PUBLIC_SITE_URL, JSON.parse(read('eas.json')).build.live.env.EXPO_PUBLIC_SUPPORT_EMAIL], ['https://racecrew.test', 'help@racecrew.test']);
   assert.throws(() => fillIn({ site: 'racecrew.test' }, root), /https/); assert.throws(() => fillIn({ email: 'help' }, root), /email/);
 });
+
+test('the App Store privacy answers and the list inside the app say the same', () => {
+  // Apple's words on the page where the answers are ticked, and in the app
+  const APPLE: Record<string, string> = { Name: 'Name', 'Email Address': 'EmailAddress', Fitness: 'Fitness', 'Coarse Location': 'CoarseLocation', Contacts: 'Contacts', 'Photos or Videos': 'PhotosorVideos', 'Other User Content': 'OtherUserContent', 'User ID': 'UserID', 'Device ID': 'DeviceID', 'Other Data': 'OtherDataTypes' };
+  const page = readFileSync('docs/app-store-listing.md', 'utf8').split('## App privacy')[1].split('\n## ')[0];
+  const ticked = [...page.matchAll(/^\| (?!Apple’s|---)([^|]+) \|/gm)].map((m) => APPLE[m[1].split(': ').pop()!] ?? m[1]);
+  const list = JSON.parse(readFileSync('app.json', 'utf8')).expo.ios.privacyManifests.NSPrivacyCollectedDataTypes as Record<string, unknown>[];
+  assert.deepEqual(ticked.sort(), list.map((x) => String(x.NSPrivacyCollectedDataType).replace('NSPrivacyCollectedDataType', '')).sort());
+  for (const x of list) assert.deepEqual([x.NSPrivacyCollectedDataTypeLinked, x.NSPrivacyCollectedDataTypeTracking, x.NSPrivacyCollectedDataTypePurposes], [true, false, ['NSPrivacyCollectedDataTypePurposeAppFunctionality']]);
+});
+
+test('the privacy pages and the app say who sees the days people move sessions to', () => {
+  for (const f of ['site/privacy.html', 'site/health-data.html', 'src/components/rules.tsx']) assert.match(readFileSync(f, 'utf8'), /the days you move sessions to/, f);
+});
