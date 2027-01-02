@@ -68,8 +68,8 @@ export type Person = {
 export type Entry = { race: string; stage: Stage; level: Level; goal: number | null };
 
 /** Apps that can add my workouts by themselves */
-export type Source = 'garmin' | 'strava';
-/** A workout the way Garmin or Strava sends it. `sport` is their word for it, and `start` is local time as YYYY-MM-DDTHH:MM. */
+export type Source = 'garmin';
+/** A workout the way Garmin sends it. `sport` is their word for it, and `start` is local time as YYYY-MM-DDTHH:MM. */
 export type Activity = { id: string; source: Source; sport: string; start: string; meters: number | null; secs: number | null };
 
 /** How a session went. Everything is optional. `feel` picks the words from FEELS, and `from` is the app that sent it. */
@@ -367,7 +367,7 @@ export type Inviter = { id: string; name: string; races: string[]; gold?: number
 
 export type Filter = 'all' | 'friends' | 'clubs' | 'hyrox' | 'marathon' | 'half' | 'tri' | 'obstacle' | 'ultra';
 
-/** Plain words for each kind of race. HYROX, IRONMAN and 70.3 are trademarks, so they may only appear in the name of a real event. */
+/** Plain words for each kind of race. Brands of race companies are trademarks, so they are not used anywhere people can see: see `also.ts`. */
 export const TYPES: Record<RaceType, { name: string; short: string; filter: Filter; weeks: number; ios: string; web: string }> = {
   hyrox: { name: 'Hybrid race', short: 'Hybrid', filter: 'hyrox', weeks: 12, ios: 'dumbbell.fill', web: 'fitness_center' },
   marathon: { name: 'Marathon', short: 'Marathon', filter: 'marathon', weeks: 16, ios: 'figure.run', web: 'directions_run' },

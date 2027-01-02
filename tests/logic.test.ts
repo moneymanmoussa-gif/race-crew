@@ -10,6 +10,7 @@ import { daysTo, isPast, iso, monday, parse, toGo } from '../src/lib/dates';
 import { CONDITIONS } from '../src/lib/conditions';
 import { COURSES, raceFacts } from '../src/lib/facts';
 import { GEAR, TIPS } from '../src/lib/gear';
+import { growth, hint } from '../src/lib/hint';
 import { MOVES, STATIONS } from '../src/lib/moves';
 import { BUILT_ON, COMING_BACK, LIBRARY, MOVING, plansFor, SOURCES } from '../src/lib/library';
 import { inUnits, isShort, sessionsIn, SHAPE } from '../src/lib/sessions';
@@ -722,6 +723,27 @@ test('a week picture counts plan sessions and extra workouts', () => {
   s.mine['ma-chi'].goal = 2;
   s.mine['ma-nyc'] = { stage: 1, level: 0, goal: null, bib: '' };
   assert.ok(weekWords(s, '', now)!.lines.includes('Week goal hit'), 'the goal of the race it names, not of every race');
+});
+
+test('the hint in a search field always fits, down to the smallest phone with the largest text', () => {
+  const at = (text: string, width: number, scale: number) => hint(text, Math.min(width, 640) - 96, 16 * Math.min(1.5, scale));
+  const races = 'Find a race, city, state or month';
+  assert.equal(at(races, 390, 1), races);
+  assert.equal(at(races, 320, 1), 'Race, city, state or month');
+  assert.equal(at(races, 320, 3), 'Search');
+  assert.equal(at('Find an athlete', 240, 1.5), 'Athlete');
+  for (const text of [races, 'Find a race, club, city or friend', 'Find a club, city or place'])
+    for (const width of [320, 375, 390, 430, 834]) for (const scale of [0.8, 1, 1.2, 1.5, 3.1]) {
+      const said = at(text, width, scale);
+      assert.ok(said === 'Search' || said.length * 16 * Math.min(1.5, scale) * 0.47 <= Math.min(width, 640) - 96, `${said} at ${width}, ${scale}`);
+    }
+});
+
+test('a label grows until its longest word fills the space, and never shrinks', () => {
+  assert.equal(growth('Plan', 80, 14, 1.3), 1.3);
+  assert.ok(growth('Workouts', 80, 14, 1.3) > 1.05 && growth('Workouts', 80, 14, 1.3) < 1.2);
+  assert.equal(growth('Send my plan', 80, 14, 1.3), 1.3, 'words can take a line each');
+  assert.equal(growth('Unbelievably', 40, 14, 1.3), 1);
 });
 
 test('a week picture hangs every workout under its own day', () => {

@@ -58,7 +58,9 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "seed": "tsx scripts/build-seed.ts"
+    "seed": "tsx scripts/build-seed.ts",
+    "fill-in": "tsx scripts/fill-in.ts",
+    "launch-check": "tsx scripts/launch-check.ts"
   },
   "private": true
 }

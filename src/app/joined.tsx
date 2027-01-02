@@ -31,6 +31,8 @@ export default function Joined() {
 
   const n = daysTo(race), others = committed(state, race.id).filter((m) => m.person.id !== ME), more = headcount(state, race.id) - 1;
   const host = inviterOf(state, race.id), waiting = !!host && state.asked.includes(host.id);
+  // Who invited me is named already, so say more only when there is someone else.
+  const onlyHost = !!host && more === 1 && others.every((m) => m.person.id === host.id);
   const invite = () => {
     if (race.private) router.replace({ pathname: '/invite-race', params: { race: race.id } });
     // Only once it was really sent does the race show up for whoever types in the code.
@@ -57,10 +59,12 @@ export default function Joined() {
       <View style={{ gap: 12 }}>
         <InvitedBy race={race} />
         {waiting && <T kind="small">We sent {firstName(host)} a friend request. Once they say yes, you’ll see each other’s training.</T>}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          {!!others.length && <Faces people={others.map((m) => m.person)} />}
-          <T kind="bold" style={s.flex}>{more > 0 ? `${nameList(others, more)} ${more > 1 ? 'are' : 'is'} in too.` : 'You’re the first one in.'} It’s better with your people.</T>
-        </View>
+        {!onlyHost && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            {!!others.length && <Faces people={others.map((m) => m.person)} />}
+            <T kind="bold" style={s.flex}>{more > 0 ? `${nameList(others, more)} ${more > 1 ? 'are' : 'is'} in too.` : 'You’re the first one in.'} It’s better with your people.</T>
+          </View>
+        )}
         <Button title="Bring your crew" onPress={invite} />
         {(!race.private || race.mine) && <Button quiet title="Call someone out" onPress={() => { router.back(); openCallOut({ race: race.id }); }} />}
       </View>

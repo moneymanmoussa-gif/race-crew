@@ -5,6 +5,10 @@
 - **The live database** is the Supabase project `race-crew` (`pcvpsdezmhnqcmkelamo`, US East, free plan). Every file in `supabase/migrations` up to `0017` has been run on it, so never edit those. Put new changes in a new file. (`0002_seed.sql` is the exception: it is safe to run again after changing the race list.)
 - **iPhone builds use it.** Its address and publishable key are in `eas.json`. Both are safe to ship in the app. Never put a secret key there.
 
+**Waiting to be run** (take this out once it’s done, and change the number above):
+
+1. `0019_review.sql`, new. The number skips `0018`, which the 5K and 10K work plans to use. The two don’t depend on each other. It lets one test account say yes to friend requests by itself, for Apple’s reviewer.
+
 On your own computer the app still runs as a demo with made-up people. To use the live database there, copy `.env.example` to `.env` and fill in the same two values.
 
 ## Still to do
@@ -13,6 +17,21 @@ On your own computer the app still runs as a demo with made-up people. To use th
 2. **Let deleted accounts be unlinked from Apple.** In the Apple Developer account, create a Sign in with Apple key. Deploy `supabase/functions/revoke-apple` and set its secrets: `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` and `APPLE_CLIENT_ID`. This needs the Apple Developer membership.
 3. **Switch on notifications.** In the Apple Developer account, under Keys, create a second key and tick Apple Push Notifications service. Pick Team Scoped, and an environment that covers testing and the App Store if Apple lets you choose both. Download it right away, because Apple shows it once. Run `0023_push.sql` on the live database, deploy `supabase/functions/push`, and set two more secrets: `APPLE_PUSH_KEY_ID` and `APPLE_PUSH_KEY`, the text of the file. The app's ID at Apple needs Push Notifications turned on, which Expo's tool does by itself with the first build. Try it on two real iPhones: turn notifications on in the Friends tab, and have a friend call you out. If nothing comes, the function's log in Supabase says what Apple answered. Reviewers (below) also hear when a report or a result comes in.
 4. **Move to a paid plan before launch.** Free projects pause after about a week without use.
+
+## A friend for Apple’s reviewer
+
+Whoever reviews the app starts with no friends, so the best parts would look empty. Make one test account, on a second Apple account or a friend’s, that they can add:
+
+1. Sign up with a made-up first name, such as Casey. Pick a race that is 6 to 10 weeks away and tap “I’m in”. Tick off a few sessions, add two medals and start a challenge.
+2. On the race, tap **Invite** and send the code to yourself. That is the code for the review notes in `app-store-listing.md`.
+3. Put the account on the list that says yes by itself, in the Supabase SQL editor:
+
+```sql
+insert into app.greeters select id from app.profiles where code = 'FRIEND-CODE';
+
+-- When the app is approved
+delete from app.greeters;
+```
 
 ## Looking after the community
 

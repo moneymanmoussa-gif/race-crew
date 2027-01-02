@@ -20,6 +20,9 @@ Working on this with someone else? The rules both of you and your Claudes follow
 | `npm test` and `npm run typecheck` | Check the logic and the code |
 | `npx eas-cli build -p ios --profile production` | Builds the App Store version on Expo's servers |
 | `npx eas-cli submit -p ios` | Sends that build to App Store Connect |
+| `npm run launch-check` | Says what is still missing before the App Store |
+| `npm run fill-in` | Puts the company, address, email and website in every blank at once |
+| `npx eas-cli metadata:push` | Fills in the App Store page from `store.config.json` |
 
 ## Where things come from
 
@@ -43,4 +46,4 @@ Working on this with someone else? The rules both of you and your Claudes follow
 - Warm-ups, stretches and hip and core work: `src/lib/routines.ts`, with sources in `docs/routine-sources.md`
 - Recovery time between races: `src/lib/season.ts`, with sources in `docs/season-sources.md`
 
-See `docs/app-store-checklist.md` for what is left before launch, `docs/legal-checklist.md` for what a lawyer should look at, and `docs/making-money.md` for the business side.
+See `docs/launch-steps.md` for the way to the App Store step by step, `docs/app-store-listing.md` for the App Store page, `docs/app-store-checklist.md` for the long list of what is left, `docs/legal-checklist.md` for what a lawyer should look at, and `docs/making-money.md` for the business side.

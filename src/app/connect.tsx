@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -14,16 +14,16 @@ import { useStore } from '@/lib/store';
 import type { Source } from '@/lib/types';
 import { APPS, EXTRAS } from '@/lib/workout';
 
-const FOR: Record<Source, string> = { garmin: 'For Garmin watches and bike computers', strava: 'For anything you record with Strava' };
+const FOR: Record<Source, string> = { garmin: 'For Garmin watches and bike computers' };
 const KEYS = Object.keys(APPS) as Source[];
 const FACTS = [
   ['What comes over', 'The kind of workout, the day, the distance and the time. Not your route, heart rate or weight.'],
   ['Where it goes', 'If it fits a session in your plan, that gets ticked off. Anything else is added as an extra workout.'],
   ['Who sees it', 'Your friends, like any workout you log. You can change or remove each one.'],
-  ['If you connect both', 'The same workout often reaches Garmin and Strava. You’ll only see it once.'],
+  ['If you typed it in already', 'You’ll only see it once.'],
 ] as const;
 
-/** Let Garmin or Strava add my workouts. The demo makes them up. The real app needs the steps in docs/connect-apps.md first. */
+/** Let Garmin add my workouts. The demo makes them up. The real app needs the steps in docs/connect-apps.md first. */
 export default function Connect() {
   const { state, setLink, bringIn } = useStore();
   const c = useColors();
@@ -38,16 +38,15 @@ export default function Connect() {
   const turnOff = (app: Source) =>
     ask(`Disconnect ${APPS[app]}?`, 'New workouts stop coming in. The ones already here stay.', [{ text: 'Disconnect', danger: true, onPress: () => { setLink(app, false); setNews(undefined); } }]);
   const finish = () => {
-    // One workout, sent by every app that is connected, the way it happens for real
+    // One workout, the way it comes in for real
     const workout = demoActivity(state), at = Date.now();
-    const { landed: [x], left } = bringIn(on.map((source) => ({ ...workout, source, id: `${source}-${at}` })));
+    const { landed: [x] } = bringIn(on.map((source) => ({ ...workout, source, id: `${source}-${at}` })));
     if (!x) return setNews(['Nothing added', 'You already have six extra workouts today.']);
     success();
-    const twice = left.includes('twice') ? ` ${APPS[on.find((k) => k !== x.log.from)!]} sent it too, so we kept one.` : '';
-    setNews(x.race ? [`${x.title}: ticked off`, `It came from ${APPS[x.log.from!]} and fits your plan.${twice}`] : [`${EXTRAS[x.kind]}: added`, `It came from ${APPS[x.log.from!]} and isn’t in your plan, so it’s an extra workout.${twice}`]);
+    setNews(x.race ? [`${x.title}: ticked off`, `It came from ${APPS[x.log.from!]} and fits your plan.`] : [`${EXTRAS[x.kind]}: added`, `It came from ${APPS[x.log.from!]} and isn’t in your plan, so it’s an extra workout.`]);
   };
 
-  if (LIVE) return <Screen sheet><View style={s.between}><T kind="title">Connect your apps</T><Close /></View><T>This isn’t ready yet.</T></Screen>;
+  if (LIVE) return <Redirect href="/" />;
   return (
     <Screen sheet>
       <View style={[s.between, { alignItems: 'flex-start' }]}>

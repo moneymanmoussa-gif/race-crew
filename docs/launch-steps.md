@@ -1,0 +1,51 @@
+# From here to the App Store
+
+In this order. Most waiting is for the company and Apple, so start with step 1. `npm run launch-check` says what is still missing.
+
+| | Step | Who | How long |
+| --- | --- | --- | --- |
+| 1 | **Start a company** such as an LLC, and ask for its free D-U-N-S number. Then the company’s name is on the App Store, and not yours | Both | Days to weeks |
+| 2 | **Get a web address** and an email address such as help@, and put the front page online (`site/index.html` with `style.css`, `img` and `fonts`). It has no blanks, and Apple looks at it in the next step | Website | A few hours |
+| 3 | **Join the Apple Developer Program** as that company, $99 a year. It needs that website, and an email address on the same web address. Going first as a person is faster, but then that person’s full name is public | Owner | Days, sometimes weeks |
+| 4 | **Fill in the blanks**: `npm run fill-in -- name="..." address="..." email=... state=... answer="2 working days" site=https://...` It changes the website, the App Store page and the app at once. The address is public, so use a business or mailbox address | Website | Minutes |
+| 5 | **Have a lawyer read** the four pages in `site`, and `legal-checklist.md`. Then take the word Draft off the terms | Both | A week |
+| 6 | **Put the rest of `site` online**, and open all five pages on a phone | Website | An hour |
+| 7 | **The live database**: run what is waiting in `accounts-setup.md`, turn on Apple sign-in, set the keys for unlinking accounts, move to the paid plan | Owner | An hour |
+| 8 | **Make the test account** for Apple’s reviewer, see `accounts-setup.md` | Owner | Half an hour |
+| 9 | **Build the app**, see “The first build” below | Owner | An hour |
+| 10 | **Test it on real iPhones** with TestFlight. Go through “On a real iPhone” in `app-store-checklist.md`, then invite 20 to 50 runners for two weeks | Both | 2 to 3 weeks |
+| 11 | **Take the six pictures again** on a real iPhone, see `app-store-listing.md` | Look and design | An hour |
+| 12 | **Fill in the App Store page**: `npx eas-cli metadata:push`, then app privacy, the reviewer’s notes and the country by hand | Owner | An hour |
+| 13 | **Send it in.** Apple says at least half of apps are looked at within a day and 90% within two. If it says no, it says why, and you can fix it and answer | Owner | Days |
+| 14 | **Release it by hand** on a day you both picked | Both | |
+
+## The first build
+
+1. On [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list), under Identifiers, add an App ID for `com.racecrew.app`. Turn on **Sign in with Apple** and **Declared Age Range**. The second one matters: Expo’s tool can’t turn it on by itself (checked in version 28.5), and without it the build stops with a message about the provisioning profile.
+2. `npx eas-cli login`, then `npx eas-cli init`. It adds the project’s number to `app.json`. Commit that.
+3. `npx eas-cli build -p ios --profile production`
+4. `npx eas-cli submit -p ios`. A little later the build shows up under TestFlight in App Store Connect.
+
+## Every day after that
+
+- Look at the reports. The app promises an answer within 24 hours.
+- Check results for gold and elite medals.
+- Answer the support email.
+
+## Would Apple say no?
+
+What reviewers most often stop, and where Race Crew stands:
+
+| Apple’s rule | Where we are |
+| --- | --- |
+| The app has to be finished (2.1) | No “coming soon” or demo text in the iPhone version. The reviewer gets a friend that answers |
+| People’s posts need a filter, reporting, blocking and contact (1.2) | All four are in. The contact row shows up once the support email is filled in |
+| Deleting the account inside the app (5.1.1) | In the You tab. Unlinking from Apple needs the keys in step 7 |
+| Privacy policy in the app and on the page (5.1.1) | In the app once the website is online |
+| Other people’s brands (5.2.1) | **A risk we chose.** Names such as HYROX Chicago are on the map, in the race list and in the training plans, only to name real events. No logos, and the race page says we’re not connected. None on the App Store page, its pictures or the website. If Apple objects, plain names are ready in the `plain-race-names` branch |
+| Health advice (1.4.1) | General information, with sources and a warning at sign-up, on every plan and in the terms |
+| Buying (3.1.1) | Nothing to buy, and the website doesn’t talk about it |
+| Signing in (4.8) | Only Sign in with Apple |
+| Reasons for the camera and photos (5.1.1) | Asked for when needed, and each says why |
+
+Nobody can promise that Apple says yes. This has been checked in the code and in a browser, not on an iPhone.
