@@ -6,11 +6,10 @@ import { FriendsView } from '@/components/friends-view';
 import { Chips } from '@/components/ui';
 import { LIVE } from '@/lib/backend';
 import { useStore } from '@/lib/store';
-
-const VIEWS = [['friends', 'Friends'], ['crew', 'Race crews']] as const;
+import { newInCrews, withNew } from '@/lib/together';
 
 export default function FriendsScreen() {
-  const { refresh } = useStore();
+  const { state, refresh } = useStore();
   /** The race whose crew to open, when you come here from a race */
   const { crew } = useLocalSearchParams<{ crew?: string }>();
   const [view, setView] = useState<'friends' | 'crew'>('friends');
@@ -28,6 +27,6 @@ export default function FriendsScreen() {
     const t = setInterval(refresh, 20000);
     return () => clearInterval(t);
   }, [refresh]));
-  const top = <Chips items={VIEWS} value={view} onChange={setView} />;
+  const top = <Chips items={[['friends', 'Friends'], ['crew', withNew('Race crews', view === 'crew' ? 0 : newInCrews(state))]] as const} value={view} onChange={setView} />;
   return view === 'friends' ? <FriendsView top={top} /> : <CrewView top={top} pick={pick} setPick={setPick} />;
 }

@@ -80,6 +80,8 @@ export function applySnapshot(s: State, x: Snapshot, uid: string, now?: Date): S
     sent: x.sent,
     feed: x.feed.map((f) => ({ ...f, who: me(f.who), fives: f.fives.map(me), comments: f.comments.map((k) => ({ ...k, who: me(k.who) })) })),
     read: Object.fromEntries(x.feed.flatMap((f) => { const k = threadKey({ who: me(f.who), item: f.item }); return s.read[k] ? [[k, s.read[k]]] : []; })),
+    fived: Object.fromEntries(x.feed.flatMap((f) => { const k = threadKey({ who: me(f.who), item: f.item }); return s.fived[k] ? [[k, s.fived[k]]] : []; })),
+    chats: s.chats,
     meets: x.meets.map((m) => ({ ...m, host: me(m.host), going: m.going.map((g) => ({ ...g, id: me(g.id) })) })),
     picks: x.picks,
     medals: x.medals,

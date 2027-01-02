@@ -6,6 +6,7 @@ import { planWeek } from './plan';
 import { inUnits } from './sessions';
 import { MEASURES, scoreText } from './challenge';
 import { findPerson, findRace, firstName, levelOn, listNames, ME } from './select';
+import { commentsOn } from './together';
 import { EXTRAS, felt, headline, via } from './workout';
 import { LEVELS, TYPES, type Act, type ExtraKind, type Level, type Measure, type Medal, type Nudged, type Race, type RaceType, type Rank, type State, type Units } from './types';
 
@@ -75,6 +76,18 @@ export function nudgeWorked(s: State, n: Nudged) {
   const [week, i] = n.did.split('|');
   const session = planWeek(race, levelOn(person, race.id), parse(week)).sessions[Number(i)];
   return `${firstName(person)} did ${session ? session.title : 'a session'} after your nudge`;
+}
+
+/** Something short to say with one tap. Nothing once I have written, or when nobody has written to me. */
+export function quickLines(s: State, act: Act): string[] {
+  const said = commentsOn(s, act), [kind, race, stage] = act.item.split('|');
+  if (act.who === ME) return said.length && said.at(-1)!.who !== ME ? ['Thank you!', 'Your turn next'] : [];
+  if (said.some((k) => k.who === ME)) return [];
+  if (kind === 'medal' || kind === 'win' || (kind === 'race' && stage === '3')) return ['Congratulations!', 'So well earned', 'Tell me everything'];
+  if (kind === 'race') return ['Let’s go!', 'You’ve got this', ...((s.mine[race]?.stage ?? 0) > 0 ? ['See you there'] : [])];
+  if (kind === 'gear') return ['Good pick', 'Worth it?'];
+  if (kind === 'club') return ['Sounds fun', 'Save me a spot'];
+  return ['Nice work!', 'So strong', 'Keep it up'];
 }
 
 export const fivesLine = (s: State, act: Act) => {

@@ -38,6 +38,8 @@ export function restore(raw: string | null, blank: State): State | null {
     else if (typeof x === typeof like && !Array.isArray(x)) out[key] = x;
   }
   const s = out as State;
+  s.fived = Object.fromEntries(Object.entries(s.fived).filter(([, list]) => Array.isArray(list)));
+  s.chats = Object.fromEntries(Object.entries(s.chats).filter(([, at]) => typeof at === 'string'));
   s.mine = Object.fromEntries(Object.entries(s.mine).filter(([, m]) => isBag(m) && [0, 1, 2, 3].includes(m.stage) && isLevel(m.level)));
   const good = (x: unknown) => Object.fromEntries(Object.entries(isBag(x) ? x : {}).filter(([k, v]) => isDay(k) && isDays(v))) as Record<string, string>;
   s.days = Object.fromEntries(Object.entries(s.days).filter(([, d]) => isBag(d)).map(([k, d]) => [k, { week: good(d.week), from: good(d.from) }]));
