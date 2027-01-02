@@ -75,6 +75,10 @@ function Root() {
           <Stack.Screen name="whole-plan" options={{ presentation: 'modal' }} />
           <Stack.Screen name="plans" options={{ presentation: 'modal' }} />
           <Stack.Screen name="session" options={{ presentation: 'modal' }} />
+          {/* Swiping down by accident would lose a workout that is under way. */}
+          <Stack.Screen name="follow" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+          <Stack.Screen name="library" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="routine" options={{ presentation: 'modal' }} />
           <Stack.Screen name="workout" options={{ presentation: 'modal' }} />
           <Stack.Screen name="move" options={{ presentation: 'modal' }} />
           <Stack.Screen name="training-days" options={{ presentation: 'modal' }} />

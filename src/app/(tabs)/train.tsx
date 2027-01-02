@@ -11,7 +11,7 @@ import { openPlus, useLocked } from '@/components/plus-bits';
 import { TodaysMeets } from '@/components/meet-bits';
 import { TopMedal } from '@/components/race-medal';
 import { MyRaceCards } from '@/components/race-week';
-import { DoneRow, GoalPicker, NudgeButton, NudgeCard, openExtra, openProgress, openSeason, openSession, openShare, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
+import { DoneRow, GoalPicker, NudgeButton, NudgeCard, openExtra, openLibrary, openProgress, openSeason, openSession, openShare, openWorkout, openWorkouts, SessionRow, streakLine, useToggle, WeekBars } from '@/components/training';
 import { Button, Chips, FIXED, Row, s, Screen, success, T, useColors } from '@/components/ui';
 import { WeekStrip } from '@/components/week-strip';
 import { LIVE } from '@/lib/backend';
@@ -34,6 +34,7 @@ function Extras({ empty }: { empty?: boolean }) {
     <View style={{ gap: 10 }}>
       {!!list.length && <View>{list.map((w, i) => <DoneRow key={w.key} first={!i && !!empty} item={w} onPress={() => openExtra(w.key)} />)}</View>}
       <Button quiet title={empty ? 'Log a workout' : 'Log another workout'} onPress={() => openExtra()} />
+      {empty && <Row first title="Training library" sub="Warm-ups, stretches, and how to do every exercise and session" onPress={openLibrary} />}
       {empty && !!state.extras.length && <Button quiet title="See all my workouts" onPress={() => openWorkouts(ME)} />}
     </View>
   );
@@ -207,6 +208,7 @@ export default function TrainScreen() {
           {level === 2 && <T kind="small">For people who already train most days of the week. If that isn’t you yet, start with Intermediate.</T>}
         </View>
         <Row first title="Plans from other coaches" sub={`Public ${inWords(race.type)} plans, with links`} onPress={() => openPlans(race.type)} />
+        <Row title="Training library" sub="Warm-ups, stretches, and how to do every exercise and session" onPress={openLibrary} />
         <Row title="See how faster people train" sub="Put your week next to theirs" onPress={() => openAthletes(race.type)} />
         <View style={{ gap: 8 }}>
           <T kind="bold">Remind me on training days</T>

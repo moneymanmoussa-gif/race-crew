@@ -25,6 +25,10 @@ export const openExtra = (id?: string) => router.push({ pathname: '/extra', para
 export const openShare = (of: { race?: string; medal?: string } = {}) => router.push({ pathname: '/share', params: of });
 export const openProgress = () => router.push('/progress');
 export const openSeason = () => router.push('/season');
+/** A session or a routine, one part at a time */
+export const openFollow = (of: { race: string; level: string; week: string; i: string } | { routine: string }) => router.push({ pathname: '/follow', params: of });
+export const openLibrary = () => router.push('/library');
+export const openRoutine = (id: string) => router.push({ pathname: '/routine', params: { id } });
 export const openConnect = () => router.push('/connect');
 export const openWorkouts = (person: string) => router.push({ pathname: '/workouts', params: { person } });
 
