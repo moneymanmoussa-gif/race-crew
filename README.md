@@ -21,6 +21,7 @@ Working on this with someone else? The rules both of you and your Claudes follow
 | `npx eas-cli build -p ios --profile production` | Builds the App Store version on Expo's servers |
 | `npx eas-cli submit -p ios` | Sends that build to App Store Connect |
 | `npm run launch-check` | Says what is still missing before the App Store |
+| `npm run site` | Makes the folder to put online, `dist/site` |
 | `npm run fill-in` | Puts the company, address, email and website in every blank at once |
 | `npx eas-cli metadata:push` | Fills in the App Store page from `store.config.json` |
 

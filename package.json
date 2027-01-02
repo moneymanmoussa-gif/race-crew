@@ -60,6 +60,7 @@
     "test": "tsx --test tests/*.test.ts",
     "seed": "tsx scripts/build-seed.ts",
     "fill-in": "tsx scripts/fill-in.ts",
+    "site": "tsx scripts/build-site.ts",
     "launch-check": "tsx scripts/launch-check.ts"
   },
   "private": true
