@@ -46,6 +46,25 @@ UTMB, Comrades, Tarawera, Lavaredo, Tahoe 200, Bigfoot 200, Moab 240, the Monter
 | HYROX Santiago | Mar 6 | Mar 6 to 7 | [HYROX](https://hyrox.com/event/hyrox-santiago/) |
 | HYROX Nagoya | Apr 16 | Apr 16 to 18 | [HYROX](https://hyrox.com/event/hyrox-nagoya/) |
 
+## The 180 races added on 30 December 2026
+
+A race went in if two race calendars gave the same day, or the organizer's own page did. The few exceptions are under "Less sure". Nobody has asked an organizer.
+
+| Races | Sources |
+| --- | --- |
+| 15 IRONMAN and 78 IRONMAN 70.3 | [Triathlon Atlas, full](https://triathlonatlas.com/en/ironman-schedule) and [70.3](https://triathlonatlas.com/en/ironman-70-3-schedule), the same day on [TriData](https://tridata.live/ironman). ironman.com could not be opened, and both calendars may copy it |
+| 36 trail ultras with `utmb.world` | The organizer's own calendar on the [Ultra-Trail Australia page](https://uta.utmb.world/utmb-world-series). Places and distances from [Finishers](https://www.finishers.com/en/c/utmb-r-events) |
+| Two Oceans ultra and half | [The organizer](https://www.twooceansmarathon.org.za/?p=9246) |
+| 8 Spartan races | [Spartan 2027 schedule](https://www.spartan.com/en/blog/2027-spartan-race-schedule) for Canada and Hawaii, [Spartan Morzine](https://www.spartan.com/en/race/detail/11313/overview), and for Sparta only [Shank Gym](https://www.shankgym.com/post/2027-race-season-calendar) |
+| 33 marathons | Two of [Rundida world](https://rundida.com/marathon/2027/), [Rundida US](https://rundida.com/marathon/usa/), [Runner's Math](https://runnersmath.com/marathons-2027), [Find My Marathon](https://findmymarathon.com/calendar-international-marathons.php), [Wavestart](https://wavestart.io/series/marathon/), [Runningix](https://runningix.com/en/european-marathons-2027/), [Marathon Index](https://marathon-index.com/discover/races-by-month/), [Marathon Journal](https://marathonjournal.com/2027-global-running-calendar/), [Marathon Scout](https://marathonscout.com/collections/2027-race-dates-announced), [Marathon 82](https://marathon82.com/en/2027/) and [iRun Canada](https://irun.ca/racing-news/2027-canadian-races/). Also [Belfast](https://belfastcitymarathon.com/events/2027-phoenix-energy-belfast-city-marathon), [Loch Ness](https://caledoniangroupevents.co.uk/loch-ness-marathon), [Tromsø](https://msm.no/en/events/midnight-sun-marathon/), [Reykjavik](https://www.rmi.is/en/the-race), [Marrakech](https://marathonmarrakech.ma/?lang=en), [Jungfrau](https://jungfrauregion.swiss/en/discover/events/highlights/detail/jungfrau-marathon-2.html), [Porto](https://www.marathonballot.com/races/porto) and [Florence](https://www.finishers.com/en/event/marathon-de-florence) |
+| 8 half marathons | [Marathon Index](https://marathon-index.com/discover/half-marathons/) and [Marathon Journal](https://marathonjournal.com/2027-global-running-calendar/), with [Gothenburg](https://goteborgsvarvet.se/en), [Paris](https://www.sortiraparis.com/en/what-to-do-in-paris/sport-wellness/articles/210126-paris-half-marathon-2027-when-it-takes-place-and-how-to-register), [Barcelona](https://www.timeout.es/barcelona/es/noticias/inscripcions-obertes-per-la-hyundai-mitja-marato-barcelona-2027-dates-preus-i-recorregut-051426), [Bogotá](https://www.finishers.com/es/evento/media-maraton-de-bogota) and [Ras Al Khaimah](https://whatson.ae/2026/12/the-ras-al-khaimah-half-marathon-returns-to-al-marjan-island-january-30-2027/) |
+
+- **Less sure:** Riga half and Ljubljana Marathon (one page gives only the weekend), Florence (its page also names the 29th in one place), Julian Alps (starts Sep 16 or 17),
+  Mont-Saint-Michel (October on the organizer's calendar, September on Finishers), and Spartan Sparta (one source).
+- **Pins** are in the right town, not at the start line. The Spartan Toronto and Ottawa venues were not named, so those pins are near the city.
+- **Left out** because sources disagree or only one lists them: Warsaw half, Red Deer Marathon, IRONMAN Brazil and Croatia, 70.3 Chennai, Ha Long Bay, Asunción, Goiânia, Ohrid and Mamaia, Medellín, Zurich, Kraków, Perth and Wellington marathons.
+- **Course and tips** for these races are general knowledge, like the others.
+
 ## Check these first
 
 - **The organizer has no date yet:** HYROX Puebla. The app says May 28 to 30, but [HYROX's page](https://hyrox.com/event/smart-fit-hyrox-puebla) says "Date coming soon". Decide whether to keep it.
@@ -62,7 +81,7 @@ UTMB, Comrades, Tarawera, Lavaredo, Tahoe 200, Bigfoot 200, Moab 240, the Monter
 - **Not checked again on 30 December:** every race not named above, including the ones listed under the table as coming from the organizer.
 - **Place not confirmed:** Spartan SoCal, Arizona, Houston, Palm Beach, Charlotte, San Diego, New Jersey, Seattle (May), Montana, Cincinnati,
   New England, Poconos, Michigan, Nashville and Virginia, and Tough Mudder Nashville. The pin is in the right region, not at the venue.
-- **No firm 2027 date yet:** HYROX New York (HYROX says "Date coming soon"), 70.3 Michigan, Dallas, Milwaukee, Tucson, Rocket City, Valencia, Lisbon and Milan marathons,
+- **No firm 2027 date yet:** HYROX New York (HYROX says "Date coming soon"), 70.3 Michigan, Milwaukee, Tucson, Rocket City and Lisbon marathons,
   Philadelphia and Detroit halves, IRONMAN South Africa, Western Australia and Brazil, JFK 50, Rocky Raccoon 100, Mt. Fuji.
 
 ## Race facts
@@ -77,7 +96,7 @@ UTMB, Comrades, Tarawera, Lavaredo, Tahoe 200, Bigfoot 200, Moab 240, the Monter
 
 ## Home cities
 
-`src/lib/cities.ts` has 18,148 cities and towns, 12,401 of them in the US. The first 1,349 come from
+`src/lib/cities.ts` has 18,211 cities and towns, 12,402 of them in the US. The first 1,349 come from
 [Natural Earth](https://www.naturalearthdata.com/) (public domain) and are kept in `scripts/cities-first.json`. Never change those names, because
 people may already have picked one as home. The rest come from [GeoNames](https://www.geonames.org/) (CC BY 4.0, credited in the app), through the
 `all-the-cities` package. `scripts/build-cities.mjs` says how to build the list again and which towns are big enough to be in it.

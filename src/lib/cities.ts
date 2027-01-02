@@ -17395,6 +17395,7 @@ Death Valley, CA|36.23|-116.77
 Snowbird, UT|40.58|-111.66
 Willamette Pass, OR|43.6|-122.04
 Mount St. Helens, WA|46.2|-122.19
+Mount Solon, VA|38.34|-79.09
 Polebridge, MT|48.77|-114.28
 Gustavia, St. Barthélemy|17.9|-62.85
 Stevenson, WA|45.7|-121.88
@@ -17988,19 +17989,81 @@ Stanardsville, VA|38.3|-78.44
 Leland, MI|45.02|-85.76
 Bowbells, ND|48.8|-102.25
 McClusky, ND|47.49|-100.44
+Marrakech, Morocco|31.62|-7.99
+Interlaken, Switzerland|46.69|7.86
+Gothenburg, Sweden|57.69|11.95
+Penghu, Taiwan|23.57|119.58
+Mossel Bay, South Africa|-34.18|22.13
 Puerto del Carmen, Spain|28.92|-13.66
 Klagenfurt, Austria|46.62|14.26
+Les Sables d’Olonne, France|46.5|-1.78
 Kalmar, Sweden|56.66|16.36
+Vichy, France|46.13|3.42
+Knokke-Heist, Belgium|51.34|3.29
+Hokuto, Japan|41.82|140.65
 Cervia, Italy|44.26|12.35
 Tenby, UK|51.67|-4.7
 Calella, Spain|41.61|2.65
+Cascais, Portugal|38.7|-9.42
+Langkawi, Malaysia|6.35|99.8
 Cozumel, Mexico|20.51|-86.95
+Valdivia, Chile|-39.81|-73.25
+Pucón, Chile|-39.28|-71.97
+Gqeberha, South Africa|-33.98|25.65
+Punta del Este, Uruguay|-34.96|-54.95
+Laoag, Philippines|18.2|120.59
+Vilamoura, Portugal|37.08|-8.12
+Puerto Varas, Chile|-41.32|-72.98
+San José del Cabo, Mexico|23.06|-109.69
+Jesolo, Italy|45.51|12.65
+Penrith, Australia|-33.72|150.68
 Alcúdia, Spain|39.84|3.13
+Bad Schönborn, Germany|49.2|8.64
+St. Pölten, Austria|48.21|15.63
+Alghero, Italy|40.56|8.32
+Rapperswil-Jona, Switzerland|47.23|8.82
+Goseong, South Korea|34.97|128.32
+Helsingør, Denmark|56.03|12.61
+Remich, Luxembourg|49.55|6.37
+Desaru, Malaysia|1.55|104.26
+Zell am See, Austria|47.33|12.79
 Mooloolaba, Australia|-26.68|153.12
+Erkner, Germany|52.42|13.75
+Poreč, Croatia|45.23|13.6
+Pylos, Greece|36.99|21.66
+Hengchun, Taiwan|21.95|120.78
+Morzine, France|46.18|6.71
 Courtland, ON|42.83|-80.6
+Blue Mountains, ON|44.5|-80.31
+Sparta, Greece|37.07|22.43
+Porthtowan, UK|50.29|-5.24
 Gran Canaria, Spain|27.76|-15.59
+Radda in Chianti, Italy|43.49|11.37
+Umag, Croatia|45.43|13.52
+Malaucène, France|44.17|5.13
+Betong, Thailand|5.77|101.07
+Katoomba, Australia|-33.72|150.31
+Caernarfon, UK|53.14|-4.27
+George, South Africa|-33.96|22.46
+Ordino, Andorra|42.56|1.53
+Kaga, Japan|36.3|136.31
+Garmisch-Partenkirchen, Germany|47.49|11.1
+Le Puy-en-Velay, France|45.04|3.88
 Cortina d’Ampezzo, Italy|46.54|12.14
+Corte, France|42.31|9.15
+Vielha, Spain|42.7|0.8
+Verbier, Switzerland|46.1|7.23
+Grindelwald, Switzerland|46.62|8.04
+Kitzbühel, Austria|47.45|12.39
 Chamonix, France|45.92|6.87
+Crans-Montana, Switzerland|46.31|7.48
+Kranjska Gora, Slovenia|46.48|13.79
+Paraty, Brazil|-23.22|-44.72
+Batopilas, Mexico|27.03|-107.74
+Le Mont-Saint-Michel, France|48.64|-1.51
+Mölle, Sweden|56.28|12.5
+Bariloche, Argentina|-41.13|-71.31
+Thredbo, Australia|-36.5|148.31
 Stanton, ND|47.32|-101.38
 Lake City, CO|38.03|-107.32
 Hayesville, NC|35.05|-83.82

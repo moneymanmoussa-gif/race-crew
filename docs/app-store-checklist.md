@@ -25,7 +25,7 @@
 - [x] Comments on what friends did, and meetups with a time and place
 - [x] Run `supabase/migrations/0008_friends_together.sql` on the live database
 - [x] Race week: good luck messages, a packing list, and asking for your time afterwards
-- [x] 319 races with usual weather, altitude and course, an Advanced plan for every race type, how to do each exercise, and home cities worldwide
+- [x] 499 races with usual weather, altitude and course, an Advanced plan for every race type, how to do each exercise, and home cities worldwide
 - [x] Run `supabase/migrations/0009_advanced.sql` and the new races on the live database
 - [x] One main race at a time, a season page with all your races, and a progress page with weekly charts and best times
 - [x] Run `supabase/migrations/0010_main_race.sql` on the live database
