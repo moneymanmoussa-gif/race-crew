@@ -63,7 +63,7 @@
 - [ ] Have a coach review the training plans in `src/lib/sessions.ts` (Ironman and ultra above all), the session guides in `src/lib/guide.ts`, the exercises in `src/lib/moves.ts` and the goal-time paces in `src/lib/pace.ts` (`docs/pace-sources.md`)
 - [ ] Make yourself a reviewer (`docs/accounts-setup.md`) and list full name, birth date and result links in the App Store privacy answers
 - [ ] Check the gear picks and race tips (`docs/gear-sources.md`) and the medal times (`docs/medal-standards.md`) against their sources
-- [ ] Use race brands such as HYROX and IRONMAN only to name the events. No logos, and no suggestion of a partnership
+- [x] Races with a company’s brand have a plain name in the app. The organizer’s own name is only in the small print of the race page, to say which race it is. No logos, and no suggestion of a partnership
 - [x] No race brand on the website or the App Store page. A test checks the words
 - [ ] Run `supabase/migrations/0019_review.sql` on the live database
 - [ ] Test on real iPhones through TestFlight

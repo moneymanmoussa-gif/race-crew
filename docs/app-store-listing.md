@@ -75,7 +75,7 @@ Fill in the friend code (see “A friend for Apple’s reviewer” in `accounts-
 >
 > HEALTH: Plans are general information, with sources in the app under Read more. The app says it is not medical advice when you sign up, on every plan and in the terms.
 >
-> RACES: Names, dates and places are public facts. A brand such as HYROX or IRONMAN only appears as part of the name of a real event, so people can tell which race it is. There are no race logos, the medals are our own drawings, and the app says it is not connected to any race.
+> RACES: Names, dates and places are public facts. Races with a company’s brand have a plain name of our own, such as Chicago Hybrid Race. The organizer’s own name only appears once, in the small print of the race page, so people can tell which race it is. There are no race logos, the medals are our own drawings, and the app says it is not connected to any race.
 >
 > LOCATION: The app never reads it. The map shows the home city a person picked. Camera and photos are only asked for when someone adds a picture.
 

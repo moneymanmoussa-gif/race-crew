@@ -17,7 +17,7 @@ export function sizeOf(file: string): [number, number] {
   return [0, 0];
 }
 
-/** Brands that stay off the App Store page and the website. In the app they are only part of the name of a real event. */
+/** Brands that stay off the App Store page and the website. In the app they are only in the small print of a race page. */
 export const BRANDS = /hyrox|iron ?man|\b70\.3|140\.6|spartan|mudder|rock.{0,4}n.{0,3} ?roll|disney|\butmb\b|strava/i;
 
 /** Sizes Apple takes for a large and a medium iPhone, upright */

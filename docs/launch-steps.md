@@ -42,7 +42,7 @@ What reviewers most often stop, and where Race Crew stands:
 | People’s posts need a filter, reporting, blocking and contact (1.2) | All four are in. The contact row shows up once the support email is filled in |
 | Deleting the account inside the app (5.1.1) | In the You tab. Unlinking from Apple needs the keys in step 7 |
 | Privacy policy in the app and on the page (5.1.1) | In the app once the website is online |
-| Other people’s brands (5.2.1) | **A risk we chose.** Names such as HYROX Chicago are on the map, in the race list and in the training plans, only to name real events. No logos, and the race page says we’re not connected. None on the App Store page, its pictures or the website. If Apple objects, plain names are ready in the `plain-race-names` branch |
+| Other people’s brands (5.2.1) | Done, both of you chose this in January 2027. These races have a plain name of ours, such as Chicago Hybrid Race, everywhere in the app. The organizer’s own name is only in the small print of the race page, next to a note that we’re not connected. No logos. None on the App Store page, its pictures or the website. `src/lib/also.ts` does this, and a test fails if a brand shows up anywhere else |
 | Health advice (1.4.1) | General information, with sources and a warning at sign-up, on every plan and in the terms |
 | Buying (3.1.1) | Nothing to buy, and the website doesn’t talk about it |
 | Signing in (4.8) | Only Sign in with Apple |
