@@ -1,6 +1,6 @@
 # Where the warm-ups and stretches come from
 
-The routines are in `src/lib/routines.ts`. The words are our own. A qualified coach or physical therapist should review them before launch. Read on December 30, 2026. The two studies marked "summary" were read as an abstract or a summary of the paper, not in full.
+The routines are in `src/lib/routines.ts`. The words are our own. A qualified coach or physical therapist should review them before launch. Read on December 30, 2026. The studies marked "summary" were read as an abstract or a summary of the paper, not in full.
 
 | Routine | What we do | Source |
 | --- | --- | --- |
@@ -14,6 +14,7 @@ The routines are in `src/lib/routines.ts`. The words are our own. A qualified co
 ## Our own judgment
 
 - **The hip and core moves, sets and rests.** The part of the paper we could read names lunges and planks but not the whole list, so we picked moves the app already explains. We can’t promise the same result, so the app says the moves are our own and leaves out the 39%.
+- **Nothing about running form.** [A second paper from the same trial, 2026](https://pubmed.ncbi.nlm.nih.gov/41980349/) (summary, read on January 2, 2027) found no meaningful change in how people ran or in their strength, so the app doesn’t say this training helps you hold your form.
 - **The 5 and 10 seconds to get ready or switch sides** in Follow along, and one minute of rest where a session names no rest.
 - **No foot and ankle routine.** The same trial found no benefit from one and more sudden injuries, while [a trial from 2020](https://www.pubmed.gov/33156692/) of experienced runners found the opposite.
 

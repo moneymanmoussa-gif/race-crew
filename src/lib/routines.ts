@@ -69,7 +69,7 @@ export const ROUTINES: Routine[] = [
   },
   {
     id: 'hips-core', title: 'Hips and core', when: 'Twice a week, before an easy run or on its own', mins: 25, icon: ['figure.core.training', 'fitness_center'],
-    why: 'Strong hips and a strong core help you hold your form when you’re tired. New runners who trained both with a physical therapist got fewer overuse injuries in one study. These moves are our own pick, so we can’t promise the same.',
+    why: 'In one study, new runners who trained their hips and core with a physical therapist got fewer overuse injuries than those who only stretched. These moves are our own pick, so we can’t promise the same.',
     moves: [
       { name: 'Glute bridge', amount: '2 × 12' }, { name: 'Lunge', amount: '2 × 8 each side' }, { name: 'Side plank', amount: '2 × 30 s each side' },
       { name: 'Single-leg deadlift', amount: '2 × 8 each side' }, { name: 'Dead bug', amount: '2 × 10 each side' }, { name: 'Plank', amount: '2 × 40 s' },

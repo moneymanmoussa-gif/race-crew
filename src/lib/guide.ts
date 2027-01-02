@@ -7,7 +7,7 @@ export type Guide = { why: string; effort: string; tips: string[]; links: Source
 const EASY = '3 out of 10. You can talk in full sentences.';
 export const GUIDES: Record<string, Guide> = {
   Strength: {
-    why: 'Strong hips, legs and core hold your form together when you’re tired. Heavy lifting with small jumps also helps you use less energy at the same pace.',
+    why: 'Heavy lifting with small jumps helps you use less energy at the same pace.',
     effort: '7 out of 10. Stop each set with two good reps left.',
     tips: ['Add a little weight only when every rep looks the same.', 'Heavy means a weight you could lift about 2 more times, not your maximum.', 'New to lifting? Ask someone at the gym to check your squat and deadlift.'],
     links: ['strength', 'balance'],
